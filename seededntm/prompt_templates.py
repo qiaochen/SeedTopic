@@ -10,6 +10,10 @@ def build_annotation_prompt(
     tissue_description: str,
     top_n: int = 20,
     expected_cell_types: Optional[List[str]] = None,
+    condition: str = "",
+    organ: str = "",
+    study_reference: str = "",
+    reference_markers: Optional[Dict[str, List[str]]] = None,
 ) -> str:
     """Build a prompt for LLM-based cluster cell type annotation.
 
@@ -20,6 +24,10 @@ def build_annotation_prompt(
         top_n: Max number of markers per cluster to include in prompt.
         expected_cell_types: Optional list of expected cell type names. When provided,
             the LLM is guided to map clusters to these exact type names.
+        condition: Disease condition for context enrichment.
+        organ: Organ for context enrichment.
+        study_reference: Literature reference for study context.
+        reference_markers: Optional dict of cell_type -> canonical marker gene list.
 
     Returns:
         Formatted prompt string for the annotation LLM call.
@@ -39,13 +47,51 @@ def build_annotation_prompt(
     cluster_block = "\n".join(cluster_text_parts)
     n_clusters = len(markers_per_cluster)
 
-    header = f"""You are a single-cell genomics expert. I have performed unsupervised clustering (Leiden algorithm) on a spatial transcriptomics dataset and identified {n_clusters} clusters. The tissue context is: {tissue_description}.
+    role = "You are a spatial transcriptomics expert"
+    if condition and organ:
+        role += f" specializing in {condition} of the {organ}"
+    role += "."
 
-Below are the top differentially expressed marker genes for each cluster (Wilcoxon rank-sum test, sorted by log fold change):
+    header_parts = [role]
+    if study_reference:
+        header_parts.append(f"Study context: {study_reference}")
+    header_parts.append(
+        f"I have performed unsupervised clustering (Leiden algorithm) on a spatial "
+        f"transcriptomics dataset and identified {n_clusters} clusters. "
+        f"The tissue context is: {tissue_description}."
+    )
 
-{cluster_block}
+    header = " ".join(header_parts) + "\n\n"
+    header += f"Below are the top differentially expressed marker genes for each cluster (Wilcoxon rank-sum test, sorted by log fold change):\n\n{cluster_block}\n\n"
 
-"""
+    ref_block = ""
+    if reference_markers:
+        all_de_genes = set()
+        for genes in markers_per_cluster.values():
+            all_de_genes.update(g.upper() for g in genes[:top_n])
+
+        gene_type_count: Dict[str, int] = {}
+        for ct_markers in reference_markers.values():
+            for m in ct_markers:
+                gene_type_count[m.upper()] = gene_type_count.get(m.upper(), 0) + 1
+
+        n_types = len(reference_markers)
+        ref_lines = ["REFERENCE MARKERS (canonical, showing only those detected in clusters):"]
+        for ct in (expected_cell_types or list(reference_markers.keys())):
+            markers = reference_markers.get(ct, [])
+            specific_detected = [
+                m for m in markers
+                if m.upper() in all_de_genes
+                and gene_type_count.get(m.upper(), 1) <= max(2, n_types // 2)
+            ]
+            if specific_detected:
+                ref_lines.append(f"  {ct}: {', '.join(specific_detected)}")
+            else:
+                ref_lines.append(f"  {ct}: [no specific markers detected in clusters]")
+
+        ref_block = "\n".join(ref_lines) + "\n\n"
+
+    header += ref_block
 
     if expected_cell_types:
         types_str = ", ".join(expected_cell_types)
@@ -65,7 +111,8 @@ Guidelines for annotation — focus on the TOP 3-5 markers:
 - Endothelial: vascular markers (PECAM1, VWF, CDH5, KDR, PLVAP, RAMP2).
 - Tumor/malignant epithelial: tissue-specific epithelial markers (keratins KRT5/8/15, EPCAM, growth/metabolic genes).
 - Normal epithelial: secretory markers (WFDC2, SLPI, PIGR, mucins MUC4/MUC16, CAPS, LCN2).
-- If a cluster has mixed markers from multiple lineages AND no clear dominant signal, label it "Unknown"
+- HYBRID/MIXED TYPES: Some expected types represent hybrid populations (names containing "&" or "Hybrid"). A hybrid cluster shows strong DE markers from BOTH constituent lineages simultaneously in the top 10 DE genes (e.g., "Stromal_&_T_Cell_Hybrid" has BOTH collagen/ECM genes AND TCR/T-cell genes as top markers). Assign to the hybrid type INSTEAD of picking one pure type.
+- If a cluster has mixed markers from multiple lineages, check if a HYBRID type exists in the expected types for that combination. Only label "Unknown" if no matching hybrid type is available.
 - If top markers are ribosomal (RPL/RPS), mitochondrial (MT-), or housekeeping, label "Unknown"
 
 IMPORTANT: Map each cluster to one of the expected cell types above. Use the EXACT type names provided (case-sensitive: "{types_str}"). If multiple clusters clearly represent the same cell type (subtypes/states), assign them the same label. If a cluster cannot be confidently mapped to any expected type, label it "Unknown".

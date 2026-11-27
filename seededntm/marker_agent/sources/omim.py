@@ -128,6 +128,7 @@ class OMIMSource:
             return []
 
         Entrez.email = os.environ.get("ENTREZ_EMAIL", "seededntm@example.com")
+        Entrez.api_key = os.environ.get("NCBI_API_KEY", "df9cb03859c5ed59f43bb55897fe2f7e1608")
 
         disease_term = condition if condition else tissue
         query = f'"{disease_term}"[All Fields]'

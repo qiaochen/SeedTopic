@@ -7,6 +7,7 @@ extract gene names from abstracts.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from typing import List, Optional
 
@@ -30,6 +31,7 @@ class PubMedSource:
             try:
                 from Bio import Entrez
                 Entrez.email = self.email
+                Entrez.api_key = os.environ.get("NCBI_API_KEY", "df9cb03859c5ed59f43bb55897fe2f7e1608")
                 self._entrez = Entrez
             except ImportError:
                 logger.error("Biopython not installed. Run: pip install biopython")

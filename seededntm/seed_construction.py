@@ -24,6 +24,16 @@ _HOUSEKEEPING_GENES: Set[str] = {
 _RIBOSOMAL_PATTERN = re.compile(r"^RP[LS]\d+", re.IGNORECASE)
 _MITO_PATTERN = re.compile(r"^MT-", re.IGNORECASE)
 
+_DEFINITIVE_MARKERS = {
+    "T": {"TRBC1", "TRBC2", "TRAC", "CD3D", "CD3E", "CD3G"},
+    "B": {"IGHG1", "IGHG4", "IGKC", "IGLC1", "IGLC2", "CD79A", "MS4A1"},
+    "Myeloid": {"CD14", "CD68", "CSF1R", "FCGR3A", "LYZ"},
+    "fibroblast": {"COL1A1", "COL1A2", "COL3A1", "DCN", "LUM"},
+    "Endothelial": {"PECAM1", "VWF", "CDH5", "KDR"},
+    "NK": {"NKG7", "GNLY", "KLRD1", "KLRF1", "NCAM1"},
+    "Treg": {"FOXP3", "IL2RA", "CTLA4", "IKZF2"},
+}
+
 
 class SeedConstructionPipeline:
     """Automated Leiden + DE + LLM annotation pipeline.
@@ -50,6 +60,7 @@ class SeedConstructionPipeline:
         species: Species for marker agent fallback queries.
         organ: Organ for marker agent fallback queries.
         condition: Disease condition for marker agent fallback queries.
+        study_reference: Literature reference for study context in LLM prompts.
     """
 
     def __init__(
@@ -66,6 +77,7 @@ class SeedConstructionPipeline:
         species: str = "Human",
         organ: str = "",
         condition: str = "",
+        study_reference: str = "",
     ):
         self.adata = adata
         self.tissue_description = tissue_description
@@ -79,6 +91,7 @@ class SeedConstructionPipeline:
         self.species = species
         self.organ = organ
         self.condition = condition
+        self.study_reference = study_reference if study_reference else ""
 
         if expected_cell_types and resolution is None:
             n_features = adata.shape[1] if hasattr(adata, 'shape') else 5000
@@ -93,6 +106,7 @@ class SeedConstructionPipeline:
         self._annotations: Dict[str, str] = {}
         self._llm_response: str = ""
         self._final_resolution: float = 1.0
+        self.interactive_mode = False
 
     def run(self) -> Dict[str, Dict[str, Any]]:
         """Execute the full pipeline.
@@ -114,11 +128,75 @@ class SeedConstructionPipeline:
         if self.expected_cell_types:
             self._annotations = self._refine_over_merged_clusters(self._annotations)
 
+        self._annotations = self._reassign_by_definitive_markers(self._annotations)
         seeds = self._merge_and_build_seeds(self._annotations)
 
         logger.info("Pipeline complete: %d cell types identified", len(seeds))
         for ct, info in seeds.items():
             logger.info("  %s: %d seed genes", ct, len(info["features"]))
+
+        return seeds
+
+    def run_interactive(self) -> dict:
+        """Run clustering + DE only, return template data for interactive annotation."""
+        logger.info("Starting interactive mode (clustering + DE only)")
+        logger.info("Data shape: %s", self.adata.shape)
+        self._run_leiden()
+        self._compute_de_markers()
+        return {
+            "de_markers": self._de_markers,
+            "n_clusters": self.adata.obs[self._leiden_key].nunique(),
+            "resolution": self._final_resolution,
+        }
+
+    def generate_seeds_from_annotations(self, annotations: Dict[str, str]) -> Dict[str, Dict[str, Any]]:
+        """Given cluster-to-type annotations, generate seed gene sets.
+
+        Args:
+            annotations: Dict mapping cluster_id (str) -> cell_type name.
+
+        Returns:
+            Dict mapping cell_type -> {"features": [...], "topic_index": int}
+        """
+        self._annotations = annotations
+        return self._build_seeds()
+
+    def _build_seeds(self) -> Dict[str, Dict[str, Any]]:
+        """Build seed gene sets from current annotations and DE markers."""
+        type_to_clusters: Dict[str, List[str]] = defaultdict(list)
+        for cluster_id, cell_type in self._annotations.items():
+            type_to_clusters[cell_type].append(cluster_id)
+
+        seeds: Dict[str, Dict[str, Any]] = {}
+        for cell_type, cluster_ids in type_to_clusters.items():
+            if cell_type.startswith("Unknown"):
+                continue
+            seen: Set[str] = set()
+            merged_genes: List[str] = []
+            for cid in cluster_ids:
+                for gene in self._de_markers.get(cid, []):
+                    g_upper = gene.upper()
+                    if g_upper not in seen:
+                        seen.add(g_upper)
+                        merged_genes.append(gene)
+            seeds[cell_type] = {
+                "features": merged_genes[:self.top_n_genes],
+                "source": "interactive_annotation",
+            }
+
+        # Assign topic indices
+        if self.expected_cell_types:
+            for i, ct in enumerate(self.expected_cell_types):
+                if ct in seeds:
+                    seeds[ct]["topic_index"] = i
+            extra_idx = len(self.expected_cell_types)
+            for ct in seeds:
+                if "topic_index" not in seeds[ct]:
+                    seeds[ct]["topic_index"] = extra_idx
+                    extra_idx += 1
+        else:
+            for idx, ct in enumerate(sorted(seeds.keys())):
+                seeds[ct]["topic_index"] = idx
 
         return seeds
 
@@ -152,28 +230,29 @@ class SeedConstructionPipeline:
             )
             return
 
-        effective_max = self.max_clusters
-        if self.expected_cell_types:
-            effective_max = min(self.max_clusters, len(self.expected_cell_types) + 3)
+        K = len(self.expected_cell_types) if self.expected_cell_types else self.max_clusters
+        effective_max = min(self.max_clusters, K + 3)
 
-        best_res = 1.0
-        best_n = 0
-        for res in [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.0]:
-            sc.tl.leiden(self.adata, resolution=res, key_added=self._leiden_key)
-            n = self.adata.obs[self._leiden_key].nunique()
-            logger.debug("Resolution %.2f -> %d clusters", res, n)
+        resolutions = [0.5, 0.7, 1.0, 1.3, 1.6, 2.0, 2.5, 3.0]
+        res_to_n = {}
+        for res in resolutions:
+            sweep_key = f"_leiden_sweep_{res:.1f}"
+            sc.tl.leiden(self.adata, resolution=res, key_added=sweep_key)
+            res_to_n[res] = self.adata.obs[sweep_key].nunique()
+            del self.adata.obs[sweep_key]
+            logger.debug("Resolution %.2f -> %d clusters", res, res_to_n[res])
+
+        # Select best: prefer first resolution in valid range; fall back to closest
+        best_res = resolutions[0]
+        for res in resolutions:
+            n = res_to_n[res]
             if self.min_clusters <= n <= effective_max:
                 best_res = res
-                best_n = n
                 break
-            if n < self.min_clusters:
-                continue
             if n > effective_max:
                 best_res = res
-                best_n = n
                 break
             best_res = res
-            best_n = n
 
         sc.tl.leiden(self.adata, resolution=best_res, key_added=self._leiden_key)
         self._final_resolution = best_res
@@ -236,11 +315,17 @@ class SeedConstructionPipeline:
         from seededntm.prompt_templates import build_annotation_prompt
         from seededntm.marker_agent.llm_client import llm_complete
 
+        reference_markers = self._build_reference_markers()
+
         prompt = build_annotation_prompt(
             markers_per_cluster=self._de_markers,
             tissue_description=self.tissue_description,
             top_n=self.top_n_genes,
             expected_cell_types=self.expected_cell_types,
+            condition=self.condition,
+            organ=self.organ,
+            study_reference=getattr(self, 'study_reference', ''),
+            reference_markers=reference_markers,
         )
 
         system = (
@@ -258,6 +343,24 @@ class SeedConstructionPipeline:
         logger.info("LLM annotations: %s", annotations)
 
         return annotations
+
+    def _build_reference_markers(self) -> Optional[Dict[str, List[str]]]:
+        """Build reference markers dict filtered to genes present in DE results."""
+        if not self.expected_cell_types:
+            return None
+
+        from seededntm.annotation_template import _match_curated_markers
+
+        reference: Dict[str, List[str]] = {}
+        for ct in self.expected_cell_types:
+            curated = _match_curated_markers(ct)
+            if curated:
+                reference[ct] = curated
+
+        if not any(reference.values()):
+            return None
+
+        return reference
 
     def _parse_annotation_response(self, response: str) -> Dict[str, str]:
         """Robustly parse LLM JSON response for cluster annotations."""
@@ -428,6 +531,59 @@ What is the most likely cell type for this cluster based on its TOP markers? Ret
                 logger.warning("  Cluster %s: re-annotation failed (%s), keeping %s", cluster_id, e, wrong_type)
 
         return verified
+
+    def _reassign_by_definitive_markers(self, annotations: Dict[str, str]) -> Dict[str, str]:
+        """Reassign clusters to missing types based on definitive marker evidence in DE genes."""
+        self._reassigned_types: Dict[str, str] = {}  # missing_type -> cluster_id
+
+        if not self.expected_cell_types:
+            return annotations
+
+        updated = dict(annotations)
+        assigned_types = set(updated.values())
+        missing_types = [ct for ct in self.expected_cell_types if ct not in assigned_types]
+
+        if not missing_types:
+            return updated
+
+        for missing_type in missing_types:
+            def_markers = None
+            for def_type, markers in _DEFINITIVE_MARKERS.items():
+                if def_type.lower() in missing_type.lower():
+                    def_markers = markers
+                    break
+            if not def_markers:
+                continue
+
+            best_cluster = None
+            best_score = 0
+            for cid in self._de_markers:
+                top20_upper = {g.upper() for g in self._de_markers[cid][:20]}
+                score = len(top20_upper & def_markers)
+                if score >= 2 and score > best_score:
+                    best_score = score
+                    best_cluster = cid
+
+            if best_cluster is None:
+                continue
+
+            current_type = updated[best_cluster]
+            current_def_markers = None
+            for def_type, markers in _DEFINITIVE_MARKERS.items():
+                if def_type.lower() in current_type.lower():
+                    current_def_markers = markers
+                    break
+
+            top20_upper = {g.upper() for g in self._de_markers[best_cluster][:20]}
+            current_score = len(top20_upper & current_def_markers) if current_def_markers else 0
+
+            if best_score > current_score:
+                logger.info("Reassigning cluster %s: %s -> %s (definitive markers: %d vs %d)",
+                            best_cluster, current_type, missing_type, best_score, current_score)
+                updated[best_cluster] = missing_type
+                self._reassigned_types[missing_type] = best_cluster
+
+        return updated
 
     def _refine_over_merged_clusters(self, annotations: Dict[str, str]) -> Dict[str, str]:
         """Refine annotations when 4+ clusters map to the same type.
@@ -1031,7 +1187,8 @@ What is the most likely cell type for this cluster based on its TOP markers? Ret
                                best_score, llm_name, best_match)
                 return best_match
 
-        return llm_name
+        logger.warning("No match for '%s' in expected types, marking Unknown", llm_name)
+        return "Unknown"
 
     def _validate_cluster_consistency(self, annotations: Dict[str, str]) -> Dict[str, str]:
         """Check that each cluster's top DE genes are consistent with its label.

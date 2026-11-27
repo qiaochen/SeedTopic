@@ -1,4 +1,4 @@
-"""Azure OpenAI GPT-4o client wrapper for the Marker Search Agent."""
+"""Azure OpenAI GPT-5.4 client wrapper for the Marker Search Agent."""
 
 from __future__ import annotations
 
@@ -11,17 +11,35 @@ logger = logging.getLogger(__name__)
 
 
 def _load_env():
-    """Load .env file if python-dotenv is available."""
+    """Load .env file. Uses python-dotenv if available, otherwise manual parsing."""
+    from pathlib import Path
+    env_path = Path(__file__).resolve().parent.parent.parent / ".env"
+
     try:
         from dotenv import load_dotenv
-        from pathlib import Path
-        env_path = Path(__file__).resolve().parent.parent.parent / ".env"
         if env_path.exists():
             load_dotenv(env_path)
         else:
             load_dotenv()
+        return
     except ImportError:
         pass
+
+    # Manual fallback: parse KEY=VALUE lines from .env
+    if not env_path.exists():
+        return
+    with open(env_path) as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
 
 
 def get_llm_client():
@@ -50,7 +68,7 @@ def llm_complete(
     Returns the content of the first choice's message.
     """
     client = get_llm_client()
-    deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "gpt-4o-2")
+    deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "gpt-5.4")
 
     messages = []
     if system:
@@ -62,7 +80,7 @@ def llm_complete(
             model=deployment,
             messages=messages,
             temperature=temperature,
-            max_tokens=max_tokens,
+            max_completion_tokens=max_tokens,
         )
         return response.choices[0].message.content
     except Exception as e:

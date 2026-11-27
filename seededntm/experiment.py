@@ -157,6 +157,7 @@ def do_experiment(
         use_nb_obs: bool=True,
         is_group_mode: bool=False,
         pos_scale: float=0.5,
+        wt_group: float=0.5,
         seed: int=0,
         device=None
     ):
@@ -192,6 +193,7 @@ def do_experiment(
             wt_fusion_top_seed=wt_fusion_top_seed,
             is_group_mode=is_group_mode,
             pos_scale=pos_scale,
+            wt_group=wt_group,
             device=device,
             n_batches=n_batches,
             use_nb_obs=use_nb_obs
