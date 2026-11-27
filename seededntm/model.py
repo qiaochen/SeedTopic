@@ -8,6 +8,8 @@ import numpy as np
 from collections import namedtuple
 from pyro import distributions as dist
 from pyro.distributions import constraints
+
+from .distributions import NegativeBinomialMeanConc
 from torch.nn import functional as F
 from dataclasses import dataclass
 from torch.distributions.utils import broadcast_all
@@ -137,7 +139,8 @@ class SeededNTM(nn.Module):
                  wt_fusion_top_seed = 0.5,
                  use_nb_obs = True,
                  is_group_mode = False,
-                 pos_scale = 0.5, 
+                 pos_scale = 0.5,
+                 wt_group = 0.5,
                  device=None
                 ):
         """
@@ -171,6 +174,7 @@ class SeededNTM(nn.Module):
         self.device = device
         self.pos_scale = pos_scale
         self.is_group_mode = is_group_mode
+        self.wt_group = wt_group
         
         assert(out_dim_rna > 0 or out_dim_normal > 0, 
                "At least one type of output should be specified, count or normal.")
@@ -601,120 +605,110 @@ class SeededNTM(nn.Module):
                 out = out_counts if self.out_dim_rna > 0 else out_normal
                 assert(not self.condition_mask is None, 'No gene seeds provided, group mode requires gene seeds...')
                 assert(self.wt_fusion_top_seed > 0, 'group mode requires wt_fusion_top_seed > 0.0 ...')
-                # out_group_seed = []
-                # lkl_param_group_seed = [] 
-                # group_param_scale_seed = []
-                for ith, signature in enumerate(self.condition_mask):
-                    out_normal_seed = out[:, signature].mean(dim=-1, keepdim=True)
-                    lkl_param_seed = lkl_param_count[:, signature].mean(dim=-1, keepdim=True) if self.out_dim_rna > 0 else lkl_param_feat[:, signature].mean(dim=-1, keepdim=True)
-                    # out_group_seed.append(out_normal_seed)
-                    # lkl_param_group_seed.append(lkl_param_seed)
-                
-                    normal_scale_seed = disp[signature].sum(dim=-1, keepdim=True) if self.out_dim_rna > 0 else normal_scale[signature].sum(dim=-1, keepdim=True) 
-                    # group_param_scale_seed.append(normal_scale_seed)
-                    with pyro.poutine.scale(scale=self.pos_scale if ith == 0 else 1 - self.pos_scale):
-                        feat  = pyro.sample(f"obs_feat_seed{ith}",
-                            dist.Normal(lkl_param_seed, normal_scale_seed).to_event(1), 
-                            obs=out_normal_seed
-                        ) 
-                
-                # out_normal_seed = torch.hstack(out_group_seed)
-                # lkl_param_seed = torch.hstack(lkl_param_group_seed)
-                # logger.debug(f"{group_param_scale_seed}")
-                # logger.debug(f"{group_param_scale_seed[0]}")
-                # logger.debug(f"{len(group_param_scale_seed)}")
-                
-                # normal_scale_seed = torch.hstack(group_param_scale_seed).view(1, -1)
-                
-                # logger.debug(f"Size of group outs: out_normal {out_normal_seed.shape}, lkl_param {lkl_param_seed.shape}, scale: {normal_scale_seed.shape}")
-                # with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
-                #     feat  = pyro.sample("obs_feat_seed",
-                #         dist.Normal(lkl_param_seed, normal_scale_seed).to_event(1), 
-                #         obs=out_normal_seed
-                #     ) 
+                K = self.seed_mask.shape[0]
+
+                lkl_param = lkl_param_count if self.out_dim_rna > 0 else lkl_param_feat
+                disp_or_scale = disp if self.out_dim_rna > 0 else normal_scale
+
+                out_grouped = torch.stack([
+                    out[:, self.seed_mask[i]].mean(dim=-1) for i in range(K)
+                ], dim=-1)
+                lkl_grouped = torch.stack([
+                    lkl_param[:, self.seed_mask[i]].mean(dim=-1) for i in range(K)
+                ], dim=-1)
+                scale_grouped = torch.stack([
+                    disp_or_scale[self.seed_mask[i]].sum() for i in range(K)
+                ]).unsqueeze(0)
+
+                with pyro.poutine.scale(scale=self.wt_group * self.pos_scale):
+                    pyro.sample("obs_grp_self",
+                        dist.Normal(lkl_grouped, scale_grouped).to_event(1),
+                        obs=out_grouped
+                    )
+
+                if self.pos_scale < 1.0 and K > 1:
+                    off_diag_scale = (1.0 - self.pos_scale) / (K - 1)
+                    out_cross = (out_grouped.sum(dim=-1, keepdim=True) - out_grouped) / (K - 1)
+                    lkl_cross = (lkl_grouped.sum(dim=-1, keepdim=True) - lkl_grouped) / (K - 1)
+                    scale_cross = (scale_grouped.sum(dim=-1, keepdim=True) - scale_grouped) / (K - 1)
+                    scale_cross = scale_cross.clamp(min=1e-6)
+
+                    with pyro.poutine.scale(scale=self.wt_group * off_diag_scale):
+                        pyro.sample("obs_grp_cross",
+                            dist.Normal(lkl_cross, scale_cross).to_event(1),
+                            obs=out_cross
+                        )
+
+            if self.out_dim_rna > 0:                    
+                if self.use_nb_obs:
                     
-                # if self.wt_fusion_top_seed < 1.0:                     
-                #     out_normal_bg = out[:, ~self.valid_condition_genes].mean(dim=-1, keepdim=True)
-                #     lkl_param_bg = lkl_param_feat[:, ~self.valid_condition_genes].mean(dim=-1, keepdim=True)
-                #     normal_scale_bg = normal_scale[~self.valid_condition_genes].sum(dim=-1, keepdim=True)
-                    
-                #     with pyro.poutine.scale(scale= 1 - self.wt_fusion_top_seed):
-                #         feat  = pyro.sample("obs_feat_bg",
-                #             dist.Normal(lkl_param_bg, normal_scale_bg).to_event(1), 
-                #             obs=out_normal_bg
-                #     )
-                    
-            else:
-                if self.out_dim_rna > 0:                    
-                    if self.use_nb_obs:
+                    if self.condition_mask is None or self.wt_fusion_top_seed == 0:
+                        total_count = torch.sum(out_counts, -1, keepdim=True)
                         
-                        if self.condition_mask is None or self.wt_fusion_top_seed == 0:
-                            total_count = torch.sum(out_counts, -1, keepdim=True)
-                            
-                            inv_disp = 1 / disp**2
-                            mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
-                            count = pyro.sample('obs_rna',
-                                                dist.GammaPoisson(inv_disp, inv_disp / mean).to_event(1),
-                                                obs=out_counts)
-                        elif self.wt_fusion_top_seed == 1:
-                            out_counts = out_counts[:, self.valid_condition_genes]
-                            total_count = torch.sum(out_counts, -1, keepdim=True)
-                            lkl_param_count = lkl_param_count[:, self.valid_condition_genes]
-                            disp = disp[self.valid_condition_genes]
-                            
-                            inv_disp = 1 / disp**2
-                            mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
-                            count = pyro.sample('obs_rna',
-                                                dist.GammaPoisson(inv_disp, inv_disp / mean).to_event(1),
-                                                obs=out_counts)
-                        else:
-                            out_counts_seed = out_counts[:, self.valid_condition_genes]
-                            total_count_seed = torch.sum(out_counts_seed, -1, keepdim=True)
-                            lkl_param_seed = lkl_param_count[:, self.valid_condition_genes]
-                            disp_seed = disp[self.valid_condition_genes]
-                            
-                            inv_disp_seed = 1 / disp_seed**2
-                            mean_seed, inv_disp_seed = broadcast_all(total_count_seed * lkl_param_seed + 1e-15, inv_disp_seed)
-                            
-                            with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
-                                count = pyro.sample('obs_rna_seed',
-                                                    dist.GammaPoisson(inv_disp_seed, inv_disp_seed / mean_seed).to_event(1),
-                                                    obs=out_counts_seed)
-                                
-                            out_counts_bg = out_counts[:, ~self.valid_condition_genes]
-                            total_count_bg = torch.sum(out_counts_bg, -1, keepdim=True)
-                            lkl_param_bg = lkl_param_count[:, ~self.valid_condition_genes]
-                            disp_bg = disp[~self.valid_condition_genes]
-                            
-                            inv_disp_bg = 1 / disp_bg**2
-                            mean_bg, inv_disp_bg = broadcast_all(total_count_bg * lkl_param_bg + 1e-15, inv_disp_bg)
-                                
-                            with pyro.poutine.scale(scale= 1 - self.wt_fusion_top_seed):
-                                count = pyro.sample('obs_rna_bg',
-                                                    dist.GammaPoisson(inv_disp_bg, inv_disp_bg / mean_bg).to_event(1),
-                                                    obs=out_counts_bg)                    
-                    else:
-                        if self.condition_mask is None or self.wt_fusion_top_seed == 0:
-                            total_count = int(out_counts.sum(-1).max())
-                            count = pyro.sample('obs_rn',
-                                            dist.Multinomial(total_count, lkl_param_count),
+                        inv_disp = 1 / disp**2
+                        mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
+                        count = pyro.sample('obs_rna',
+                                            NegativeBinomialMeanConc(mean, inv_disp).to_event(1),
                                             obs=out_counts)
-                        elif self.wt_fusion_top_seed == 1:
-                            total_count = int(out_counts[:, self.valid_condition_genes].sum(-1).max())
-                            count = pyro.sample('obs_rna',
-                                            dist.Multinomial(total_count, lkl_param_count[:, self.valid_condition_genes]),
+                    elif self.wt_fusion_top_seed == 1:
+                        out_counts = out_counts[:, self.valid_condition_genes]
+                        total_count = torch.sum(out_counts, -1, keepdim=True)
+                        lkl_param_count = lkl_param_count[:, self.valid_condition_genes]
+                        disp = disp[self.valid_condition_genes]
+                        
+                        inv_disp = 1 / disp**2
+                        mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
+                        count = pyro.sample('obs_rna',
+                                            NegativeBinomialMeanConc(mean, inv_disp).to_event(1),
+                                            obs=out_counts)
+                    else:
+                        out_counts_seed = out_counts[:, self.valid_condition_genes]
+                        total_count_seed = torch.sum(out_counts_seed, -1, keepdim=True)
+                        lkl_param_seed = lkl_param_count[:, self.valid_condition_genes]
+                        disp_seed = disp[self.valid_condition_genes]
+                        
+                        inv_disp_seed = 1 / disp_seed**2
+                        mean_seed, inv_disp_seed = broadcast_all(total_count_seed * lkl_param_seed + 1e-15, inv_disp_seed)
+                        
+                        with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
+                            count = pyro.sample('obs_rna_seed',
+                                                NegativeBinomialMeanConc(mean_seed, inv_disp_seed).to_event(1),
+                                                obs=out_counts_seed)
+                            
+                        out_counts_bg = out_counts[:, ~self.valid_condition_genes]
+                        total_count_bg = torch.sum(out_counts_bg, -1, keepdim=True)
+                        lkl_param_bg = lkl_param_count[:, ~self.valid_condition_genes]
+                        disp_bg = disp[~self.valid_condition_genes]
+                        
+                        inv_disp_bg = 1 / disp_bg**2
+                        mean_bg, inv_disp_bg = broadcast_all(total_count_bg * lkl_param_bg + 1e-15, inv_disp_bg)
+                            
+                        with pyro.poutine.scale(scale= 1 - self.wt_fusion_top_seed):
+                            count = pyro.sample('obs_rna_bg',
+                                                NegativeBinomialMeanConc(mean_bg, inv_disp_bg).to_event(1),
+                                                obs=out_counts_bg)                    
+                else:
+                    if self.condition_mask is None or self.wt_fusion_top_seed == 0:
+                        total_count = int(out_counts.sum(-1).max())
+                        count = pyro.sample('obs_rn',
+                                        dist.Multinomial(total_count, lkl_param_count),
+                                        obs=out_counts)
+                    elif self.wt_fusion_top_seed == 1:
+                        total_count = int(out_counts[:, self.valid_condition_genes].sum(-1).max())
+                        count = pyro.sample('obs_rna',
+                                        dist.Multinomial(total_count, lkl_param_count[:, self.valid_condition_genes]),
+                                        obs=out_counts[:, self.valid_condition_genes])
+                    else:
+                        total_count_seed = int(out_counts[:, self.valid_condition_genes].sum(-1).max())
+                        total_count_bg = int(out_counts[:, ~self.valid_condition_genes].sum(-1).max())
+                        with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
+                            count = pyro.sample('obs_seed',
+                                            dist.Multinomial(total_count_seed, lkl_param_count[:, self.valid_condition_genes]),
                                             obs=out_counts[:, self.valid_condition_genes])
-                        else:
-                            total_count_seed = int(out_counts[:, self.valid_condition_genes].sum(-1).max())
-                            total_count_bg = int(out_counts[:, ~self.valid_condition_genes].sum(-1).max())
-                            with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
-                                count = pyro.sample('obs_seed',
-                                                dist.Multinomial(total_count_seed, lkl_param_count[:, self.valid_condition_genes]),
-                                                obs=out_counts[:, self.valid_condition_genes])
-                            with pyro.poutine.scale(scale=1-self.wt_fusion_top_seed):
-                                count = pyro.sample('obs_bg',
-                                                dist.Multinomial(total_count_bg, lkl_param_count[:, ~self.valid_condition_genes]),
-                                                obs=out_counts[:, ~self.valid_condition_genes])
+                        with pyro.poutine.scale(scale=1-self.wt_fusion_top_seed):
+                            count = pyro.sample('obs_bg',
+                                            dist.Multinomial(total_count_bg, lkl_param_count[:, ~self.valid_condition_genes]),
+                                            obs=out_counts[:, ~self.valid_condition_genes])
                             
                                 
                 if self.out_dim_normal > 0:

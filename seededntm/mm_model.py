@@ -8,6 +8,8 @@ import numpy as np
 from collections import namedtuple
 from pyro import distributions as dist
 from pyro.distributions import constraints
+
+from .distributions import NegativeBinomialMeanConc
 from torch.nn import functional as F
 from dataclasses import dataclass
 from torch.distributions.utils import broadcast_all
@@ -618,7 +620,7 @@ class MMSeededNTM(nn.Module):
                         inv_disp = 1 / disp**2
                         mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
                         count = pyro.sample('obs_rna',
-                                            dist.GammaPoisson(inv_disp, inv_disp / mean).to_event(1),
+                                            NegativeBinomialMeanConc(mean, inv_disp).to_event(1),
                                             obs=out_counts)
                     elif self.wt_fusion_top_seed == 1:
                         out_counts = out_counts[:, self.valid_condition_genes]
@@ -629,7 +631,7 @@ class MMSeededNTM(nn.Module):
                         inv_disp = 1 / disp**2
                         mean, inv_disp = broadcast_all(total_count * lkl_param_count + 1e-15, inv_disp)
                         count = pyro.sample('obs_rna',
-                                            dist.GammaPoisson(inv_disp, inv_disp / mean).to_event(1),
+                                            NegativeBinomialMeanConc(mean, inv_disp).to_event(1),
                                             obs=out_counts)
                     else:
                         out_counts_seed = out_counts[:, self.valid_condition_genes]
@@ -642,7 +644,7 @@ class MMSeededNTM(nn.Module):
                         
                         with pyro.poutine.scale(scale=self.wt_fusion_top_seed):
                             count = pyro.sample('obs_rna_seed',
-                                                dist.GammaPoisson(inv_disp_seed, inv_disp_seed / mean_seed).to_event(1),
+                                                NegativeBinomialMeanConc(mean_seed, inv_disp_seed).to_event(1),
                                                 obs=out_counts_seed)
                             
                         out_counts_bg = out_counts[:, ~self.valid_condition_genes]
@@ -655,7 +657,7 @@ class MMSeededNTM(nn.Module):
                             
                         with pyro.poutine.scale(scale= 1 - self.wt_fusion_top_seed):
                             count = pyro.sample('obs_rna_bg',
-                                                dist.GammaPoisson(inv_disp_bg, inv_disp_bg / mean_bg).to_event(1),
+                                                NegativeBinomialMeanConc(mean_bg, inv_disp_bg).to_event(1),
                                                 obs=out_counts_bg)                    
                 else:
                     if self.condition_mask is None or self.wt_fusion_top_seed == 0:
