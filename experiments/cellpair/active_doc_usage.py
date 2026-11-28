@@ -63,8 +63,8 @@ def sim_args(r: dict) -> SimpleNamespace:
 
 def documents(r: dict, args: SimpleNamespace):
     """(sim, per-arm (docs, keep, dst)) regenerated exactly as the run built them."""
-    direction = r["direction"]
-    response = r["method"] == "SeedTopic-CCC receiver response"
+    direction = r.get("doc_direction", r["direction"])
+    response = r.get("response_sim", r["method"] == "SeedTopic-CCC receiver response")
     if response:
         import simulate_response as sr
         rs = sr.ResponseSim(args)
@@ -119,7 +119,7 @@ def process(run_dir: Path, overwrite: bool) -> str:
     sim, arms = documents(r, args)
     if sim.truth["edge_active"].sum(0).tolist() != r["n_active_edges"]:
         raise RuntimeError("regenerated n_active_edges differ from result.json")
-    cell_docs = r["direction"] == "cell_docs"
+    cell_docs = r.get("doc_direction", r["direction"]) == "cell_docs"
     res = {k: {} for k in ("n_active", "n_gated", "usage_active", "usage_gated")}
     theta = {}
     for es in ARMS:

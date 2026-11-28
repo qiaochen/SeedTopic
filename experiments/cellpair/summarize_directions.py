@@ -146,7 +146,8 @@ def row(rs: list[dict]) -> dict:
     return out
 
 
-def criteria(groups: dict, direction: str, lib: float, realistic: bool) -> dict:
+def criteria(groups: dict, direction: str, lib: float, realistic: bool,
+             canon_groups: dict | None = None) -> dict:
     g = lambda rate, sc: groups.get((direction, lib, realistic, rate, sc), [])  # noqa: E731
     res = {}
     clean = {rate: g(rate, "clean") for rate in (4.0, 16.0, 64.0)}
@@ -185,7 +186,8 @@ def criteria(groups: dict, direction: str, lib: float, realistic: bool) -> dict:
                 f"(must exceed {C3_MARGIN})")
         a = [r["pairs_delta_topk"]["auprc"] for r in rs16]
         base = mean([r["pair_base_rate"] for r in rs16])
-        canon = groups.get(("canonical", lib, realistic, 16.0, "clean"), [])
+        canon = (canon_groups if canon_groups is not None else groups).get(
+            ("canonical", lib, realistic, 16.0, "clean"), [])
         c_auprc = mean([r["pairs_delta_topk"]["auprc"] for r in canon]) if canon else np.nan
         if direction == "canonical" or canon:
             ok = mean(a) - base > 2 * sd(a) and (direction == "canonical" or mean(a) > c_auprc)
@@ -237,7 +239,19 @@ def criteria(groups: dict, direction: str, lib: float, realistic: bool) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--res", type=Path, default=RES)
-    res_dir = ap.parse_args().res
+    ap.add_argument("--canon_res", type=Path, default=None,
+                    help="take the canonical direction for C4 from this results dir")
+    a = ap.parse_args()
+    res_dir = a.res
+    canon_groups = None
+    if a.canon_res is not None:
+        canon_groups = {}
+        for f in sorted(a.canon_res.glob("canonical_lib*_r*/*/seed*/result.json")):
+            r = json.loads(f.read_text())
+            if r["direction"] != "canonical":
+                continue
+            canon_groups.setdefault(("canonical", r["lib_mean"], r["realistic"], r["prog_rate"],
+                                     r["scenario"]), []).append(r)
     groups: dict[tuple, list] = {}
     for f in sorted(res_dir.glob("*/*/seed*/result.json")):
         r = json.loads(f.read_text())
@@ -259,7 +273,7 @@ def main():
              "|---" * 19 + "|"]
     crit = {}
     for d, lib, real in cells:
-        c = criteria(groups, d, lib, real)
+        c = criteria(groups, d, lib, real, canon_groups)
         crit[f"{d}|lib{lib:g}|{'realistic' if real else 'default'}"] = c
         det = "; ".join(c[k] for k in ["C1 detail", "C2 detail", "C3 detail", "C4 detail",
                                        "supp C3 equiv detail", "supp detectable detail",
