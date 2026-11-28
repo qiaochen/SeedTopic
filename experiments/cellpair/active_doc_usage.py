@@ -135,7 +135,8 @@ def process(run_dir: Path, overwrite: bool) -> str:
                                f"{'>=' if contrast else ''}{n}")
         th = th[:n]
         saved = np.load(run_dir / es / "theta_usage.npy")
-        if saved.shape != th.shape[1:] or not np.allclose(th.mean(0), saved, atol=1e-5):
+        # theta_usage.npy is a float32 GPU mean over ~1e5 docs: rounding reaches ~1.2e-5
+        if saved.shape != th.shape[1:] or not np.allclose(th.mean(0), saved, atol=1e-4):
             raise RuntimeError(f"{es}: df_topic mean does not match theta_usage.npy")
         theta[es] = th
         act = docs["act"]
