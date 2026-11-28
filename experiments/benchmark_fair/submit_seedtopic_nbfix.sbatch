@@ -24,7 +24,9 @@ ROOT=/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
 cd "$ROOT"
 BF=experiments/benchmark_fair
 nvidia-smi -L
-[ "$(/usr/bin/git branch --show-current)" = "fix/nb-stable-logprob" ] || { echo "wrong branch"; exit 1; }
+/usr/bin/git merge-base --is-ancestor fix/nb-stable-logprob HEAD || { echo "HEAD does not contain fix/nb-stable-logprob"; exit 1; }
+/usr/bin/git diff --quiet fix/nb-stable-logprob -- seededntm || { echo "seededntm differs from fix/nb-stable-logprob"; exit 1; }
+echo "branch=$(/usr/bin/git branch --show-current)"
 grep -q "NegativeBinomialMeanConc(mean, inv_disp)" seededntm/model.py || { echo "NB fix missing"; exit 1; }
 echo "commit=$(/usr/bin/git rev-parse HEAD)"
 md5sum seededntm/model.py seededntm/distributions.py
