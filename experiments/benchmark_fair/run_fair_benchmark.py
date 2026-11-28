@@ -290,22 +290,34 @@ def run_flashdeconv(adata_st, adata_ref_subset, cell_type_key):
 
 
 def run_rctd(adata_st, adata_ref_subset, cell_type_key, device="cuda"):
-    """Run RCTD with K-type subsetted reference."""
+    """Run RCTD with K-type subsetted reference. No spot filtering."""
     from rctd import RCTDConfig, Reference, run_rctd
 
-    logger.info("  Running RCTD (full mode) with subsetted reference...")
+    logger.info("  Running RCTD (full mode, no filtering) with subsetted reference...")
     reference = Reference(adata_ref_subset, cell_type_col=cell_type_key, cell_min=1)
-    config = RCTDConfig(compile=False, device=device)
+    config = RCTDConfig(compile=False, device=device, UMI_min=0, counts_MIN=0)
     result = run_rctd(adata_st, reference, mode="full", config=config)
 
     weights = result.weights
+    N_input = adata_st.n_obs
+
+    if result.pixel_mask is not None:
+        n_filtered = int((~result.pixel_mask).sum())
+        assert n_filtered == 0, (
+            f"RCTD still filtered {n_filtered} spots with UMI_min=0, counts_MIN=0! "
+            f"This is a bug — all spots must be retained."
+        )
+
+    assert weights.shape[0] == N_input, (
+        f"RCTD output {weights.shape[0]} rows but input had {N_input} spots"
+    )
+
     row_sums = weights.sum(axis=1, keepdims=True)
     row_sums = np.where(row_sums > 0, row_sums, 1.0)
     weights = weights / row_sums
 
-    logger.info(f"  RCTD done: {weights.shape}, "
-                f"filtered {(~result.pixel_mask).sum()}/{len(result.pixel_mask)} spots")
-    return weights, result.cell_type_names, result.pixel_mask
+    logger.info(f"  RCTD done: {weights.shape} (all {N_input} spots retained)")
+    return weights, result.cell_type_names
 
 
 def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
@@ -442,14 +454,15 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
     finally:
         os.unlink(seeds_tmp_path)
 
-    # Run with per-spot Dirichlet
-    import importlib.util
-    _trainer_path = str(
-        PROJECT_ROOT / "experiments" / "v3_reffree_leverage" / "run_ablation_v21d_universal_prior.py"
-    )
-    _spec = importlib.util.spec_from_file_location("trainer_module", _trainer_path)
-    _trainer_mod = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_trainer_mod)
+    # Run with per-spot Dirichlet (same trainer as the representation x prior ablation;
+    # architecture/optimiser values are fixed by its CANONICAL_PARAMS, so they must match ours)
+    from experiments.benchmark_fair import run_rep_prior_ablation as _trainer_mod
+    for _k, _v in _trainer_mod.CANONICAL_PARAMS.items():
+        if _k in SEEDTOPIC_CONFIG:
+            assert SEEDTOPIC_CONFIG[_k] == _v, (
+                f"trainer CANONICAL_PARAMS[{_k}]={_v} != SEEDTOPIC_CONFIG[{_k}]={SEEDTOPIC_CONFIG[_k]}")
+    assert SEEDTOPIC_CONFIG["alpha"] == _trainer_mod.CANONICAL_PARAMS["base_alpha"]
+    logger.info(f"  Trainer: {_trainer_mod.__file__} (run_perspot_dirichlet)")
     run_perspot_dirichlet = _trainer_mod.run_perspot_dirichlet
 
     # early_stop: True ONLY for xenium_BC
@@ -461,8 +474,7 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
             early_stop=early_stop,
             n_epochs=SEEDTOPIC_CONFIG["n_epochs"],
             batch_size=SEEDTOPIC_CONFIG["batch_size"],
-            wt_fusion_top_seed=SEEDTOPIC_CONFIG["wt_fusion_top_seed"],
-            use_nb_obs=SEEDTOPIC_CONFIG["use_nb_obs"],
+            seed=SEEDTOPIC_CONFIG["seed"],
         )
 
     proportions = df_topic.values
@@ -803,6 +815,15 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
     adata_ref_subset = None
     if any(m in methods for m in ["flashdeconv", "rctd", "marker_scoring"]):
         adata_ref_subset = load_reference_subsetted(dataset_name)
+        # ASSERTION: reference contains ALL K target cell types
+        ref_types = sorted(adata_ref_subset.obs[cfg["ref_cell_type_key"]].unique().tolist())
+        assert set(ref_types) == set(target_types), (
+            f"Reference missing types! ref={ref_types}, expected={sorted(target_types)}"
+        )
+        assert len(ref_types) == K, (
+            f"Reference has {len(ref_types)} types, expected K={K}"
+        )
+        logger.info(f"  Reference assertion PASSED: {K} types confirmed")
 
     results = []
 
@@ -820,17 +841,11 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
                 pixel_mask = None
 
             elif method == "rctd":
-                weights, ct_names, pixel_mask = run_rctd(
+                proportions, ct_names = run_rctd(
                     adata_st, adata_ref_subset, cfg["ref_cell_type_key"], device
                 )
-                proportions = weights
-                if pixel_mask is not None:
-                    gt_eval = gt_labels[pixel_mask]
-                    result["spots_filtered"] = int((~pixel_mask).sum())
-                    result["spots_evaluated"] = int(pixel_mask.sum())
-                    np.save(out_dir / "rctd_pixel_mask.npy", pixel_mask)
-                else:
-                    gt_eval = gt_labels
+                gt_eval = gt_labels
+                pixel_mask = None
 
             elif method == "marker_scoring":
                 proportions, ct_names = run_marker_scoring(dataset_name)
@@ -892,6 +907,35 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
             else:
                 raise ValueError(f"Unknown method: {method}")
 
+            # === MANDATORY CORRECTNESS ASSERTIONS ===
+            N_total = len(gt_labels)
+            assert proportions.shape[0] == N_total, (
+                f"FATAL: {method} output {proportions.shape[0]} rows, "
+                f"expected N={N_total} (all spots)"
+            )
+            assert proportions.shape[1] == K, (
+                f"FATAL: {method} output {proportions.shape[1]} columns, "
+                f"expected K={K}"
+            )
+            if method != "stamp":
+                assert sorted(ct_names) == sorted(target_types), (
+                    f"FATAL: {method} output types {sorted(ct_names)} != "
+                    f"expected {sorted(target_types)}"
+                )
+            assert not np.any(np.isnan(proportions)), (
+                f"FATAL: {method} output contains NaN"
+            )
+            assert not np.any(np.isinf(proportions)), (
+                f"FATAL: {method} output contains Inf"
+            )
+            row_sums_check = proportions.sum(axis=1)
+            bad_rows = np.abs(row_sums_check - 1.0) > 0.05
+            assert bad_rows.sum() == 0, (
+                f"FATAL: {method} has {bad_rows.sum()} rows not summing to 1.0 "
+                f"(max deviation: {np.abs(row_sums_check - 1.0).max():.4f})"
+            )
+            logger.info(f"  Assertions PASSED: ({N_total}, {K}), types match, valid values")
+
             # Compute metrics (direct label — for all non-STAMP methods)
             metrics = compute_metrics(proportions, ct_names, gt_eval)
             result.update(metrics)
@@ -919,20 +963,6 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
             for _, row in per_class_df.iterrows():
                 logger.info(f"    {row['cell_type']:20s} F1={row['f1']:.3f} "
                             f"AUPRC={row['auprc']:.3f} ({row['count']:>5d} spots, {row['pct']:.1f}%)")
-
-            # Also compute metrics on RCTD subset for non-RCTD methods
-            if method != "rctd":
-                rctd_mask_path = out_dir / "rctd_pixel_mask.npy"
-                if rctd_mask_path.exists():
-                    rctd_mask = np.load(rctd_mask_path)
-                    if len(rctd_mask) == len(gt_labels):
-                        subset_metrics = compute_metrics(
-                            proportions[rctd_mask], ct_names, gt_labels[rctd_mask]
-                        )
-                        subset_result = dict(result)
-                        subset_result["eval_set"] = "rctd_subset"
-                        subset_result.update(subset_metrics)
-                        results.append(subset_result)
 
         except Exception as e:
             logger.error(f"  FAILED: {e}", exc_info=True)
