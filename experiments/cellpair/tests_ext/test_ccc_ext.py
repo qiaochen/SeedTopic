@@ -111,6 +111,29 @@ def test_poe_encoder_sums_expert_locs(seeds, toy, tmp_path):
                    n_epochs=1)
 
 
+def test_combine_scales_exact_and_underflow_safe():
+    a = torch.tensor([0.3, 2.0, 1e-3, 5.0])
+    b = torch.tensor([0.4, 1e-4, 1e-3, 12.0])
+    torch.testing.assert_close(ce.combine_scales([a, b]), (a ** 2 + b ** 2).sqrt())
+    # softplus outputs of very negative logvars: squares underflow to 0 in float32
+    tiny = torch.nn.functional.softplus(torch.tensor([-60.0, -90.0, -100.0], requires_grad=True))
+    assert ((tiny ** 2 + tiny ** 2).sqrt() == 0).any()
+    x = tiny.detach().clone().requires_grad_(True)
+    s = ce.combine_scales([x, x.clone()])
+    assert (s > 0).all() and torch.isfinite(s).all()
+    torch.testing.assert_close(s, x.detach() * np.sqrt(2), rtol=1e-5, atol=0)
+    s.sum().backward()
+    assert torch.isfinite(x.grad).all()
+    torch.testing.assert_close(x.grad, torch.full_like(x, 2 / np.sqrt(2)))
+    # gradient matches autograd of the naive formula where that is finite
+    a2, b2 = a.clone().requires_grad_(True), b.clone().requires_grad_(True)
+    ce.combine_scales([a2, b2]).sum().backward()
+    a3, b3 = a.clone().requires_grad_(True), b.clone().requires_grad_(True)
+    (a3 ** 2 + b3 ** 2).sqrt().sum().backward()
+    torch.testing.assert_close(a2.grad, a3.grad)
+    torch.testing.assert_close(b2.grad, b3.grad)
+
+
 def test_poe_block_without_seeds_fails(seeds, toy, tmp_path):
     s = {k: {**v, "features": [f for f in v["features"] if f.startswith("L:")] + ["R:r0"]}
          for k, v in seeds.items()}

@@ -122,6 +122,30 @@ def block_representations(Ys, feats, seeds, K, mode, blocks) -> tuple[np.ndarray
 
 
 # ---------------------------------------------------------------- model
+def combine_scales(scales):
+    """S = sqrt(sum_i s_i^2), computed as m * sqrt(sum_i (s_i / m)^2) with m = max_i s_i, and
+    dS/ds_i = (s_i / m) / (S / m). The expert scales are softplus outputs that reach ~1e-44 in
+    float32: their squares underflow to 0 and 1/m overflows, so neither the naive formula nor
+    autograd through the rescaling stays finite."""
+    import torch
+
+    class _Combine(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, s):
+            m = s.max(0).values
+            r = s / m
+            n = (r ** 2).sum(0).sqrt()
+            ctx.save_for_backward(r, n)
+            return m * n
+
+        @staticmethod
+        def backward(ctx, g):
+            r, n = ctx.saved_tensors
+            return g * r / n
+
+    return _Combine.apply(torch.stack(scales))
+
+
 def make_model_cls(base, splits=None):
     """SeededNTM subclass: CPU seed_mask fix of ccc_directions.fit, optional PoE encoder,
     records its instances."""
@@ -141,8 +165,7 @@ def make_model_cls(base, splits=None):
         def forward(self, X, batch_labels=None):
             outs = [e(X[:, a:b], batch_labels) for e, (a, b) in zip(self.experts, self.splits)]
             loc = torch.stack([o[0] for o in outs]).sum(0)
-            scale = torch.stack([o[1] ** 2 for o in outs]).sum(0).sqrt()
-            return loc, scale
+            return loc, combine_scales([o[1] for o in outs])
 
     class ExtSeededNTM(base):
         def __init__(self, *a, **kw):
