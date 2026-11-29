@@ -30,6 +30,12 @@ documents that carry a planted interaction, so "detectable" cannot exceed C3_MAR
               pair of the program is detected
   PASS_strict_active        PASS and C2 all seeds and both checks above
 
+Gated pair-score checks (reported only; need gated_pair_score.json from gated_pair_score.py,
+for the direction AND the canonical reference, else "-"): the C4 rule with the pair score
+computed from usage on the documents where the pair is detected (C4 gated, declared before
+the full evaluation) or where any seeded pair of the program is detected (C4 prog-gated,
+diagnostic), compared against the canonical direction scored the same way.
+
 Usage:
   python experiments/cellpair/summarize_directions.py [--res <results dir>]
 """
@@ -82,6 +88,19 @@ def _adu_mean(r, key, programs) -> float:
     xs = [r["_adu"][key][d] for d in programs]
     xs = [x for x in xs if x is not None]
     return float(np.mean(xs)) if xs else float("nan")
+
+
+def c4(rs16: list, canon: list, direction: str, key) -> tuple[bool | None, str]:
+    """C4 rule on per-run delta AUPRC key(r); canonical reference scored the same way."""
+    a = [key(r) for r in rs16]
+    base = mean([r["pair_base_rate"] for r in rs16])
+    c_auprc = mean([key(r) for r in canon]) if canon else np.nan
+    ok = None
+    if direction == "canonical" or canon:
+        ok = bool(mean(a) - base > 2 * sd(a) and (direction == "canonical" or mean(a) > c_auprc))
+    det = (f"delta AUPRC = {mean(a):.3f} ± {sd(a):.3f}, base {base:.3f}, canonical {c_auprc:.3f}"
+           + ("" if direction == "canonical" or canon else " (canonical missing: undetermined)"))
+    return ok, det
 
 
 def c1(clean: dict, part: str = "") -> tuple[bool, str]:
@@ -196,6 +215,13 @@ def criteria(groups: dict, direction: str, lib: float, realistic: bool,
                             f"canonical {c_auprc:.3f}"
                             + ("" if direction == "canonical" or canon else
                                " (canonical missing: C4 undetermined)"))
+        if all("_gps" in r for r in rs16 + canon):
+            for lab, k in (("C4 gated", "pairs_delta_gated_topk"),
+                           ("C4 proggated", "pairs_delta_proggated_topk")):
+                ok, det = c4(rs16, canon, direction, lambda r, k=k: r["_gps"][k]["auprc"])
+                if ok is not None:
+                    res[f"supp {lab}"] = ok
+                res[f"supp {lab} detail"] = f"{lab}: {det}"
     nulls = [rs for (dd, lb, rl, _, sc), rs in groups.items()
              if dd == direction and lb == lib and rl == realistic and sc == "null_confounded"]
     if nulls:
@@ -250,6 +276,9 @@ def main():
             r = json.loads(f.read_text())
             if r["direction"] != "canonical":
                 continue
+            gps = f.parent / "gated_pair_score.json"
+            if gps.exists():
+                r["_gps"] = json.loads(gps.read_text())
             canon_groups.setdefault(("canonical", r["lib_mean"], r["realistic"], r["prog_rate"],
                                      r["scenario"]), []).append(r)
     groups: dict[tuple, list] = {}
@@ -258,6 +287,9 @@ def main():
         adu = f.parent / "active_doc_usage.json"
         if adu.exists():
             r["_adu"] = json.loads(adu.read_text())
+        gps = f.parent / "gated_pair_score.json"
+        if gps.exists():
+            r["_gps"] = json.loads(gps.read_text())
         name = r["direction"] + (f"_B{r['n_background']}" if r["n_background"] else "")
         key = (name, r["lib_mean"], r["realistic"], r["prog_rate"], r["scenario"])
         groups.setdefault(key, []).append(r)
@@ -269,8 +301,8 @@ def main():
              "| direction | lib | realistic sim | runs | C1 | C2 | C3 | C4 | PASS "
              "| C2 seeds > 0.05 | C3 equiv | detectable | PASS_strict "
              "| detectable (active docs) | C3 equiv (gated docs) | PASS_strict_active "
-             "| C1 lr | C1 targets | details |",
-             "|---" * 19 + "|"]
+             "| C1 lr | C1 targets | C4 gated | C4 prog-gated (diagnostic) | details |",
+             "|---" * 21 + "|"]
     crit = {}
     for d, lib, real in cells:
         c = criteria(groups, d, lib, real, canon_groups)
@@ -279,13 +311,16 @@ def main():
                                        "supp C3 equiv detail", "supp detectable detail",
                                        "supp detectable active detail",
                                        "supp C3 equiv gated detail",
-                                       "supp C1 lr detail", "supp C1 targets detail"] if k in c)
+                                       "supp C1 lr detail", "supp C1 targets detail",
+                                       "supp C4 gated detail", "supp C4 proggated detail"]
+                       if k in c)
         lines.append(f"| {d} | {lib:g} | {real} | " + " | ".join(
             str(c.get(k, "-")) for k in ["runs", "C1", "C2", "C3", "C4", "PASS",
                                          "supp C2 seeds", "supp C3 equiv", "supp detectable",
                                          "PASS_strict", "supp detectable active",
                                          "supp C3 equiv gated", "PASS_strict_active",
-                                         "supp C1 lr", "supp C1 targets"]) + f" | {det} |")
+                                         "supp C1 lr", "supp C1 targets", "supp C4 gated",
+                                         "supp C4 proggated"]) + f" | {det} |")
     lines.append("")
     all_rows = {}
     for d, lib, real in cells:

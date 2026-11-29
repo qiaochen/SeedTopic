@@ -171,6 +171,42 @@ def test_contrastive_and_sparse_gate_train(seeds, toy, tmp_path):
                    prior=_bg_prior(seeds, toy), n_background=2, device="cpu", n_epochs=1)
 
 
+def test_combined_loss_is_sum_and_lam_scales(seeds, toy, tmp_path):
+    """One epoch = one batch (300 docs < batch_size), so the logged extra loss is computed
+    before any update: combined == contrastive + sparse_gate, and lam scales it linearly."""
+    rng = np.random.default_rng(1)
+    Yp = rng.permutation(toy)
+    partner = np.arange(300)
+    partner[::7] = -1
+    kw = dict(prior=_bg_prior(seeds, toy), n_background=2, device="cpu", n_epochs=1)
+    ckw = dict(Y_partner=Yp, partner=partner)
+
+    def extra(tag, loss, lam=1.0, contrast=True):
+        out = ce.fit_ext(toy, FEATS, seeds, tmp_path / tag,
+                         ext={"alpha": "libcap", "loss": loss, "lam": lam},
+                         **kw, **(ckw if contrast else {}))
+        return out["final_losses"]["extra"]
+
+    c, g = extra("c", "contrastive"), extra("g", "sparse_gate", contrast=False)
+    both = extra("b", "contrastive_sparse_gate")
+    # the contrastive representation is fit on real + contrast documents, so the gate-only
+    # run's theta (representation of real documents only) differs slightly
+    np.testing.assert_allclose(both, c + g, rtol=2e-3)
+    assert both > c
+    np.testing.assert_allclose(extra("b3", "contrastive_sparse_gate", lam=3.0), 3 * both,
+                               rtol=1e-5)
+    np.testing.assert_allclose(extra("c03", "contrastive", lam=0.3), 0.3 * c, rtol=1e-5)
+    with pytest.raises(ValueError, match="partner"):
+        extra("x", "contrastive_sparse_gate", contrast=False)
+    with pytest.raises(ValueError, match="background"):
+        ce.fit_ext(toy, FEATS, seeds, tmp_path, ext={"loss": "contrastive_sparse_gate"},
+                   Y_partner=Yp, partner=partner, device="cpu", n_epochs=1)
+    assert ce.uses_contrast({"loss": "contrastive_sparse_gate"})
+    assert ce.uses_sparse_gate({"loss": "contrastive_sparse_gate"})
+    assert not ce.uses_contrast({"loss": "sparse_gate"})
+    assert not ce.uses_sparse_gate({"loss": "contrastive"})
+
+
 def test_extra_loss_values():
     """The extra terms match their formulas on a hand-made batch."""
     import torch.nn.functional as F
@@ -258,3 +294,72 @@ def test_contrast_partner_alignment(sim_args):
     # matched partner = same sender (same edge index), within-type permuted receiver
     np.testing.assert_array_equal(cdocs["src"][partner[ok]], sim.src[kept[ok]])
     assert (sim.ct[c_dst[kept[ok]]] == sim.ct[sim.dst[kept[ok]]]).all()
+
+
+def test_contrast_partner_alignment_response(sim_args):
+    """libcap_contrastive_response: contrast documents are response documents of the
+    further-null edges, in the same feature space; the 2b prior builds from their gate."""
+    import simulate_ccc_ext as sx
+    import simulate_response as sr
+    from simulate_ccc import null_local_edges
+    rs = sr.ResponseSim(sim_args)
+    sim = rs.base
+    docs, kept = sx.build_docs(sim, rs, sim.dst, "response")
+    c_dst, _, _ = null_local_edges(sim.coords, sim.ct, sim.src, sim.dst, 1000)
+    cdocs, c_kept = sx.build_docs(sim, rs, c_dst, "response")
+    assert cdocs["feats"] == docs["feats"]
+    assert any(f.startswith("T:") for f in docs["feats"]) or docs["Y"].shape[1] > len(sim.gene_feats)
+    row = np.full(len(sim.src), -1)
+    row[c_kept] = np.arange(len(c_kept))
+    partner = row[kept]
+    ok = partner >= 0
+    assert ok.mean() > 0.9
+    np.testing.assert_array_equal(cdocs["src"][partner[ok]], sim.src[kept[ok]])
+    assert (sim.ct[c_dst[kept[ok]]] == sim.ct[sim.dst[kept[ok]]]).all()
+    prior = cd.background_prior(st.topic_prior(docs["Y"], docs["feats"], docs["seeds"]),
+                                docs["gate"], 2)
+    assert prior.shape == (docs["n_kept"], len(docs["seeds"]) + 2)
+    np.testing.assert_allclose(prior.sum(1), 1.0, atol=1e-3)
+    assert (prior[~docs["gate"], :-2] == 0).all() and (prior[docs["gate"], -2:] == 0).all()
+    spec = sx.EXTENSIONS["libcap_contrastive_response"]
+    assert spec["docs"] == "response" and spec["B"] == 2
+    assert ce.resolve_ext(spec["ext"])["loss"] == "contrastive"
+
+
+def test_gated_pair_score_parts():
+    from types import SimpleNamespace
+    import gated_pair_score as gp
+    # 2 ligand units, 2 receptor units, 3 pairs; program 0 seeds pairs 0, 1; program 1 pair 2
+    sim = SimpleNamespace(A_L=np.zeros((2, 3)), lig=np.array([0, 1, 1]), rec=np.array([0, 0, 1]),
+                          mask=np.zeros((gp.N_PROGRAMS, 3), bool), gene_feats=["a"] * 4)
+    sim.mask[0, [0, 1]] = True
+    sim.mask[1, 2] = True
+    vocab = np.zeros((gp.N_PROGRAMS + 2, 5))
+    vocab[0, :4] = [0.4, 0.1, 0.4, 0.1]
+    vocab[1, :4] = [0.1, 0.4, 0.1, 0.4]
+    vocab[:, 4] = 0.5  # a target column, dropped and renormalised away for response runs
+    W = gp.pair_weights(sim, vocab, "genes", False)
+    np.testing.assert_allclose(W[0, :2], [np.sqrt(0.4 * 0.4), np.sqrt(0.1 * 0.4)])
+    np.testing.assert_allclose(W[1, 2], np.sqrt(0.4 * 0.4))
+    assert W[0, 2] == 0 and W[1, 0] == 0
+    Wr = gp.pair_weights(sim, vocab, "genes", True)
+    np.testing.assert_allclose(Wr, W)  # LR part already sums to 1 for programs 0 and 1
+    theta = np.zeros((4, gp.N_PROGRAMS + 2))
+    theta[:, 0] = [0.9, 0.1, 0.5, 0.3]
+    theta[:, 1] = [0.0, 0.2, 0.4, 0.6]
+    gates = {0: np.array([1, 0, 1, 0], bool), 1: np.zeros(4, bool), 2: np.array([0, 1, 1, 1], bool)}
+    U = gp.gated_usage(theta[:, :gp.N_PROGRAMS], gates, sim.mask)
+    np.testing.assert_allclose(U[0], [0.7, 0.0, 0.0])
+    np.testing.assert_allclose(U[1], [0.0, 0.0, 0.4])
+
+
+def test_summary_c4_rule():
+    import summarize_directions as sm
+    mk = lambda a: {"pair_base_rate": 0.25, "x": a}  # noqa: E731
+    rs = [mk(0.30), mk(0.31), mk(0.32)]
+    key = lambda r: r["x"]  # noqa: E731
+    assert sm.c4(rs, [mk(0.28)] * 3, "d", key)[0] is True
+    assert sm.c4(rs, [mk(0.35)] * 3, "d", key)[0] is False   # does not beat canonical
+    assert sm.c4([mk(0.2), mk(0.3), mk(0.4)], [mk(0.1)] * 3, "d", key)[0] is False  # 2 sd
+    assert sm.c4(rs, [], "d", key)[0] is None
+    assert sm.c4(rs, [], "canonical", key)[0] is True

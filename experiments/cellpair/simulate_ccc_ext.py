@@ -14,6 +14,11 @@ the fit is ccc_ext.fit_ext with the extension's options:
   libcap_sparsegate    2 background topics (2b prior) + Beta(1, 9) penalty on pathway mass
   libcap_response      receiver-response documents [L_src ; R_dst ; T_dst] (simulate_response)
   libcap_poe_response  response documents, PoE: sender ligands | receiver receptors + targets
+  libcap_contrastive_sparsegate  libcap_contrastive + the sparse-gate penalty
+  libcap_contrastive_response    libcap_contrastive on response documents (contrast documents
+                                 are response documents of the further-null edges)
+  libcap_contrastive_lam0p3 / _lam3  libcap_contrastive with lam 0.3 / 3 (one lam is chosen
+                                 for all depths by average rank)
 
 Usage:
   python experiments/cellpair/simulate_ccc_ext.py --ext libcap_poe --scenario clean \
@@ -57,6 +62,14 @@ EXTENSIONS = {
                           "ext": {**LIBCAP, "loss": "sparse_gate"}},
     "libcap_response": {"docs": "response", "B": 0, "ext": LIBCAP},
     "libcap_poe_response": {"docs": "response", "B": 0, "ext": {**LIBCAP, "encoder": "poe"}},
+    "libcap_contrastive_sparsegate": {"docs": "canonical", "B": 2,
+                                      "ext": {**LIBCAP, "loss": "contrastive_sparse_gate"}},
+    "libcap_contrastive_response": {"docs": "response", "B": 2,
+                                    "ext": {**LIBCAP, "loss": "contrastive"}},
+    "libcap_contrastive_lam0p3": {"docs": "canonical", "B": 2,
+                                  "ext": {**LIBCAP, "loss": "contrastive", "lam": 0.3}},
+    "libcap_contrastive_lam3": {"docs": "canonical", "B": 2,
+                                "ext": {**LIBCAP, "loss": "contrastive", "lam": 3.0}},
 }
 CONTRAST_SEED_OFFSET = {"real": 1000, "null_local": 2000}
 
@@ -154,7 +167,7 @@ def main():
         kw = {}
         if e["encoder"] == "poe":
             kw["blocks"] = poe_blocks(d)
-        if e["loss"] == "contrastive":
+        if ce.uses_contrast(e):
             c_dst, _, _ = null_local_edges(sim.coords, sim.ct, sim.src, sim.dst,
                                            args.seed + CONTRAST_SEED_OFFSET[es])
             cdocs, c_kept = build_docs(sim, rs, c_dst, spec["docs"])
@@ -216,7 +229,7 @@ def main():
         "feature_kind": "genes", "canonical": {k: str(v) for k, v in st.CANONICAL.items()},
         "n_epochs": args.n_epochs, "null_local_repair": nl_rep,
         "contrast_null_seeds": ({es: args.seed + o for es, o in CONTRAST_SEED_OFFSET.items()}
-                                if e["loss"] == "contrastive" else None),
+                                if ce.uses_contrast(e) else None),
         "doc_stats": doc_stats,
         "mean_count_per_unit": {"L": float(sim.L.mean()), "R": float(sim.R.mean())},
         "n_active_edges": sim.truth["edge_active"].sum(0).tolist(),

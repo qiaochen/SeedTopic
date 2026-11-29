@@ -34,7 +34,8 @@ Options (ext dict):
             "sparse_gate"  lam * mean(-(b - 1) * log(1 - g)), g = pathway mass of theta: the
                          negative log density of a Beta(1, b) prior on g (b = 9, mean 0.1),
                          up to a constant; needs background topics
-  lam       weight of the extra loss (default 1.0, fixed a priori)
+            "contrastive_sparse_gate"  both terms above, each weighted by lam
+  lam       weight of each extra loss term (default 1.0)
 Contrastive / encoder forward passes for the extra loss run with BatchNorm momentum 0, so the
 encoder's running statistics (used for inference) see only real training documents.
 """
@@ -55,7 +56,16 @@ DEFAULT_EXT = {"alpha": "canonical", "rep": "canonical", "encoder": "canonical",
                "loss": "none", "lam": 1.0}
 SPARSE_GATE_B = 9.0
 CHOICES = {"alpha": ("canonical", "libcap"), "rep": ("canonical", "log1p_pca"),
-           "encoder": ("canonical", "poe"), "loss": ("none", "contrastive", "sparse_gate")}
+           "encoder": ("canonical", "poe"),
+           "loss": ("none", "contrastive", "sparse_gate", "contrastive_sparse_gate")}
+
+
+def uses_contrast(e: dict) -> bool:
+    return e["loss"] in ("contrastive", "contrastive_sparse_gate")
+
+
+def uses_sparse_gate(e: dict) -> bool:
+    return e["loss"] in ("sparse_gate", "contrastive_sparse_gate")
 
 
 def resolve_ext(ext: dict | None) -> dict:
@@ -211,7 +221,7 @@ def make_train_step(alpha_np, device, e: dict, K: int, n_background: int,
 
     alpha_tensor = torch.FloatTensor(alpha_np).to(device)
     lam = float(e["lam"])
-    if e["loss"] == "contrastive":
+    if uses_contrast(e):
         rep_p = torch.from_numpy(np.ascontiguousarray(rep_partner, dtype=np.float32)).to(device)
         partner_t = torch.from_numpy(partner.astype(np.int64)).to(device)
 
@@ -236,7 +246,8 @@ def make_train_step(alpha_np, device, e: dict, K: int, n_background: int,
             else:
                 weighted_ce = torch.zeros(1, device=device)
             loss = elbo_loss + weighted_ce
-            if e["loss"] == "contrastive":
+            extra = None
+            if uses_contrast(e):
                 p = partner_t[idx]
                 ok = p >= 0
                 if ok.sum() > 1:
@@ -248,11 +259,11 @@ def make_train_step(alpha_np, device, e: dict, K: int, n_background: int,
                     extra = lam * F.softplus(s_p - s_r).mean()
                 else:
                     extra = torch.zeros((), device=device)
-                loss = loss + extra
-                extra_losses.append(float(extra))
-            elif e["loss"] == "sparse_gate":
+            if uses_sparse_gate(e):
                 g = theta[:, :K].sum(-1).clamp(1e-6, 1 - 1e-6)
-                extra = lam * (-(SPARSE_GATE_B - 1.0) * torch.log1p(-g)).mean()
+                gate_term = lam * (-(SPARSE_GATE_B - 1.0) * torch.log1p(-g)).mean()
+                extra = gate_term if extra is None else extra + gate_term
+            if extra is not None:
                 loss = loss + extra
                 extra_losses.append(float(extra))
             elbo_losses.append(elbo_loss.item())
@@ -301,13 +312,13 @@ def fit_ext(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict | None
     e = resolve_ext(ext)
     names = check_seeds_any(seeds, feats)
     K, T = len(names), len(names) + n_background
-    if e["loss"] != "none" and n_background < 1 and e["loss"] == "contrastive":
+    if uses_contrast(e) and n_background < 1:
         raise ValueError("contrastive loss needs background topics")
-    if e["loss"] == "sparse_gate" and n_background < 1:
+    if uses_sparse_gate(e) and n_background < 1:
         raise ValueError("sparse_gate needs background topics")
     if (e["encoder"] == "poe") != (blocks is not None):
         raise ValueError("blocks must be given exactly when encoder == 'poe'")
-    if (e["loss"] == "contrastive") != (Y_partner is not None and partner is not None):
+    if uses_contrast(e) != (Y_partner is not None and partner is not None):
         raise ValueError("Y_partner and partner must be given exactly for the contrastive loss")
     Ys = sparse.csr_matrix(Y, dtype=np.float32)
     n = Ys.shape[0]
@@ -325,7 +336,7 @@ def fit_ext(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict | None
         raise ValueError(f"prior shape {prior.shape} != {(n, T)}")
 
     Yrep = Ys
-    if e["loss"] == "contrastive":
+    if uses_contrast(e):
         Yp = sparse.csr_matrix(Y_partner, dtype=np.float32)
         if Yp.shape[1] != len(feats) or len(partner) != n:
             raise ValueError("contrast documents / partner index do not match")
@@ -336,7 +347,7 @@ def fit_ext(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict | None
         rep_all, splits = block_representations(Yrep, feats, seeds, K, e["rep"], blocks)
     else:
         rep_all, splits = representation(Yrep, feats, seeds, K, e["rep"]), None
-    rep, rep_partner = rep_all[:n], (rep_all[n:] if e["loss"] == "contrastive" else None)
+    rep, rep_partner = rep_all[:n], (rep_all[n:] if uses_contrast(e) else None)
 
     n_lik = likelihood_counts(Ys, feats, seeds)
     alpha = document_alpha(prior, n_lik, e["alpha"])
