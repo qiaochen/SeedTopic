@@ -23,6 +23,10 @@ MAX_PAR=6
 RATES="4 16 64"
 SCENARIOS="clean spill20 field_indep field_shared"
 SEEDS="0 1 2"
+# HOLDOUT=1: fresh sim seeds 3 4 5 into results_sim_holdout/ (confirmation of choices made on 0 1 2)
+if [ "${HOLDOUT:-0}" = 1 ]; then
+    SEEDS="3 4 5"; RES=$CP/results_sim_holdout/${RES#$CP/}; LOG=$CP/logs_sim_holdout/${LOG#$CP/}
+fi
 EXTRA=(--ext "$EXT" --lib_mean "$LIB" --out_dir "$RES")
 if [ "$REAL" = 1 ]; then EXTRA+=(--realistic); fi
 DRY="${DRY_RUN:-0}"

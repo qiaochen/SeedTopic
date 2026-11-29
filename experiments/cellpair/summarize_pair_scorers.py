@@ -82,13 +82,18 @@ def stats(runs: list, canon_runs: list | None, is_canonical: bool) -> dict:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", type=Path, default=HERE / "pair_scorer_summary")
+    ap.add_argument("--root", type=Path, default=HERE,
+                    help="dir holding results_sim_{directions,variants,response,ext} "
+                         "(results_sim_holdout for the fresh-seed confirmation)")
+    ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
-    groups = [("directions", HERE / "results_sim_directions", None)]
-    groups += [(f"variants/{d.name}", d, None) for d in sorted((HERE / "results_sim_variants").glob("*/"))]
-    groups += [(f"response/{d.name}", d, None) for d in sorted((HERE / "results_sim_response").glob("ef*/"))]
+    root = a.root
+    out_dir = a.out or root / "pair_scorer_summary"
+    groups = [("directions", root / "results_sim_directions", None)]
+    groups += [(f"variants/{d.name}", d, None) for d in sorted((root / "results_sim_variants").glob("*/"))]
+    groups += [(f"response/{d.name}", d, None) for d in sorted((root / "results_sim_response").glob("ef*/"))]
     canon = {g: load(p) for g, p, _ in groups}
-    ext = load(HERE / "results_sim_ext")
+    ext = load(root / "results_sim_ext")
 
     def canon_of(group_cells, lib, real):
         c = group_cells.get(("canonical", lib, real))
@@ -99,7 +104,7 @@ def main():
         for (name, lib, real), c in sorted(canon[g].items()):
             rows.append((g, name, lib, real, c, canon_of(canon[g], lib, real)))
     for (name, lib, real), c in sorted(ext.items()):
-        ref = canon["response/ef1.0"] if "response" in name else canon["directions"]
+        ref = canon.get("response/ef1.0", {}) if "response" in name else canon["directions"]
         rows.append(("extensions", name, lib, real, c, canon_of(ref, lib, real)))
 
     lines = ["# Pair-score exploration (post-hoc on finished runs; seeds as run)", "",
@@ -138,9 +143,9 @@ def main():
     lines += ["", "## Per cell", ""] + table
     if incomplete:
         lines += ["", "## Not summarized", ""] + [f"- {x}" for x in incomplete]
-    a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "PAIR_SCORERS.md").write_text("\n".join(lines) + "\n")
-    (a.out / "pair_scorers_summary.json").write_text(json.dumps(
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "PAIR_SCORERS.md").write_text("\n".join(lines) + "\n")
+    (out_dir / "pair_scorers_summary.json").write_text(json.dumps(
         {"cells": js, "average_rank": {s: (float(np.mean(r)) if r else None) for s, r in ranks.items()},
          "incomplete": incomplete}, indent=1))
     print("\n".join(lines[:12]))
