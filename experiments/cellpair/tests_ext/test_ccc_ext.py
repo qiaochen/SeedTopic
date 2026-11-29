@@ -363,3 +363,20 @@ def test_summary_c4_rule():
     assert sm.c4([mk(0.2), mk(0.3), mk(0.4)], [mk(0.1)] * 3, "d", key)[0] is False  # 2 sd
     assert sm.c4(rs, [], "d", key)[0] is None
     assert sm.c4(rs, [], "canonical", key)[0] is True
+
+
+def test_pair_scorers_attributed_and_events():
+    from types import SimpleNamespace
+    import pair_scorers as ps
+    sim = SimpleNamespace(L=np.array([[2, 0], [1, 3]], np.float32),
+                          R=np.array([[0, 1], [4, 2]], np.float32),
+                          lig=np.array([0, 1]), rec=np.array([0, 1]))
+    c = ps.pair_events(sim, np.array([0, 1]), np.array([1, 0]), np.array([0, 1]))
+    np.testing.assert_array_equal(c, [[2, 0], [0, 1]])  # min(L[src, lig], R[dst, rec])
+    theta = np.array([[0.5, 0.3, 0.2], [0.1, 0.1, 0.8]])  # 2 programs + 1 background topic
+    Wall = np.array([[0.4, 0.1], [0.1, 0.3], [0.2, 0.2]])
+    mask = np.array([[True, False], [False, True]])
+    out = ps.attributed(theta, Wall, mask, c, np.array([0, 1]))
+    r0 = theta[:, 0] * 0.4 / (theta @ Wall[:, 0])
+    r1 = theta[:, 1] * 0.3 / (theta @ Wall[:, 1])
+    np.testing.assert_allclose(out, [(c[:, 0] * r0).mean(), (c[:, 1] * r1).mean()])

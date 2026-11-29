@@ -66,6 +66,17 @@ def pair_weights(sim, vocab: np.ndarray, kind: str, response: bool) -> np.ndarra
     return W
 
 
+def original_scores(sim, saved_usage: np.ndarray, vocab: np.ndarray, kind: str,
+                    response: bool) -> np.ndarray:
+    """The run's own scorer with its float32 arithmetic on the saved float32 mean usage
+    (adjacent pair deltas are ~1e-8 apart: float64 products or means reorder some of them)."""
+    out = {"theta": saved_usage[None, :], "vocab": vocab}
+    if response:
+        import simulate_response as sr
+        return sr.lr_pair_scores(sim, out)
+    return sd.pair_scores(sim, kind, out)
+
+
 def pair_gates(sim, dst: np.ndarray, keep: np.ndarray, pairs: np.ndarray,
                cell_docs: bool) -> dict[int, np.ndarray]:
     out = {}
@@ -124,9 +135,8 @@ def process(run_dir: Path, overwrite: bool) -> str:
         W = pair_weights(sim, np.load(run_dir / es / "vocab.npy"), kind, response)
         gates = pair_gates(sim, dst, keep, pairs, cell_docs)
         U = gated_usage(th[:, :N_PROGRAMS], gates, sim.mask)
-        # the run scored with the float32 mean saved as theta_usage.npy; adjacent pair deltas
-        # are ~1e-8 apart, so a float64 mean of df_topic reorders some of them
-        orig[es] = (saved[:N_PROGRAMS] @ W)[seeded]
+        orig[es] = original_scores(sim, saved, np.load(run_dir / es / "vocab.npy"), kind,
+                                   response)[seeded]
         gated[es] = (U * W).sum(0)[seeded]
         u_prog = np.array([th[g, d].mean() if g.any() else 0.0 for d, g in
                            ((d, adu.program_gate(sim, dst, d, cell_docs)[keep])
