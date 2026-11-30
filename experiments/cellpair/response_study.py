@@ -13,13 +13,19 @@ UNITS AND EXPOSURE (fixed per platform, before any result)
                           the same cell; neighbours = bins at RING_UM = (12, 32] um
   simulation              response simulator cells; neighbours = the 6 kNN
 
-ESTIMAND (per seeded pair p = ligand unit l, receptor unit r)
-  E_j   share of j's neighbours with L[., l] >= 1      (ligand exposure)
-  R+_j  R[j, r] >= 1                                   (receptor status)
-  y_j   target score: mean of per-gene z-scored log1p(CP10k) over p's target set, divided by
-        its SD (target set: NicheNet v2 top-250 targets of l's genes, summed weights, top
-        N_TARGETS measured genes detected in >= MIN_EXPR of units, no ligand/receptor gene;
-        simulation: seeded targets of the programs whose seed holds p)
+UNIT OF INFERENCE (design revision 1, see REVISION LOG)
+  primary    program d (a seed pathway): ligand set = ligand units of d's seed pairs,
+             receptor set = their receptor units, targets = NicheNet targets of all of d's
+             ligand genes (simulation: d's seeded targets)
+  secondary  single seeded pair (one ligand unit, one receptor unit, its ligand's targets;
+             simulation: seeded targets of the programs whose seed holds the pair)
+
+ESTIMAND (per test = program or pair)
+  E_j   share of j's neighbours with any ligand of the set >= 1      (ligand exposure)
+  R+_j  any receptor of the set >= 1 in j                           (receptor status)
+  y_j   target score: mean of per-gene z-scored log1p(CP10k) over the target set, divided by
+        its SD (NicheNet v2 top-250 targets of the ligand genes, summed weights, top
+        N_TARGETS measured genes detected in >= MIN_EXPR of units, no ligand/receptor gene)
   OLS with (sample x receiver type) fixed effects, strata with >= MIN_STRATUM units:
         y = b1 E + b2 R+ + gamma E*R+ + niche' d + c log(library) + FE + e
   niche = neighbour cell-type shares. gamma (the difference-in-differences: exposure effect
@@ -28,26 +34,29 @@ ESTIMAND (per seeded pair p = ligand unit l, receptor unit r)
   receivers) is reported as a spill-over / niche indicator. Secondary estimate: b1 + gamma,
   the exposure effect within R+ receivers (more power under receptor dropout, not protected
   against spill-over / niche effects by the R- contrast).
-  Eligible pair: >= MIN_TARGETS targets, >= MIN_RPOS R+ units and >= MIN_EXPOSED units with
+  Eligible test: >= MIN_TARGETS targets, >= MIN_RPOS R+ units, >= MIN_RPOS R- units
+  (revision 1; pooled receptor sets can leave few R- units) and >= MIN_EXPOSED units with
   E > 0 among modelled units.
 
 NEGATIVE CONTROLS (pre-specified)
   NC1 target specificity  N_GENESET random gene sets matching the target set's expression
                           deciles (same design matrix)
-  NC2 ligand specificity  N_LIGSWAP non-cognate ligand units nearest in detection rate
-                          (not cognate to r, no gene shared with l) replace l in E
+  NC2 ligand specificity  N_LIGSWAP placebo ligand sets: each ligand replaced by its k-th
+                          nearest (detection rate) ligand unit outside the set, not cognate
+                          to any receptor of the set, sharing no gene with the set
   NC3 contact dependence  E from placebo neighbours: neighbour identities permuted within
                           (sample, neighbour type, spatial block) (null_local construction);
                           niche covariates stay those of the true neighbours
   S1  sensitivity         targets enriched > SENDER_FOLD x in ligand+ units removed
 
-HYPOTHESES AND DECISION RULE (dataset level, eligible pairs, z_p = gamma_p / SE_p)
-  H1 existence   mean z over pairs exceeds the NC1 and the NC2 reference distributions
+HYPOTHESES AND DECISION RULE (dataset level, eligible tests of the PRIMARY level,
+z_t = gamma_t / SE_t)
+  H1 existence   mean z over tests exceeds the NC1 and the NC2 reference distributions
                  of the same mean (empirical one-sided p < 0.05 for both)
-  H2 contact     z_p - z_p(NC3) > 0 on average (one-sided sign-flip test over pairs, p < 0.05)
-  H3 known       positive controls (evaluate_ccc.POSITIVE_CONTROLS) have larger z than other
-                 pairs (one-sided Mann-Whitney; exploratory, few controls)
-  Per pair: BH over pairs (q < FDR) of the NC1 empirical p with gamma > 0.
+  H2 contact     z_t - z_t(NC3) > 0 on average (one-sided sign-flip test over tests, p < 0.05)
+  H3 known       pair level: positive controls (evaluate_ccc.POSITIVE_CONTROLS) have larger z
+                 than other pairs (one-sided Mann-Whitney; exploratory, few controls)
+  Per test: BH over tests (q < FDR) of the NC1 empirical p with gamma > 0.
   Primary datasets: cosmx_nsclc (cells, 960 genes) and vhd_crc (bins, whole transcriptome);
   secondary: hcc_pd1 (spots); exploratory: xenium_pf (343 genes).
   Receiver response is taken as carrying contact-dependent communication evidence only if
@@ -63,13 +72,27 @@ STAGES
   analysed before the design is frozen. Stage 2: the frozen design on the real datasets.
 
 ESTIMATOR VALIDATION ON SIMULATION (known truth; same code)
+  (evaluated on the primary level)
   V1 calibration  null_confounded (no planted signal; spill + field), depth 3 and 10, seeds
-                  0-2: H1 holds in at most 1 of the 6 runs; per-pair BH calls <= FDR share
-  V2 power        clean, rate 16, depth 10: H1 holds in >= 2 of 3 seeds and planted pairs
+                  0-2: H1 holds in at most 1 of the 6 runs; per-test BH calls <= FDR share
+  V2 power        clean, rate 16, depth 10: H1 holds in >= 2 of 3 seeds and planted tests
                   rank above the others (AUROC of z > 0.7)
   Also reported: rates 4/16/64, depths 3/10, spill20, field_shared, realistic.
 
-Outputs: results_response_study/<name>/{pairs.csv, summary.json, placebo.npz}
+REVISION LOG
+  revision 0 (commit b0d6d2b), stage 1 only, no real data analysed: unit = single pair.
+    V1 PASS (H1 in 0/6 null_confounded runs, 0 BH calls). V2 FAIL: clean rate 16 depth 10
+    H1 in 1/3 seeds, AUROC 0.703; H1 only at rate 64 (3/3). Cause: pair-level exposure and
+    receptor status rest on single genes (receptor detected in ~15% of units at depth 10),
+    and the dataset mean is diluted over 96 pairs of which 24 are planted. The secondary
+    estimate (exposure within R+) was not calibrated (9-32 false BH calls under
+    null_confounded / field_shared), confirming that only the R- contrast is evidence.
+  revision 1: unit = program (pathway), pairs secondary; criteria V1, V2, H1-H3 unchanged.
+    Rationale: SeedTopic infers programs; pair identity is not resolvable at these depths
+    (cognate_specificity.py); pooling a program's ligands / receptors reduces dropout.
+
+Outputs: results_response_study/<name>/{programs.csv, pairs.csv, summary.json,
+placebo_programs.npz, placebo_pairs.npz}
 
 Usage:
   python experiments/cellpair/response_study.py --real cosmx_nsclc
@@ -115,6 +138,7 @@ N_SIGNFLIP = 20000
 SENDER_FOLD = 2.0
 FDR = 0.1
 SEED = 0
+DESIGN_REVISION = 1
 
 
 # ----------------------------------------------------------------------------- estimation
@@ -179,13 +203,21 @@ def matched_gene_sets(genes: np.ndarray, decile: np.ndarray, pool: np.ndarray, n
     return out
 
 
-def swap_ligands(l: int, r: int, A_L, A_R, lig_genes: list[set], det: np.ndarray,
-                 n_swap: int) -> np.ndarray:
-    cognate_to_r = (A_L @ A_R[r]) > 0
-    ok = np.array([u != l and not cognate_to_r[u] and not (lig_genes[u] & lig_genes[l])
-                   for u in range(A_L.shape[0])])
-    cand = np.flatnonzero(ok)
-    return cand[np.argsort(np.abs(det[cand] - det[l]), kind="stable")[:n_swap]]
+def swap_ligand_sets(ligs, recs, A_L, A_R, lig_genes: list[set], det: np.ndarray,
+                     n_swap: int) -> list[np.ndarray]:
+    """Placebo ligand sets: swap k replaces each ligand of `ligs` by its k-th nearest (in
+    detection rate) ligand unit that is not in `ligs`, not cognate to any receptor of
+    `recs`, and shares no gene with `ligs`."""
+    ligs = np.atleast_1d(ligs)
+    cognate = (A_L @ A_R[np.atleast_1d(recs)].T).sum(1) > 0
+    used = set().union(*[lig_genes[l] for l in ligs])
+    cand = np.array([u for u in range(A_L.shape[0])
+                     if u not in set(ligs.tolist()) and not cognate[u]
+                     and not (lig_genes[u] & used)], dtype=int)
+    if not len(cand):
+        return []
+    per = [cand[np.argsort(np.abs(det[cand] - det[l]), kind="stable")] for l in ligs]
+    return [np.array([c[k] for c in per]) for k in range(min(n_swap, len(cand)))]
 
 
 def sign_flip_p(d: np.ndarray, rng) -> float:
@@ -212,27 +244,35 @@ def bh(p: np.ndarray) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------------- study
-def analyse(u: SimpleNamespace, rng) -> tuple[pd.DataFrame, dict, dict]:
-    """u: X (csc log-normalized), mu, sd, decile, pool, L, R, A_L, A_R, lig, rec, pairs,
-    pair_names, targets (list of gene index arrays per pair), ct, n_types, strata, clusters,
-    loglib, nb_src, nb_dst, pl_dst, lig_genes, label (optional bool per pair)."""
+def make_test(name: str, ligs, recs, targets, label=None, control=None) -> SimpleNamespace:
+    return SimpleNamespace(name=name, ligs=np.unique(np.atleast_1d(ligs)),
+                           recs=np.unique(np.atleast_1d(recs)),
+                           targets=np.asarray(targets, dtype=int), label=label, control=control)
+
+
+def analyse(u: SimpleNamespace, tests: list, rng) -> tuple[pd.DataFrame, dict, dict]:
+    """u: X (csc log-normalized), mu, sd, decile, pool, L, R, A_L, A_R, ct, n_types, strata,
+    clusters, loglib, nb_src, nb_dst, pl_dst, lig_genes, sender_ratio (or None).
+    tests: make_test(...) units of inference (programs or single pairs)."""
     n = u.L.shape[0]
     niche = niche_shares(u.ct, u.nb_src, u.nb_dst, n, u.n_types)
     det_L = (u.L >= 1).mean(0)
     keep = u.strata >= 0
     st_k = np.unique(u.strata[keep], return_inverse=True)[1]
     cl_k = u.clusters[keep]
+    R_k = u.R[keep]
     rows, nc1_all, nc2_all, nc1_rp_all = [], [], [], []
-    for j, p in enumerate(u.pairs):
-        l, r = u.lig[p], u.rec[p]
-        tg = u.targets[j]
-        row = {"pair": u.pair_names[j], "pair_idx": int(p), "n_targets": int(len(tg))}
-        Lb = (u.L[:, l] >= 1).astype(np.float64)
+    for j, t in enumerate(tests):
+        tg = t.targets
+        row = {"test": t.name, "n_ligands": int(len(t.ligs)), "n_receptors": int(len(t.recs)),
+               "n_targets": int(len(tg))}
+        Lb = (u.L[:, t.ligs] >= 1).any(1).astype(np.float64)
         E = exposure(Lb, u.nb_src, u.nb_dst, n)[keep]
-        Rpos = (u.R[keep, r] >= 1).astype(np.float64)
+        Rpos = (R_k[:, t.recs] >= 1).any(1).astype(np.float64)
         row.update({"n_units": int(keep.sum()), "n_rpos": int(Rpos.sum()),
-                    "n_exposed": int((E > 0).sum())})
+                    "n_rneg": int((Rpos == 0).sum()), "n_exposed": int((E > 0).sum())})
         eligible = (len(tg) >= MIN_TARGETS and row["n_rpos"] >= MIN_RPOS
+                    and row["n_rneg"] >= MIN_RPOS
                     and row["n_exposed"] >= MIN_EXPOSED and ((E > 0) & (Rpos > 0)).sum() >= 20)
         row["eligible"] = bool(eligible)
         if not eligible:
@@ -265,8 +305,8 @@ def analyse(u: SimpleNamespace, rng) -> tuple[pd.DataFrame, dict, dict]:
         nc1_all.append(z[1:])
         y0 = Yd[:, 0]
         zs = []
-        for s_l in swap_ligands(l, r, u.A_L, u.A_R, u.lig_genes, det_L, N_LIGSWAP):
-            Es = exposure((u.L[:, s_l] >= 1).astype(np.float64), u.nb_src, u.nb_dst, n)[keep]
+        for sw in swap_ligand_sets(t.ligs, t.recs, u.A_L, u.A_R, u.lig_genes, det_L, N_LIGSWAP):
+            Es = exposure((u.L[:, sw] >= 1).any(1).astype(np.float64), u.nb_src, u.nb_dst, n)[keep]
             gs, ss, _ = ols_cluster(design(Es, Rpos, niche[keep], u.loglib[keep], st_k), y0,
                                     cl_k, 2)
             zs.append(gs[0] / max(ss[0], 1e-12))
@@ -286,64 +326,73 @@ def analyse(u: SimpleNamespace, rng) -> tuple[pd.DataFrame, dict, dict]:
                 row["z_s1"] = float(g1[0] / max(s1[0], 1e-12))
         rows.append(row)
         if (j + 1) % 20 == 0:
-            logger.info("pair %d/%d", j + 1, len(u.pairs))
+            logger.info("test %d/%d", j + 1, len(tests))
     df = pd.DataFrame(rows)
-    if u.label is not None:
-        df["label"] = u.label
-    nc1, nc2, nc1_rp = np.array(nc1_all), np.array(nc2_all), np.array(nc1_rp_all)
+    labels = [t.label for t in tests]
+    if any(l is not None for l in labels):
+        df["label"] = labels
+    controls = [t.control for t in tests]
+    if any(c is not None for c in controls):
+        df["positive_control"] = controls
+    nc = {"nc1": np.array(nc1_all), "nc2": np.array(nc2_all), "nc1_exp_rpos": np.array(nc1_rp_all)}
+    return df, summarise(df, nc, rng), nc
+
+
+def summarise(df: pd.DataFrame, nc: dict, rng) -> dict:
     el = df["eligible"].to_numpy()
-    summ = {"n_pairs": int(len(df)), "n_eligible": int(el.sum())}
-    if el.sum() >= 3:
-        zr = df.loc[el, "z"].to_numpy()
-        zbar = float(zr.mean())
-        ref1 = np.nanmean(nc1[el], 0)
-        ref2 = np.nanmean(nc2[el], 0)
-        ref2 = ref2[np.isfinite(ref2)]
-        p1 = float((1 + (ref1 >= zbar).sum()) / (len(ref1) + 1))
-        p2 = float((1 + (ref2 >= zbar).sum()) / (len(ref2) + 1))
-        d3 = zr - df.loc[el, "z_nc3"].to_numpy()
-        p3 = sign_flip_p(d3, rng)
-        q = bh(np.where(df["gamma"].fillna(-1) > 0, df["p_nc1"], 1.0)[el])
-        summ.update({
-            "mean_z": zbar, "median_z": float(np.median(zr)),
-            "nc1_mean_z_mean": float(ref1.mean()), "nc1_mean_z_q95": float(np.quantile(ref1, .95)),
-            "nc2_mean_z_mean": float(ref2.mean()) if len(ref2) else float("nan"),
-            "nc2_mean_z_q95": float(np.quantile(ref2, .95)) if len(ref2) else float("nan"),
-            "p_H1_nc1": p1, "p_H1_nc2": p2, "H1": bool(p1 < 0.05 and p2 < 0.05),
-            "mean_z_nc3": float(df.loc[el, "z_nc3"].mean()), "mean_diff_nc3": float(d3.mean()),
-            "p_H2": p3, "H2": bool(p3 < 0.05),
-            "n_bh_calls": int((q < FDR).sum()), "share_bh_calls": float((q < FDR).mean()),
-            "mean_z_b1_exposure_rneg": float(df.loc[el, "z_b1"].mean()),
-            "median_mde_80": float(df.loc[el, "mde_80"].median())})
-        zrp = df.loc[el, "z_exp_rpos"].to_numpy()
-        ref_rp = np.nanmean(nc1_rp[el], 0)
-        q_rp = bh(np.where(df["exp_rpos"].fillna(-1) > 0, df["p_nc1_exp_rpos"], 1.0)[el])
-        summ.update({"secondary_mean_z_exp_rpos": float(zrp.mean()),
-                     "secondary_p_nc1_exp_rpos": float((1 + (ref_rp >= zrp.mean()).sum()) /
-                                                       (len(ref_rp) + 1)),
-                     "secondary_n_bh_calls_exp_rpos": int((q_rp < FDR).sum())})
-        if "z_s1" in df:
-            s1 = df.loc[el, "z_s1"].dropna()
-            summ["mean_z_s1"] = float(s1.mean()) if len(s1) else float("nan")
-            summ["n_s1"] = int(len(s1))
-        if u.controls is not None:
-            c = np.asarray(u.controls)[el]
-            summ["n_controls_eligible"] = int(c.sum())
-            if 0 < c.sum() < len(c):
-                summ["p_H3"] = float(mannwhitneyu(zr[c], zr[~c], alternative="greater").pvalue)
-                summ["mean_z_controls"] = float(zr[c].mean())
-        if u.label is not None:
-            lab = np.asarray(u.label)[el]
-            if 0 < lab.sum() < len(lab):
-                summ["auroc_planted"] = float(roc_auc_score(lab, zr))
-                summ["mean_z_planted"] = float(zr[lab].mean())
-                summ["mean_z_other"] = float(zr[~lab].mean())
-                summ["bh_calls_planted"] = int((q[lab] < FDR).sum())
-                summ["bh_calls_other"] = int((q[~lab] < FDR).sum())
-                summ["secondary_auroc_planted"] = float(roc_auc_score(lab, zrp))
-                summ["secondary_bh_calls_planted"] = int((q_rp[lab] < FDR).sum())
-                summ["secondary_bh_calls_other"] = int((q_rp[~lab] < FDR).sum())
-    return df, summ, {"nc1": nc1, "nc2": nc2, "nc1_exp_rpos": nc1_rp}
+    summ = {"n_tests": int(len(df)), "n_eligible": int(el.sum())}
+    if el.sum() < 3:
+        return summ
+    zr = df.loc[el, "z"].to_numpy()
+    zbar = float(zr.mean())
+    ref1 = np.nanmean(nc["nc1"][el], 0)
+    ref2 = np.nanmean(nc["nc2"][el], 0)
+    ref2 = ref2[np.isfinite(ref2)]
+    p1 = float((1 + (ref1 >= zbar).sum()) / (len(ref1) + 1))
+    p2 = float((1 + (ref2 >= zbar).sum()) / (len(ref2) + 1))
+    d3 = zr - df.loc[el, "z_nc3"].to_numpy()
+    p3 = sign_flip_p(d3, rng)
+    q = bh(np.where(df["gamma"].fillna(-1) > 0, df["p_nc1"], 1.0)[el])
+    summ.update({
+        "mean_z": zbar, "median_z": float(np.median(zr)),
+        "nc1_mean_z_mean": float(ref1.mean()), "nc1_mean_z_q95": float(np.quantile(ref1, .95)),
+        "nc2_mean_z_mean": float(ref2.mean()) if len(ref2) else float("nan"),
+        "nc2_mean_z_q95": float(np.quantile(ref2, .95)) if len(ref2) else float("nan"),
+        "p_H1_nc1": p1, "p_H1_nc2": p2, "H1": bool(p1 < 0.05 and p2 < 0.05),
+        "mean_z_nc3": float(df.loc[el, "z_nc3"].mean()), "mean_diff_nc3": float(d3.mean()),
+        "p_H2": p3, "H2": bool(p3 < 0.05),
+        "n_bh_calls": int((q < FDR).sum()), "share_bh_calls": float((q < FDR).mean()),
+        "mean_z_b1_exposure_rneg": float(df.loc[el, "z_b1"].mean()),
+        "median_mde_80": float(df.loc[el, "mde_80"].median())})
+    zrp = df.loc[el, "z_exp_rpos"].to_numpy()
+    ref_rp = np.nanmean(nc["nc1_exp_rpos"][el], 0)
+    q_rp = bh(np.where(df["exp_rpos"].fillna(-1) > 0, df["p_nc1_exp_rpos"], 1.0)[el])
+    summ.update({"secondary_mean_z_exp_rpos": float(zrp.mean()),
+                 "secondary_p_nc1_exp_rpos": float((1 + (ref_rp >= zrp.mean()).sum()) /
+                                                   (len(ref_rp) + 1)),
+                 "secondary_n_bh_calls_exp_rpos": int((q_rp < FDR).sum())})
+    if "z_s1" in df:
+        s1 = df.loc[el, "z_s1"].dropna()
+        summ["mean_z_s1"] = float(s1.mean()) if len(s1) else float("nan")
+        summ["n_s1"] = int(len(s1))
+    if "positive_control" in df:
+        c = df.loc[el, "positive_control"].to_numpy(bool)
+        summ["n_controls_eligible"] = int(c.sum())
+        if 0 < c.sum() < len(c):
+            summ["p_H3"] = float(mannwhitneyu(zr[c], zr[~c], alternative="greater").pvalue)
+            summ["mean_z_controls"] = float(zr[c].mean())
+    if "label" in df:
+        lab = df.loc[el, "label"].to_numpy(bool)
+        if 0 < lab.sum() < len(lab):
+            summ["auroc_planted"] = float(roc_auc_score(lab, zr))
+            summ["mean_z_planted"] = float(zr[lab].mean())
+            summ["mean_z_other"] = float(zr[~lab].mean())
+            summ["bh_calls_planted"] = int((q[lab] < FDR).sum())
+            summ["bh_calls_other"] = int((q[~lab] < FDR).sum())
+            summ["secondary_auroc_planted"] = float(roc_auc_score(lab, zrp))
+            summ["secondary_bh_calls_planted"] = int((q_rp[lab] < FDR).sum())
+            summ["secondary_bh_calls_other"] = int((q_rp[~lab] < FDR).sum())
+    return summ
 
 
 # ----------------------------------------------------------------------------- data
@@ -377,15 +426,16 @@ def ring_neighbours(coords, s_codes, r_in, r_out):
     return np.concatenate(src), np.concatenate(dst)
 
 
-def nichenet_targets_for(lig_unit: str, nn: pd.DataFrame, measured: set, lr_genes: set):
-    genes = str(lig_unit).split("_")
+def nichenet_targets_for(lig_units, nn: pd.DataFrame, measured: set, lr_genes: set):
+    """Top N_TARGETS NicheNet targets of the ligand units' genes (weights summed)."""
+    genes = {g for u in np.atleast_1d(lig_units) for g in str(u).split("_")}
     sub = nn[nn["ligand"].isin(genes)]
     t = sub.groupby("target")["weight"].sum()
     t = t[t.index.isin(measured) & ~t.index.isin(lr_genes)]
     return list(t.sort_values(ascending=False).head(N_TARGETS).index)
 
 
-def real_units(tag: str) -> tuple[SimpleNamespace, dict]:
+def real_units(tag: str) -> tuple[SimpleNamespace, dict, dict]:
     import anndata as ad
     z = np.load(RES / "edges" / tag / "edges.npz", allow_pickle=False)
     prov = json.loads((RES / "edges" / tag / "provenance.json").read_text())
@@ -412,11 +462,16 @@ def real_units(tag: str) -> tuple[SimpleNamespace, dict]:
     measured = set(genes[expressed])
     A_L, A_R = z["A_L"], z["A_R"]
     lig, rec = A_L.argmax(0), A_R.argmax(0)
+    pair_names = np.array([str(x) for x in z["pair_names"]])
+
+    def targets_of(ligs):
+        return [gidx[g] for g in nichenet_targets_for(lu[ligs], nn, measured, lr_genes)]
+
+    programs = [make_test(name, lig[r["pairs"]], rec[r["pairs"]], targets_of(lig[r["pairs"]]))
+                for name, r in sorted(seeds.items(), key=lambda kv: kv[1]["topic_index"])]
     pairs = np.array(sorted({int(p) for r in seeds.values() for p in r["pairs"]}))
-    names = [str(z["pair_names"][p]) for p in pairs]
-    targets = [np.array([gidx[g] for g in nichenet_targets_for(lu[lig[p]], nn, measured,
-                                                               lr_genes)], dtype=int)
-               for p in pairs]
+    pair_tests = [make_test(pair_names[p], lig[p], rec[p], targets_of([lig[p]]),
+                            control=bool(pair_names[p] in POSITIVE_CONTROLS)) for p in pairs]
     ct = z["celltype"]
     n_types = int(ct.max()) + 1
     coords, sample = z["coords"], z["sample"]
@@ -436,11 +491,9 @@ def real_units(tag: str) -> tuple[SimpleNamespace, dict]:
         return m_pos / np.maximum(mean_all, 1e-12)
 
     u = SimpleNamespace(X=X, mu=mu, sd=sd, decile=decile, pool=pool, L=z["L"], R=z["R"],
-                        A_L=A_L, A_R=A_R, lig=lig, rec=rec, pairs=pairs, pair_names=names,
-                        targets=targets, ct=ct, n_types=n_types, strata=strata,
+                        A_L=A_L, A_R=A_R, ct=ct, n_types=n_types, strata=strata,
                         clusters=blocks, loglib=np.log1p(lib), nb_src=nb_src, nb_dst=nb_dst,
                         pl_dst=pl, lig_genes=[set(str(x).split("_")) for x in lu],
-                        label=None, controls=np.isin(names, POSITIVE_CONTROLS),
                         sender_ratio=sender_ratio)
     info = {"tag": tag, "input_path": prov["input_path"], "n_units": int(len(ct)),
             "n_genes": int(len(genes)), "n_pool": int(len(pool)),
@@ -449,8 +502,9 @@ def real_units(tag: str) -> tuple[SimpleNamespace, dict]:
             "mean_neighbours": float(len(nb_src) / len(ct)),
             "n_blocks": int(len(np.unique(blocks))), "n_strata_kept": int(len(np.unique(
                 strata[strata >= 0]))), "units_in_kept_strata": int((strata >= 0).sum()),
+            "n_programs": len(programs), "n_pairs": len(pair_tests),
             "nichenet_md5": __import__("lr_db").file_md5(NICHENET)}
-    return u, info
+    return u, {"program": programs, "pair": pair_tests}, info
 
 
 def sim_units(lib: float, rate: float, scenario: str, seed: int, realistic: bool):
@@ -466,51 +520,56 @@ def sim_units(lib: float, rate: float, scenario: str, seed: int, realistic: bool
     X = log_norm(T)
     mu, sd_ = gene_moments(X)
     n_t = rs.T.shape[1]
-    pool = np.arange(n_t)
-    decile = pd.qcut(rankdata(mu), 10, labels=False)
-    pairs = s.seeded_pairs
-    targets = [np.flatnonzero(rs.mask_T[s.mask[:, p]].any(0)) for p in pairs]
-    planted = (s.member[s.truth["planted_programs"]].any(0) if s.truth["planted_programs"]
-               else np.zeros(s.member.shape[1], bool))[pairs]
+    planted_prog = set(s.truth["planted_programs"])
+    planted_pair = (s.member[sorted(planted_prog)].any(0) if planted_prog
+                    else np.zeros(s.member.shape[1], bool))
+    programs = [make_test(f"program_{d}", s.lig[s.mask[d]], s.rec[s.mask[d]],
+                          np.flatnonzero(rs.mask_T[d]), label=d in planted_prog)
+                for d in range(s.mask.shape[0])]
+    pair_tests = [make_test(s.pair_names[p], s.lig[p], s.rec[p],
+                            np.flatnonzero(rs.mask_T[s.mask[:, p]].any(0)),
+                            label=bool(planted_pair[p])) for p in s.seeded_pairs]
     ct = s.ct
     n_types = int(ct.max()) + 1
-    sample = np.zeros(len(ct), dtype=int)
-    strata, blocks, s_codes = strata_and_blocks(ct, sample, s.coords, s.src, s.dst, n_types)
+    strata, blocks, s_codes = strata_and_blocks(ct, np.zeros(len(ct), dtype=int), s.coords,
+                                                s.src, s.dst, n_types)
     pl = placebo_dst(s.src, s.dst, s_codes, ct, blocks, SEED + 7)
-    u = SimpleNamespace(X=X, mu=mu, sd=sd_, decile=decile, pool=pool, L=s.L, R=s.R,
-                        A_L=s.A_L, A_R=s.A_R, lig=s.lig, rec=s.rec, pairs=pairs,
-                        pair_names=[s.pair_names[p] for p in pairs], targets=targets, ct=ct,
+    u = SimpleNamespace(X=X, mu=mu, sd=sd_, decile=pd.qcut(rankdata(mu), 10, labels=False),
+                        pool=np.arange(n_t), L=s.L, R=s.R, A_L=s.A_L, A_R=s.A_R, ct=ct,
                         n_types=n_types, strata=strata, clusters=blocks,
                         loglib=np.log1p(lib_t), nb_src=s.src, nb_dst=s.dst, pl_dst=pl,
-                        lig_genes=[{f"l{i}"} for i in range(s.A_L.shape[0])], label=planted,
-                        controls=None, sender_ratio=None)
+                        lig_genes=[{f"l{i}"} for i in range(s.A_L.shape[0])], sender_ratio=None)
     info = {"lib_mean": lib, "prog_rate": rate, "scenario": scenario, "seed": seed,
             "realistic": realistic, "n_units": int(len(ct)), "n_targets_panel": int(n_t),
             "n_blocks": int(len(np.unique(blocks))), "target_info": rs.target_info}
-    return u, info
+    return u, {"program": programs, "pair": pair_tests}, info
 
 
-def run(name: str, u, info: dict, out_root: Path):
+def run(name: str, u, tests: dict, info: dict, out_root: Path):
     out = out_root / name
+    if out.exists():
+        for f in out.iterdir():
+            f.unlink()
     out.mkdir(parents=True, exist_ok=True)
-    for f in ("pairs.csv", "summary.json", "placebo.npz"):
-        (out / f).unlink(missing_ok=True)
     t0 = time.time()
-    rng = np.random.default_rng(SEED)
-    df, summ, pl = analyse(u, rng)
-    df.to_csv(out / "pairs.csv", index=False)
-    np.savez_compressed(out / "placebo.npz", **pl)
+    summ = {}
+    for level in ("program", "pair"):
+        rng = np.random.default_rng(SEED)
+        df, summ[level], nc = analyse(u, tests[level], rng)
+        df.to_csv(out / f"{level}s.csv", index=False)
+        np.savez_compressed(out / f"placebo_{level}s.npz", **nc)
     consts = {k: globals()[k] for k in ("N_TARGETS", "MIN_TARGETS", "MIN_EXPR", "MIN_STRATUM",
                                         "MIN_RPOS", "MIN_EXPOSED", "N_GENESET", "N_LIGSWAP",
                                         "SENDER_FOLD", "FDR", "SEED")}
     (out / "summary.json").write_text(json.dumps({
-        "name": name, **summ, "info": info, "constants": consts,
+        "name": name, "design_revision": DESIGN_REVISION, "primary_level": "program",
+        **summ, "info": info, "constants": consts,
         "ring_datasets": {k: list(v) for k, v in RING_DATASETS.items()},
         "git_commit": git_commit(), "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "runtime_s": round(time.time() - t0, 1)}, indent=1, default=float))
-    logger.info("%s done in %.0fs: %s", name, time.time() - t0,
-                {k: summ.get(k) for k in ("n_eligible", "mean_z", "p_H1_nc1", "p_H1_nc2",
-                                          "p_H2", "auroc_planted")})
+    logger.info("%s done in %.0fs: program %s", name, time.time() - t0,
+                {k: summ["program"].get(k) for k in ("n_eligible", "mean_z", "p_H1_nc1",
+                                                     "p_H1_nc2", "p_H2", "auroc_planted")})
 
 
 def main():
@@ -528,15 +587,16 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.real:
         logger.info("Start real %s git=%s", args.real, git_commit())
-        u, info = real_units(args.real)
+        u, tests, info = real_units(args.real)
         logger.info("%s: %s", args.real, info)
-        run(f"real_{args.real}", u, info, args.out_root)
+        run(f"real_{args.real}", u, tests, info, args.out_root)
     elif args.sim:
         name = (f"sim_lib{args.lib:g}_rate{args.rate:g}_{args.scenario}"
                 f"{'_realistic' if args.realistic else ''}_s{args.seed}")
         logger.info("Start %s git=%s", name, git_commit())
-        u, info = sim_units(args.lib, args.rate, args.scenario, args.seed, args.realistic)
-        run(name, u, info, args.out_root)
+        u, tests, info = sim_units(args.lib, args.rate, args.scenario, args.seed,
+                                   args.realistic)
+        run(name, u, tests, info, args.out_root)
     else:
         ap.error("give --real <dataset> or --sim")
 

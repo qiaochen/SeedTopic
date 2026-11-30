@@ -5,6 +5,9 @@
               and V2 power (clean, rate 16, depth 10: H1 in >= 2 of 3 seeds, AUROC > 0.7)
   --stage 2   real runs (real_*): H1, H2, H3 per dataset and the decision rule
 
+Verdicts use the primary level (program, design revision 1); pair-level results are
+reported as pair_* columns.
+
 Outputs: results_response_study/summary/STAGE<k>.md and stage<k>_runs.csv
 """
 from __future__ import annotations
@@ -27,7 +30,10 @@ RUN_COLS = ["n_eligible", "mean_z", "nc1_mean_z_q95", "nc2_mean_z_q95", "p_H1_nc
 SIM_COLS = ["auroc_planted", "mean_z_planted", "mean_z_other", "bh_calls_planted",
             "bh_calls_other", "secondary_auroc_planted", "secondary_bh_calls_planted",
             "secondary_bh_calls_other"]
-REAL_COLS = ["n_controls_eligible", "mean_z_controls", "p_H3", "mean_z_s1", "n_s1"]
+REAL_COLS = ["mean_z_s1", "n_s1"]
+PAIR_COLS = ["n_eligible", "mean_z", "p_H1_nc1", "p_H1_nc2", "H1", "p_H2", "H2", "n_bh_calls"]
+PAIR_SIM = ["auroc_planted"]
+PAIR_REAL = ["n_controls_eligible", "mean_z_controls", "p_H3"]
 
 
 def md(df: pd.DataFrame) -> str:
@@ -41,8 +47,13 @@ def load(prefix: str) -> pd.DataFrame:
     rows = []
     for f in sorted(RES.glob(f"{prefix}*/summary.json")):
         s = json.loads(f.read_text())
-        rows.append({"run": s["name"], **{k: s.get(k, np.nan) for k in
-                                          RUN_COLS + SIM_COLS + REAL_COLS}, "info": s["info"]})
+        if s.get("design_revision") != 1:
+            raise ValueError(f"{f}: design revision {s.get('design_revision')}, expected 1")
+        prog, pair = s["program"], s["pair"]
+        rows.append({"run": s["name"],
+                     **{k: prog.get(k, np.nan) for k in RUN_COLS + SIM_COLS + REAL_COLS},
+                     **{f"pair_{k}": pair.get(k, np.nan) for k in
+                        PAIR_COLS + PAIR_SIM + PAIR_REAL}, "info": s["info"]})
     return pd.DataFrame(rows)
 
 
@@ -53,11 +64,13 @@ def stage1(out: Path):
     df = df.sort_values(["scenario", "realistic", "lib_mean", "prog_rate", "seed"])
     df.to_csv(out / "stage1_runs.csv", index=False)
     keys = ["scenario", "realistic", "lib_mean", "prog_rate"]
-    num = [c for c in RUN_COLS + SIM_COLS if c not in ("H1", "H2")]
+    num = [c for c in RUN_COLS + SIM_COLS + [f"pair_{k}" for k in PAIR_COLS + PAIR_SIM]
+           if c not in ("H1", "H2", "pair_H1", "pair_H2")]
     agg = df.groupby(keys, sort=False)[num].mean().reset_index()
     agg.insert(len(keys), "runs", df.groupby(keys, sort=False).size().to_numpy())
     agg.insert(len(keys) + 1, "H1_runs", df.groupby(keys, sort=False)["H1"].sum().to_numpy())
     agg.insert(len(keys) + 2, "H2_runs", df.groupby(keys, sort=False)["H2"].sum().to_numpy())
+    agg["pair_H1_runs"] = df.groupby(keys, sort=False)["pair_H1"].sum().to_numpy()
 
     nc = df[(df.scenario == "null_confounded") & ~df.realistic.astype(bool)]
     v1_h1 = int(nc["H1"].sum())
@@ -69,7 +82,8 @@ def stage1(out: Path):
     v2_auc = float(pw["auroc_planted"].mean())
     v2 = len(pw) == 3 and v2_h1 >= 2 and v2_auc > 0.7
     lines = ["# Response study, stage 1: estimator validation on simulation", "",
-             "## Pre-registered verdicts", "",
+             "Design revision 1: primary unit = program; pair-level columns are pair_*.", "",
+             "## Pre-registered verdicts (primary level)", "",
              f"- V1 calibration (null_confounded, depths 3 and 10, seeds 0-2): H1 in {v1_h1} of "
              f"{len(nc)} runs (allowed <= 1); mean BH-call share {v1_share:.3f} (allowed <= "
              f"{FDR}) -> {'PASS' if v1 else 'FAIL'}",
@@ -90,9 +104,13 @@ def stage2(out: Path):
     prim = df[df.run.str.replace("real_", "").isin(PRIMARY)]
     ok = bool(((prim["H1"] == True) & (prim["H2"] == True)).any())  # noqa: E712
     lines = ["# Response study, stage 2: real datasets", "",
+             "Design revision 1: primary unit = program; pair-level columns are pair_*.", "",
              f"Decision rule (H1 and H2 in >= 1 primary dataset {PRIMARY}): "
              f"{'MET' if ok else 'NOT MET'} (valid only if stage 1 passed)", "",
-             md(df[["run", "neighbours"] + RUN_COLS + REAL_COLS])]
+             "## Primary level (programs)", "",
+             md(df[["run", "neighbours"] + RUN_COLS + REAL_COLS]), "",
+             "## Secondary level (pairs)", "",
+             md(df[["run"] + [f"pair_{k}" for k in PAIR_COLS + PAIR_REAL]])]
     (out / "STAGE2.md").write_text("\n".join(lines))
     print("\n".join(lines))
 
