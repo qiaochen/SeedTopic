@@ -1,7 +1,10 @@
 """Tables and pre-registered verdicts for condition_study.py.
 
   --stage 1   simulation runs (sim_*): per estimator, per scenario (mean over seeds) and per run;
-              V1 calibration (family FDP <= FDR in every scenario; null: <= 1 seed with a call)
+              V1 calibration (family FDP <= FDR in every non-null scenario; null: <= 1 seed
+              with a call; the literal pre-launch wording, FDP <= FDR also in null, is reported
+              as V1_literal: a single null call gives FDP 1, which made the null allowance
+              vacuous; clarified after launch, before any result was inspected)
               and V2 power per component (A in comp, X in expr: mean true share called >= 0.5;
               C in contact_16: true cell called in >= 3 of 5 seeds); stage1_verdicts.json
   --stage 2   real runs (real_*): calls per estimator and component, interpretability from
@@ -69,11 +72,13 @@ def stage1(out: Path):
             **{f"mean_{c}_calls": (f"{c}_n_calls", "mean") for c in COMPONENTS},
             **{f"mean_{c}_tests": (f"{c}_n_tests", "mean") for c in COMPONENTS},
             mean_C_nc_calls=("C_nc_calls", "mean")).reset_index()
-        fdp_ok = bool((agg["mean_family_fdp"] <= FDR).all())
+        fdp_ok = bool((agg.loc[agg.scenario != "null", "mean_family_fdp"] <= FDR).all())
+        fdp_ok_literal = bool((agg["mean_family_fdp"] <= FDR).all())
         nul = agg[agg.scenario == "null"]
         null_ok = len(nul) == 1 and int(nul["runs_with_calls"].iloc[0]) <= 1
         complete = bool((agg["seeds"] == N_SEEDS).all()) and len(agg) == 7
         v1 = fdp_ok and null_ok and complete
+        v1_literal = fdp_ok_literal and null_ok and complete
         v2 = {}
         for c in COMPONENTS:
             p = d[d.scenario == POWER[c]]
@@ -88,15 +93,18 @@ def stage1(out: Path):
         curve = d[d.scenario.str.startswith("contact_")].groupby("scenario").agg(
             seeds=("seed", "size"), seeds_true_C_called=("C_n_true_called", "sum"),
             mean_family_fdp=("family_fdp", "mean")).reset_index()
-        verdicts[est] = {"V1": v1, "V1_family_fdp_ok": fdp_ok, "V1_null_ok": null_ok,
+        verdicts[est] = {"V1": v1, "V1_literal": v1_literal, "V1_family_fdp_ok": fdp_ok,
+                         "V1_null_ok": null_ok,
                          "complete": complete, "V2": v2,
                          "interpretable": {c: bool(v1 and v2[c]["pass"]) for c in COMPONENTS}}
         lines += [f"## {est}", "",
-                  f"- V1 calibration: mean family FDP <= {FDR} in every scenario: "
+                  f"- V1 calibration: mean family FDP <= {FDR} in every non-null scenario: "
                   f"{'yes' if fdp_ok else 'no'}; null: runs with any call "
                   f"{int(nul['runs_with_calls'].iloc[0]) if len(nul) else 'NA'} of "
                   f"{int(nul['seeds'].iloc[0]) if len(nul) else 'NA'} (allowed <= 1); complete "
-                  f"{complete} -> {'PASS' if v1 else 'FAIL'}"]
+                  f"{complete} -> {'PASS' if v1 else 'FAIL'}",
+                  f"- V1 under the literal pre-launch wording (FDP <= {FDR} also in null): "
+                  f"{'PASS' if v1_literal else 'FAIL'}"]
         for c in COMPONENTS:
             r = v2[c]
             what = (f"true cell called in {r['seeds_called']} of {r['seeds']} seeds (needed >= 3)"
