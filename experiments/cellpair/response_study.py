@@ -98,6 +98,9 @@ REVISION LOG
     pooled R+ indicator (~0.7 of units) aligned with the shared spatial field. Revision 0
     showed the same artifact in weaker form (7 false BH calls in 1 field_shared run).
     No real dataset analysed.
+  CLOSED (2026-11-29): after revisions 0 and 1 the estimator is calibrated but has no
+    power at realistic signal; no further revision (it would be a search over designs on
+    the same validation). No real dataset analysed. Work moves to condition_study.py.
 
 Outputs: results_response_study/<name>/{programs.csv, pairs.csv, summary.json,
 placebo_programs.npz, placebo_pairs.npz}
