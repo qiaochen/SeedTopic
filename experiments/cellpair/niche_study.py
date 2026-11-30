@@ -56,6 +56,11 @@ REVISION LOG (before any Stage 1 seed was run)
   niche share were anchored to xenium_pf labels (above); effects, thresholds and tests
   unchanged. V1 wording clarified: the FDP criterion excludes null, where a single call gives
   FDP 1 and the seed-count criterion applies (otherwise the null allowance is vacuous).
+  STAGE 1 STOPPED at 12 of 35 runs (seeds 0-1), when V1 had failed for every analysis and
+  estimator whatever the remaining seeds: N depth had family FDP 1 in both seeds (seedtopic 5
+  and 95 false calls, model_free 1 and 2), so the mean over 5 seeds is >= 0.4; seedtopic P
+  contact_64 seed 0 had FDP 1 (mean >= 0.2); model_free P made no true call (A 0/68 in comp,
+  X 0/60 and 0/45 in expr). No stage 2.
 
 Outputs: results_niche_study/<run>/{tests.csv.gz, summary.json}
 
