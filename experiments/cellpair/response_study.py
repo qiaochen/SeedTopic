@@ -90,6 +90,14 @@ REVISION LOG
   revision 1: unit = program (pathway), pairs secondary; criteria V1, V2, H1-H3 unchanged.
     Rationale: SeedTopic infers programs; pair identity is not resolvable at these depths
     (cognate_specificity.py); pooling a program's ligands / receptors reduces dropout.
+    Stage 1 result (commit b3a6af9, job 5877982): V1 PASS (H1 in 0/6, BH share 0.062).
+    V2 FAIL: H1 in 1/3 seeds, AUROC 0.667 (8 programs, 4 planted). Program level has less
+    power than pair level (rate 64: H1 in 2/6 program runs vs 6/6 pair runs): pooled
+    ligand detection reaches ~0.7 of units, so exposure saturates. Under field_shared the
+    non-planted programs reach mean z 1.5-8.1 (H1 in 1/6), planted programs <= 0.06: a
+    pooled R+ indicator (~0.7 of units) aligned with the shared spatial field. Revision 0
+    showed the same artifact in weaker form (7 false BH calls in 1 field_shared run).
+    No real dataset analysed.
 
 Outputs: results_response_study/<name>/{programs.csv, pairs.csv, summary.json,
 placebo_programs.npz, placebo_pairs.npz}
