@@ -1,0 +1,31 @@
+---
+description: Stop validation/benchmark jobs early once the pre-registered verdict is already a guaranteed failure
+alwaysApply: true
+---
+
+# Early Stop for Futility
+
+Do not spend compute finishing an attempt whose pre-registered verdict is already fixed as a failure.
+
+## Requirement for every future multi-run launcher (simulation validation, sweeps, benchmarks)
+
+1. **Seed-major order.** Launch all scenarios for seed 0, then seed 1, and so on, so every
+   pass/fail criterion gets evidence early.
+2. **Automatic futility check after each batch.** The summariser gets a `--futility` mode that
+   computes, for every criterion, the best value still reachable if all remaining runs come
+   out perfectly (for example, power 1.0 and zero false calls). If **every** path to a usable
+   result is closed (each analysis/estimator has at least one criterion that can no longer
+   pass), the launcher stops: it kills the remaining runs and exits with status `FUTILE`.
+3. **Stop only for futility, never for success.** Early success stops bias the verdict. Run to
+   completion if any analysis/estimator can still pass.
+4. **On stop:** keep the finished runs (`_backups/<study>_stage1_partial_<n>runs/`), delete
+   incomplete run directories, record in the script's docstring revision log exactly which
+   criterion failed and why it can no longer pass, commit, and do not launch the next stage.
+5. **Interim checks on request.** If the user asks whether a running job is promising, compute
+   the same bounds from the finished runs and cancel if futile; no need to ask first.
+
+## Example (niche study, 2026-12-01)
+
+Stopped at 12 of 35 runs: in the depth scenario, the niche contrast had false-discovery
+proportion 1 in both seeds, so the 5-seed mean is at least 0.4 > 0.1, and calibration can no
+longer pass. ~30 GPU-hours saved.
