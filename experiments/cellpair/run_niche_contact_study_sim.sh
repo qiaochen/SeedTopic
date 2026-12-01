@@ -37,10 +37,12 @@ SNAPSHOT="$RES/code_snapshots/stage1_$(date +%Y%m%d_%H%M%S).tgz"
     tests_ext/test_condition_study.py)
 echo "code snapshot $SNAPSHOT md5=$(md5sum "$SNAPSHOT" | cut -d' ' -f1)"
 
+n_done() { find "$RES" -mindepth 2 -maxdepth 2 -path "$RES/sim_*/summary.json" | wc -l; }
+
 N_DONE_CHECKED=0
 check_futility() {
     local n
-    n=$(ls "$RES"/sim_*/summary.json 2>/dev/null | wc -l)
+    n=$(n_done)
     [ "$n" -gt "$N_DONE_CHECKED" ] || return 0
     N_DONE_CHECKED=$n
     echo "[futility check] finished runs $n ($(date +%T))"
@@ -70,7 +72,7 @@ while [ "$(jobs -rp | wc -l)" -gt 0 ]; do sleep 30; check_futility; done
 wait || true
 check_futility
 
-N=$(ls "$RES"/sim_*/summary.json 2>/dev/null | wc -l)
+N=$(n_done)
 echo "summaries: $N / $N_EXP"
 [ "$N" -eq "$N_EXP" ] || { echo "=== stage 1 incomplete (see $LOG) ==="; exit 1; }
 python $CP/summarize_niche_contact_study.py --stage 1
