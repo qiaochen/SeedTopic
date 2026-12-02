@@ -23,6 +23,12 @@ Scale adaptations (the previous datasets had ~2.5k spots; this one has ~221k cel
   rctd           pixel batch_size 10000 instead of "auto" (GPU memory only; results unchanged).
 SeedTopic hyperparameters are the canonical ones and are asserted by run_fair_benchmark.run_seedtopic.
 
+Revision log:
+  2026-12-02  The seedtopic / seedtopic_reffree runs (Slurm 5936148 / 5936150) used early_stop=False
+              and trained all 800 epochs (early stop was then keyed on dataset name == xenium_BC).
+              run_fair_benchmark now enables early stop for n_obs >= 50,000, so reruns of this
+              221k-cell dataset will early-stop (replaying the logged losses: ~epoch 478 / 534).
+
 Output: outputs/proportions/<method>_proportions.csv (index cell_id, one column per cell type;
 STAMP columns are topic_0..topic_{K-1}) and outputs/results/<method>.json (provenance).
 

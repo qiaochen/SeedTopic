@@ -17,8 +17,10 @@ SeedTopic reference-based and reference-free differ ONLY in seed derivation. Eve
 4. **All 6 metrics must be reported:** AMI, ARI, F1, Precision, Recall, AUPRC (plus supplementary: Pearson, Spearman, RMSE, JSD). **Primary reporting metrics** (for tables, summaries, and quick comparisons): **F1, AMI, AUPRC**.
 5. **Environment:** `micromamba activate seededntm` (for SeedTopic/STAMP) or `micromamba activate transpa` (for FlashDeconv/RCTD/MarkerScore).
 6. **Parallel processing:** Shell launchers should run up to 6 processes in parallel, interleaving datasets to avoid GPU memory contention.
-7. **Early stopping:** Only enable `early_stop=True` for xenium_BC. All other datasets must train for the full epoch count.
+7. **Early stopping:** Enable `early_stop=True` only for large datasets, defined by size and not by dataset name: `n_obs >= 50,000` cells/spots (`EARLY_STOP_MIN_CELLS` in `experiments/benchmark_fair/run_fair_benchmark.py`). Its purpose is to save compute on large data. Currently this covers xenium_BC (159k) and crc_p2_cells (221k); the Visium/VisiumHD datasets (<3k spots) must train for the full epoch count.
 8. **Shell scripts use `set -eo pipefail`** (NOT `-u`). Conda/micromamba deactivation hooks reference unset variables and will crash with `-u`. Wrap `micromamba activate` calls with `set +u` / `set -u` if strict mode is needed elsewhere.
+9. **Type-collapse check is mandatory.** After seed derivation, verify ALL K expected cell types are present in the output seeds with ≥3 genes each. If any type is missing or has <3 genes, flag the config as a **total failure** — do not benchmark it, do not include it in summaries. When reporting results, explicitly confirm "no type collapse" or list collapsed configs separately.
+10. **Clean start before every rerun.** When re-running experiments after code changes, ALL cached intermediate results (seed caches, result JSONs, logs) must be deleted first. Use `--clean` or the shell script's global wipe. Never mix results from different code versions.
 
 ## Canonical SeedTopic Hyperparameters (IMMUTABLE)
 
@@ -39,7 +41,7 @@ These are the ONLY correct values. Any deviation is a bug.
 | `clip_norm` | `5.0` | |
 | `base_alpha` | `199` | |
 | `floor` | `0.8` | |
-| `early_stop` | `True` ONLY for xenium_BC | All others: `False` |
+| `early_stop` | `True` iff `n_obs >= 50,000` | Size-based (compute saving); never by dataset name |
 | `temperature` | `0.8` | For topic prior computation |
 | `k_neighbors` | `6` | For spatial smoothing (when applicable) |
 | `representation` | `idf_lev_seed_spec` | Ablation winner (avg rank #1) |
@@ -60,15 +62,14 @@ NNLS blend with entropy gating is the default enhancement. Parameters below are 
 | `w_max` | `0.95` | Ceiling weight |
 | `gamma_ent` | `5.0` | Entropy gate sharpness |
 | `H_thresh` | `0.5` | Entropy gate threshold (normalized entropy) |
-| NNLS smoothing k | `7` | Neighbors |
-| NNLS smoothing iterations | `3` | Diffusion steps |
-| NNLS smoothing alpha | `0.7` | Self-retention |
+| NNLS spatial smoothing | `DISABLED` | Ablation showed smoothing hurts F1 on 3/4 datasets |
 
 ## No Conditional Hyperparameters
 
 1. **NEVER vary model architecture parameters by dataset name.** If a parameter is universal, hardcode it as a constant. Conditional logic like `use_nb_obs=(dataset_name.startswith("visiumHD"))` is FORBIDDEN.
 2. **No per-dataset representation/prior tuning.** ONE universal (representation, prior_mode) configuration must be used across all datasets. The universal config is selected via ablation (average rank across all metrics and datasets).
 3. **Representation and prior mode are selected by ablation, not by developer intuition.** Let data decide.
+4. **Universal config selection is MANDATORY.** The "best" configuration must be chosen by average rank across ALL datasets simultaneously — never by per-dataset best. A config that wins on one dataset but degrades another is NOT acceptable. Report per-dataset breakdowns but select the winner by cross-dataset average rank. If no single config beats all baselines on all datasets, choose the one with best average rank and document where it falls short.
 
 ## Seed Derivation
 
@@ -82,7 +83,8 @@ NNLS blend with entropy gating is the default enhancement. Parameters below are 
 2. **Raw counts in `.X`.** The canonical spatial adata stores raw counts. Each method applies its own internal preprocessing (normalization, log1p, etc.) as designed by its authors.
 3. **Same reference for reference-based methods.** FlashDeconv, RCTD, MarkerScore all receive `reference_subset.h5ad`.
 4. **Same spots evaluated.** If any method filters spots (e.g., RCTD), report both full-set and filtered-subset results. Primary comparison uses the same spot set.
-5. **Same metrics computation.** Direct-label metrics for named methods; Hungarian matching ONLY for STAMP (unsupervised, unnamed topics).
+5. **RCTD spot filtering requires unfiltered re-evaluation.** RCTD filters low-confidence spots before reporting metrics. For fair comparison, ALL other methods must ALSO be evaluated on the same RCTD-unfiltered spot subset (intersection). Never compare RCTD's filtered-subset metrics against another method's full-set metrics — this gives RCTD an unfair advantage by cherry-picking easier spots. When reporting: (a) primary table = all methods on unfiltered spots (RCTD's native output); (b) secondary table = all methods restricted to RCTD's filtered subset for apples-to-apples.
+6. **Same metrics computation.** Direct-label metrics for named methods; Hungarian matching ONLY for STAMP (unsupervised, unnamed topics).
 6. **6 methods in the benchmark:** FlashDeconv, RCTD, MarkerScore, STAMP, SeedTopic ref-based, SeedTopic ref-free.
 7. **All seed genes must exist in spatial_adata.var_names.** If any seed gene is missing, the script MUST fail loudly — never silently drop genes.
 

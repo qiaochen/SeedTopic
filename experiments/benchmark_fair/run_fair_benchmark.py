@@ -125,6 +125,10 @@ SEEDTOPIC_CONFIG = {
     "k_neighbors": 6,
 }
 
+# Early stopping is a compute saving for large datasets only (xenium_BC 159k cells; the
+# Visium/VisiumHD datasets have <3k spots and always train the full n_epochs).
+EARLY_STOP_MIN_CELLS = 50_000
+
 ALL_METHODS = ["flashdeconv", "rctd", "marker_scoring", "stamp", "seedtopic", "seedtopic_reffree"]
 
 
@@ -465,8 +469,9 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
     logger.info(f"  Trainer: {_trainer_mod.__file__} (run_perspot_dirichlet)")
     run_perspot_dirichlet = _trainer_mod.run_perspot_dirichlet
 
-    # early_stop: True ONLY for xenium_BC
-    early_stop = (dataset_name == "xenium_BC")
+    early_stop = adata.n_obs >= EARLY_STOP_MIN_CELLS
+    logger.info(f"  early_stop={early_stop} (n_obs={adata.n_obs}, "
+                f"threshold={EARLY_STOP_MIN_CELLS})")
 
     with tempfile.TemporaryDirectory(prefix="seedtopic_fair_") as tmp_dir:
         df_topic = run_perspot_dirichlet(
