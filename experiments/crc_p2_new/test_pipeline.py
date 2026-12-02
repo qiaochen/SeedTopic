@@ -116,7 +116,6 @@ def test_seeds_and_reference_consistent():
     ref = ad.read_h5ad(C.REFERENCE_PATH, backed="r")
     assert sorted(ref.obs[C.CELL_TYPE_KEY].astype(str).unique()) == tt
     assert ref.obs[C.CELL_TYPE_KEY].value_counts().min() >= C.MIN_TYPE_CELLS
-    assert not set(ref.obs[C.CELL_TYPE_KEY].astype(str)) & set(C.EXCLUDED_TYPES)
     prov = json.load(open(C.PROVENANCE_PATH))
     assert prov["target_types"] == tt and prov["K"] == len(tt)
 

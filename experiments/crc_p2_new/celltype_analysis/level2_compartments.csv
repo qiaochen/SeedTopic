@@ -1,0 +1,38 @@
+Level2,Epithelial,Immune,Stromal,n_cells,call,margin,cell_agreement
+Tumor III,1.066,-0.312,-0.242,13005,Epithelial,1.308,0.961
+Goblet,1.456,-0.172,-0.101,776,Epithelial,1.557,0.96
+Neutrophil,0.334,0.267,0.234,633,Epithelial,0.067,0.419
+Tumor I,0.502,0.326,0.499,633,Epithelial,0.003,0.447
+NK,0.496,0.049,0.219,240,Epithelial,0.276,0.633
+Enterocyte,2.439,-0.134,0.026,182,Epithelial,2.413,0.989
+Mast,-0.013,-0.074,-0.03,56,Epithelial,0.017,0.357
+Tumor V,1.319,-0.205,-0.019,55,Epithelial,1.338,0.909
+Neuroendocrine,0.722,-0.306,-0.013,12,Epithelial,0.735,0.917
+Tuft,1.3,-0.078,-0.22,4,Epithelial,1.379,1.0
+Macrophage,-0.158,0.861,0.082,3398,Immune,0.779,0.873
+Plasma,-0.134,0.796,0.132,3334,Immune,0.664,0.885
+CD4 T cell,-0.167,0.248,-0.132,2766,Immune,0.379,0.702
+CD8 T cell,-0.166,0.244,-0.099,1959,Immune,0.343,0.694
+Proliferating Immune II,-0.291,0.37,-0.226,678,Immune,0.596,0.872
+Mature B,-0.098,0.467,-0.095,281,Immune,0.561,0.779
+Proliferating Macrophages,-0.204,0.756,-0.104,95,Immune,0.86,0.842
+cDC I,-0.234,0.624,-0.177,88,Immune,0.8,0.909
+mRegDC,-0.122,0.044,-0.082,54,Immune,0.126,0.444
+pDC,-0.15,0.59,-0.074,22,Immune,0.664,0.818
+CAF,-0.076,-0.069,1.819,3195,Stromal,1.888,0.989
+Endothelial,-0.159,-0.249,0.765,799,Stromal,0.924,0.917
+Tumor II,0.754,0.102,1.326,788,Stromal,0.572,0.777
+Pericytes,-0.136,-0.189,1.396,493,Stromal,1.532,0.982
+vSM,0.071,-0.017,1.911,472,Stromal,1.84,0.939
+Fibroblast,-0.074,-0.139,1.233,367,Stromal,1.307,0.975
+Smooth Muscle,-0.025,-0.149,1.52,363,Stromal,1.545,0.994
+Myofibroblast,0.003,-0.059,1.343,233,Stromal,1.34,0.85
+SM Stress Response,-0.009,-0.193,1.596,189,Stromal,1.605,0.989
+Lymphatic Endothelial,-0.149,-0.23,0.421,148,Stromal,0.57,0.818
+Tumor IV,0.707,0.476,1.017,113,Stromal,0.31,0.558
+Epithelial,0.613,0.192,1.572,90,Stromal,0.958,0.778
+Enteric Glial,-0.015,-0.137,0.48,80,Stromal,0.495,0.812
+Proliferating Fibroblast,-0.258,-0.312,1.406,27,Stromal,1.664,1.0
+Unknown III (SM),-0.153,-0.107,1.772,24,Stromal,1.878,1.0
+Vascular Fibroblast,-0.052,-0.159,0.616,12,Stromal,0.669,0.917
+Adipocyte,0.306,0.197,0.627,9,Stromal,0.321,0.667

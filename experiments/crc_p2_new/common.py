@@ -4,7 +4,7 @@ Inputs (from experiments/OneDrive_1_02-12-2026.zip, extracted to data/raw/):
   sr_d8_P2_cells.h5ad   Visium HD section P2, Space Ranger cell segmentation (sr_rule_d8), raw counts
   paired_merged.h5ad    Flex scRNA-seq atlas (5 patients, CRC + NAT), Level1 / Level2 labels, raw counts
 
-Cell types: K = 3 compartments (Epithelial, Immune, Stromal), built from the Level2 labels of the
+Cell types: K = 3 compartments (Epithelial, Immune, Stromal), built from the Level1 lineages of the
 matched patient (COMPARTMENTS below). Every segmented cell is annotated by every method. There is no cell-level ground truth, so
 evaluation is label-free (see evaluate.py).
 """
@@ -41,25 +41,24 @@ EVAL_DIR = OUT_DIR / "eval"
 REFFREE_WORK_DIR = OUT_DIR / "reffree_annotation"
 LOG_DIR = EXP_DIR / "logs"
 
-# Reference selection: matched patient; Level2 labels collapsed to three compartments.
+# Reference selection: matched patient; Level1 lineages assigned to three compartments.
 REF_SAMPLE_COL = "flex_sample"
 REF_SAMPLE = "P2CRC"
-REF_LABEL_COL = "Level2"
+REF_LABEL_COL = "Level1"
+REF_EXCLUDE_COL = "Level2"
 CELL_TYPE_KEY = "Cluster"
-# QC_Filtered / Unknown III (SM) as in the original CRC seed pipeline. Level2 "Epithelial" co-expresses
-# smooth-muscle (DES, ACTA2) and epithelial (EPCAM, KRT8) markers and sits mostly under Level1
-# "Smooth Muscle", so it cannot be assigned to one compartment.
+# Level2 exclusions: QC_Filtered / Unknown III (SM) as in the original CRC seed pipeline; Level2
+# "Epithelial" co-expresses smooth-muscle (DES, ACTA2) and epithelial (EPCAM, KRT8) markers and sits
+# mostly under Level1 "Smooth Muscle", so its lineage is ambiguous.
 EXCLUDED_TYPES = ["QC_Filtered", "Unknown III (SM)", "Epithelial"]
+# Level1 "Neuronal" mixes enteric glia with neuroendocrine/tuft cells and belongs to none of the three.
+EXCLUDED_LEVEL1 = ["Neuronal"]
 COMPARTMENTS = {
-    "Epithelial": ["Tumor I", "Tumor II", "Tumor III", "Tumor IV", "Tumor V", "Enterocyte", "Goblet",
-                   "Tuft", "Neuroendocrine"],
-    "Immune": ["CD4 T cell", "CD8 T cell", "NK", "Mature B", "Memory B", "Plasma", "Proliferating Immune II",
-               "Macrophage", "Proliferating Macrophages", "Mast", "Neutrophil", "cDC I", "mRegDC", "pDC"],
-    "Stromal": ["CAF", "Fibroblast", "Myofibroblast", "Proliferating Fibroblast", "Vascular Fibroblast",
-                "Pericytes", "Adipocyte", "Endothelial", "Lymphatic Endothelial", "Smooth Muscle",
-                "SM Stress Response", "vSM", "Enteric Glial"],
+    "Epithelial": ["Tumor", "Intestinal Epithelial"],
+    "Immune": ["T", "B", "Myeloid"],
+    "Stromal": ["Fibroblast", "Smooth Muscle", "Endothelial"],
 }
-LEVEL2_TO_COMPARTMENT = {l2: comp for comp, l2s in COMPARTMENTS.items() for l2 in l2s}
+LEVEL1_TO_COMPARTMENT = {l1: comp for comp, l1s in COMPARTMENTS.items() for l1 in l1s}
 MIN_TYPE_CELLS = 10
 N_HVG = 5000
 N_SEED_GENES = 20

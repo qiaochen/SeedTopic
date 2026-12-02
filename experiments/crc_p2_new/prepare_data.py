@@ -6,8 +6,8 @@ Spatial (all segmented cells of section P2):
   on the panel (listed in dropped_cells.csv). Raw counts stay in .X; coordinates in obsm['spatial'].
 
 Reference (matched patient P2CRC; obs['Cluster'] = compartment Epithelial / Immune / Stromal):
-  drop QC_Filtered / Unknown III (SM) / Epithelial (Level2) -> map Level2 to compartment
-  (common.COMPARTMENTS; unmapped labels are fatal) -> filter_cells(min_genes=3),
+  drop Level2 QC_Filtered / Unknown III (SM) / Epithelial and Level1 Neuronal -> map Level1 to
+  compartment (common.COMPARTMENTS; unmapped labels are fatal) -> filter_cells(min_genes=3),
   filter_genes(min_cells=3) -> keep types with >= 10 cells.
   Saved with all filtered genes (for RCTD, FlashDeconv, ...).
 
@@ -82,15 +82,17 @@ def prepare_reference(hvg_genes):
     backed.file.close()
     logger.info(f"  {C.REF_SAMPLE} cells: {ref.n_obs}")
 
-    level2 = ref.obs[C.REF_LABEL_COL].astype(str)
-    ref = ref[~level2.isin(C.EXCLUDED_TYPES).values].copy()
-    level2 = ref.obs[C.REF_LABEL_COL].astype(str)
-    unmapped = sorted(set(level2) - set(C.LEVEL2_TO_COMPARTMENT))
+    keep = ~(ref.obs[C.REF_EXCLUDE_COL].astype(str).isin(C.EXCLUDED_TYPES)
+             | ref.obs[C.REF_LABEL_COL].astype(str).isin(C.EXCLUDED_LEVEL1))
+    ref = ref[keep.values].copy()
+    level1 = ref.obs[C.REF_LABEL_COL].astype(str)
+    unmapped = sorted(set(level1) - set(C.LEVEL1_TO_COMPARTMENT))
     if unmapped:
-        raise SystemExit(f"Level2 labels without a compartment: {unmapped}")
-    ref.obs[C.CELL_TYPE_KEY] = level2.map(C.LEVEL2_TO_COMPARTMENT).values
-    level2_counts = pd.crosstab(level2.values, ref.obs[C.CELL_TYPE_KEY].values)
-    logger.info(f"  Level2 -> compartment cell counts:\n{level2_counts.to_string()}")
+        raise SystemExit(f"Level1 labels without a compartment: {unmapped}")
+    ref.obs[C.CELL_TYPE_KEY] = level1.map(C.LEVEL1_TO_COMPARTMENT).values
+    logger.info(f"  excluded {int((~keep).sum())} cells (Level2 {C.EXCLUDED_TYPES}, Level1 {C.EXCLUDED_LEVEL1})")
+    logger.info("  Level1 -> compartment cell counts:\n"
+                + pd.crosstab(level1.values, ref.obs[C.CELL_TYPE_KEY].values).to_string())
     sc.pp.filter_cells(ref, min_genes=3)
     sc.pp.filter_genes(ref, min_cells=3)
 
@@ -157,7 +159,8 @@ def main():
         "spatial": {"n_cells_raw": int(n_raw), "n_cells_kept": int(st.n_obs),
                     "n_cells_dropped": int(len(dropped_cells)), "n_genes": int(st.n_vars)},
         "reference": {"sample": C.REF_SAMPLE, "label_col": C.REF_LABEL_COL, "shape": list(ref.shape),
-                      "excluded_types": C.EXCLUDED_TYPES, "compartments": C.COMPARTMENTS,
+                      "excluded_level2": C.EXCLUDED_TYPES, "excluded_level1": C.EXCLUDED_LEVEL1,
+                      "compartments": C.COMPARTMENTS,
                       "min_type_cells": C.MIN_TYPE_CELLS,
                       "type_counts_after_qc": ref_type_counts, "dropped_types": dropped_types},
         "K": len(target_types),

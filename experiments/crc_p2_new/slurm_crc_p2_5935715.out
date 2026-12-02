@@ -1,0 +1,4 @@
+GPU 0: NVIDIA A100 80GB PCIe (UUID: GPU-4e8f11b9-4452-8bb7-c889-858a33b4f5f9)
+[2026-12-01 18:35:29] git c4d4aa84d5dbb464e9cd17b0c17a90eb1d8c408f; MAX_JOBS=4
+[2026-12-01 18:35:29] prepare_data (clean start)
+[2026-12-01 18:38:18] unit tests

@@ -1,0 +1,10 @@
+Level1,Epithelial,Immune,Stromal,n_cells,call,margin,cell_agreement
+Tumor,0.996,-0.256,-0.133,14801,Epithelial,1.13,0.882
+Intestinal Epithelial,1.628,-0.149,-0.06,1000,Epithelial,1.688,0.962
+T,-0.144,0.24,-0.105,4866,Immune,0.345,0.676
+Myeloid,-0.082,0.745,0.097,4444,Immune,0.648,0.771
+B,-0.141,0.758,0.108,4043,Immune,0.65,0.869
+Fibroblast,-0.08,-0.094,1.706,4127,Stromal,1.785,0.987
+Endothelial,-0.126,-0.215,0.843,1147,Stromal,0.968,0.895
+Smooth Muscle,0.077,-0.095,1.751,1134,Stromal,1.674,0.98
+Neuronal,0.24,-0.131,0.445,111,Stromal,0.205,0.649
