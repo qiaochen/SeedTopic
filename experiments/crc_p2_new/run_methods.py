@@ -20,6 +20,7 @@ Scale adaptations (the previous datasets had ~2.5k spots; this one has ~221k cel
                  batches of 2500 cells instead of all cells at once. Training unchanged
                  (30000 epochs, full batch) unless --c2l-batch-size is given.
   stereoscope    spatial stage batch_size 8192 instead of 128 (2500 epochs x 128 would be ~4.3M steps).
+  rctd           pixel batch_size 10000 instead of "auto" (GPU memory only; results unchanged).
 SeedTopic hyperparameters are the canonical ones and are asserted by run_fair_benchmark.run_seedtopic.
 
 Output: outputs/proportions/<method>_proportions.csv (index cell_id, one column per cell type;
@@ -54,6 +55,9 @@ STEREOSCOPE_PARAMS = {"rna_max_epochs": 300, "rna_batch_size": 128,
 C2L_PARAMS = {"ref_max_epochs": 250, "ref_batch_size": 2500, "N_cells_per_location": 1,
               "detection_alpha": 200, "max_epochs": 30000, "train_batch_size": None,
               "posterior_num_samples": 1000, "posterior_batch_size": 2500}
+# "auto" sizes batches from free VRAM at start-up (200000 here) and OOMs once other jobs share the GPU.
+# Pixels are solved independently, so the batch size does not change the weights.
+RCTD_BATCH_SIZE = 10000
 
 
 def fair_module(target_types):
@@ -79,6 +83,21 @@ def load_spatial():
 def load_reference():
     import scanpy as sc
     return sc.read_h5ad(C.REFERENCE_PATH)
+
+
+def run_rctd(adata_st, adata_ref, device):
+    """run_fair_benchmark.run_rctd with a fixed pixel batch size instead of "auto"."""
+    from rctd import RCTDConfig, Reference, run_rctd as _run_rctd
+
+    reference = Reference(adata_ref, cell_type_col=C.CELL_TYPE_KEY, cell_min=1)
+    config = RCTDConfig(compile=False, device=device, UMI_min=0, counts_MIN=0)
+    result = _run_rctd(adata_st, reference, mode="full", config=config, batch_size=RCTD_BATCH_SIZE)
+    weights = result.weights
+    if result.pixel_mask is not None:
+        assert int((~result.pixel_mask).sum()) == 0, "RCTD filtered spots with UMI_min=0, counts_MIN=0"
+    assert weights.shape[0] == adata_st.n_obs
+    row_sums = weights.sum(axis=1, keepdims=True)
+    return weights / np.where(row_sums > 0, row_sums, 1.0), result.cell_type_names
 
 
 def run_stereoscope(adata_st, adata_ref, p):
@@ -204,7 +223,8 @@ def main():
         if method == "flashdeconv":
             props, names = rfb.run_flashdeconv(adata_st, adata_ref, C.CELL_TYPE_KEY)
         else:
-            props, names = rfb.run_rctd(adata_st, adata_ref, C.CELL_TYPE_KEY, device)
+            props, names = run_rctd(adata_st, adata_ref, device)
+            extra["rctd_batch_size"] = RCTD_BATCH_SIZE
     elif method == "marker_scoring":
         props, names = rfb.run_marker_scoring(C.DATASET)
     elif method == "seedtopic":

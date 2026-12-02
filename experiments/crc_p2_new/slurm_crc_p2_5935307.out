@@ -1,0 +1,10 @@
+GPU 0: NVIDIA A100 80GB PCIe (UUID: GPU-4e8f11b9-4452-8bb7-c889-858a33b4f5f9)
+[2026-12-01 18:03:45] git 6ae95699135a245d1637de8231ec82452c73174c; MAX_JOBS=4
+[2026-12-01 18:03:45] prepare_data (clean start)
+[2026-12-01 18:06:42] unit tests
+[2026-12-01 18:08:38] start seedtopic (seededntm)
+[2026-12-01 18:08:38] start rctd (transpa)
+[2026-12-01 18:08:38] start reffree_seeds
+[2026-12-01 18:08:38] start cell2location (cell2loc)
+[2026-12-01 18:10:53] end rctd: failed
+[2026-12-01 18:10:53] start marker_scoring (transpa)
