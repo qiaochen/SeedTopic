@@ -223,6 +223,16 @@ def main():
         assert sorted(adata_ref.obs[C.CELL_TYPE_KEY].unique()) == sorted(target_types), "reference types != seeds types"
         if method == "flashdeconv":
             props, names = rfb.run_flashdeconv(adata_st, adata_ref, C.CELL_TYPE_KEY)
+            props = np.asarray(props, dtype=np.float64)
+            # FlashDeconv returns all-zero rows for cells with no signal on its selected genes;
+            # these carry no information and are set to the uniform distribution.
+            zero = props.sum(axis=1) <= 0
+            props[zero] = 1.0 / props.shape[1]
+            C.ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+            pd.Series(np.asarray(cell_ids)[zero], name="cell_id").to_csv(
+                C.ARTIFACT_DIR / "flashdeconv_zero_rows.csv", index=False)
+            extra["n_zero_rows_set_uniform"] = int(zero.sum())
+            logger.info(f"  {int(zero.sum())} all-zero rows set to uniform 1/K")
         else:
             props, names = run_rctd(adata_st, adata_ref, device)
             extra["rctd_batch_size"] = RCTD_BATCH_SIZE
