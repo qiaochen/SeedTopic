@@ -38,26 +38,6 @@ import sys
 import time
 from pathlib import Path
 
-# The seededntm env's numpy 2.3.4 was built without BLAS (~1 GFLOP/s matmul, a 221k-cell PCA takes hours).
-# SeedTopic methods load the official numpy 2.3.4 wheel (bundled OpenBLAS) from FAST_NUMPY_DIR instead.
-FAST_NUMPY_DIR = "/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/fast_numpy_2.3.4"
-FAST_NUMPY_METHODS = {"seedtopic", "seedtopic_reffree", "seedtopic_blend"}
-
-
-def _requested_method(argv):
-    for i, a in enumerate(argv):
-        if a == "--method" and i + 1 < len(argv):
-            return argv[i + 1]
-        if a.startswith("--method="):
-            return a.split("=", 1)[1]
-    return None
-
-
-if _requested_method(sys.argv) in FAST_NUMPY_METHODS:
-    if not os.path.isdir(FAST_NUMPY_DIR):
-        raise SystemExit(f"{FAST_NUMPY_DIR} missing")
-    sys.path.insert(0, FAST_NUMPY_DIR)
-
 import numpy as np
 import pandas as pd
 
