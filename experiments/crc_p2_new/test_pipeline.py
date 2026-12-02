@@ -138,15 +138,15 @@ def test_prior_and_representation_on_subsample():
 
     prior = compute_topic_prior(sub, seeds, temperature=SEEDTOPIC_CONFIG["temperature"])
     assert prior.shape == (sub.n_obs, K)
-    np.testing.assert_allclose(prior.sum(axis=1), 1.0, atol=1e-5)
-    # column k must respond to the seeds of the type with topic_index k
+    # compute_topic_prior rounds each entry to 4 decimals, so a row can deviate by up to K * 5e-5
+    np.testing.assert_allclose(prior.sum(axis=1), 1.0, atol=K * 5e-5 + 1e-9)
+    # column k must be built from the seeds of the type with topic_index k
+    from scipy.special import softmax
+    scores = np.zeros((sub.n_obs, K))
     for ct, info in seeds.items():
-        k = info["topic_index"]
-        expr = np.asarray(sub[:, info["features"]].X.sum(axis=1)).ravel()
-        top = expr >= np.quantile(expr, 0.95)
-        if top.all():
-            continue
-        assert prior[top, k].mean() > prior[~top, k].mean(), f"prior column {k} does not track {ct} seeds"
+        scores[:, info["topic_index"]] = np.asarray(sub[:, info["features"]].X.sum(axis=1)).ravel() / len(info["features"])
+    expected = softmax(scores / SEEDTOPIC_CONFIG["temperature"], axis=1)
+    np.testing.assert_allclose(prior, expected, atol=5e-5 + 1e-9)
 
     rep = compute_representation(sub.X, np.array(sub.var_names), seeds, SEEDTOPIC_CONFIG["representation"], K)
     assert rep.shape[0] == sub.n_obs
