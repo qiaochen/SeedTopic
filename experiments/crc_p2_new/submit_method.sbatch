@@ -11,6 +11,7 @@
 # Re-run one method (needs processed data from run_all.sh), or the evaluation:
 #   sbatch --export=ALL,METHOD=rctd,ENV=transpa experiments/crc_p2_new/submit_method.sbatch
 #   sbatch --export=ALL,METHOD=evaluate,ENV=seededntm experiments/crc_p2_new/submit_method.sbatch
+#   sbatch --export=ALL,METHOD=diagnose,ENV=seededntm ...   (evaluation + diagnostics into outputs/eval)
 set -eo pipefail
 cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
 nvidia-smi -L || true
@@ -19,6 +20,8 @@ mkdir -p "$EXP/logs/status"
 echo "[$(date '+%F %T')] start $METHOD ($ENV, job ${SLURM_JOB_ID:-local})" | tee -a "$EXP/logs/run_all.log"
 if [ "$METHOD" = evaluate ]; then
     cmd=(micromamba run -n "$ENV" python "$EXP/evaluate.py")
+elif [ "$METHOD" = diagnose ]; then
+    cmd=(micromamba run -n "$ENV" python "$EXP/diagnose.py" --out eval)
 else
     cmd=(micromamba run -n "$ENV" python "$EXP/run_methods.py" --method "$METHOD")
 fi

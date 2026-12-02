@@ -81,7 +81,10 @@ N_SEED_GENES = 20
 NAMED_METHODS = [
     "flashdeconv", "rctd", "cell2location", "stereoscope", "marker_scoring",
     "seedtopic", "seedtopic_blend", "seedtopic_reffree",
+    "seedtopic_es", "seedtopic_blend_es", "seedtopic_reffree_es",
 ]
+# Plain seedtopic* methods train the full n_epochs; *_es use the canonical size-based early stop.
+SEEDTOPIC_ES_METHODS = ["seedtopic_es", "seedtopic_blend_es", "seedtopic_reffree_es"]
 UNNAMED_METHODS = ["stamp"]
 ALL_METHODS = NAMED_METHODS + UNNAMED_METHODS
 
@@ -95,6 +98,9 @@ METHOD_LABELS = {
     "seedtopic_blend": "SeedTopic+blend",
     "seedtopic": "SeedTopic (topic-only)",
     "seedtopic_reffree": "SeedTopic (ref-free)",
+    "seedtopic_blend_es": "SeedTopic+blend (early stop)",
+    "seedtopic_es": "SeedTopic (topic-only, early stop)",
+    "seedtopic_reffree_es": "SeedTopic (ref-free, early stop)",
 }
 
 

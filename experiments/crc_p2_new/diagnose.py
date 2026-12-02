@@ -9,9 +9,11 @@ untouched), then adds:
   prop_histograms.png   distribution of each proportion column per method
 
 Usage:
-    python experiments/crc_p2_new/diagnose.py
+    python experiments/crc_p2_new/diagnose.py              # -> outputs/eval_interim/
+    python experiments/crc_p2_new/diagnose.py --out eval   # final: evaluation + diagnostics in outputs/eval/
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -21,7 +23,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C
 
-C.EVAL_DIR = C.OUT_DIR / "eval_interim"
+_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+_parser.add_argument("--out", default="eval_interim", help="output subdirectory of outputs/")
+C.EVAL_DIR = C.OUT_DIR / _parser.parse_args().out
+sys.argv = sys.argv[:1]
 import evaluate as E  # noqa: E402
 
 COLORS = {"Epithelial": "#d62728", "Immune": "#1f77b4", "Stromal": "#2ca02c"}

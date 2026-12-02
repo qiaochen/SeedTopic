@@ -9,7 +9,7 @@ Method implementations are reused from the previous fair benchmark:
 
 Environments:
   transpa    flashdeconv rctd marker_scoring
-  seededntm  seedtopic seedtopic_reffree seedtopic_blend stamp
+  seededntm  seedtopic seedtopic_reffree seedtopic_blend stamp (and the *_es variants)
   cell2loc   cell2location stereoscope
 
 seedtopic_blend reuses the theta written by the seedtopic run (outputs/proportions/
@@ -26,8 +26,10 @@ SeedTopic hyperparameters are the canonical ones and are asserted by run_fair_be
 Revision log:
   2026-12-02  The seedtopic / seedtopic_reffree runs (Slurm 5936148 / 5936150) used early_stop=False
               and trained all 800 epochs (early stop was then keyed on dataset name == xenium_BC).
-              run_fair_benchmark now enables early stop for n_obs >= 50,000, so reruns of this
-              221k-cell dataset will early-stop (replaying the logged losses: ~epoch 478 / 534).
+              run_fair_benchmark now enables early stop for n_obs >= 50,000. Added seedtopic_es,
+              seedtopic_reffree_es and seedtopic_blend_es (theta from seedtopic_es), which use that
+              canonical size-based early stop; the plain seedtopic* methods keep reproducing the
+              800-epoch runs by disabling it (EARLY_STOP_MIN_CELLS=inf). Both are kept and evaluated.
 
 Output: outputs/proportions/<method>_proportions.csv (index cell_id, one column per cell type;
 STAMP columns are topic_0..topic_{K-1}) and outputs/results/<method>.json (provenance).
@@ -157,12 +159,12 @@ def run_cell2location(adata_st, adata_ref, p):
     return ab / np.where(rs > 0, rs, 1.0), names
 
 
-def run_blend(rfb, target_types, cell_ids):
+def run_blend(rfb, target_types, cell_ids, theta_method, art_name):
     from experiments.benchmark_fair import run_seedtopic_blend_nosmooth as bl
 
-    theta_df = C.load_proportions("seedtopic")
-    assert list(theta_df.index) == list(cell_ids), "seedtopic_proportions.csv cell order != spatial_adata"
-    assert list(theta_df.columns) == list(target_types), "seedtopic_proportions.csv columns != target types"
+    theta_df = C.load_proportions(theta_method)
+    assert list(theta_df.index) == list(cell_ids), f"{theta_method}_proportions.csv cell order != spatial_adata"
+    assert list(theta_df.columns) == list(target_types), f"{theta_method}_proportions.csv columns != target types"
     theta = theta_df.to_numpy(dtype=np.float32)
 
     adata = load_spatial()
@@ -171,7 +173,7 @@ def run_blend(rfb, target_types, cell_ids):
     nnls_prior, stability, max_prop, n_common = bl.compute_nnls_no_smoothing(adata, adata_ref, C.CELL_TYPE_KEY, seeds)
     blended, w_per_spot, diagnostics = bl.apply_dslevel_entgate_blend(theta, nnls_prior, stability, max_prop, len(target_types))
 
-    art = C.ARTIFACT_DIR / "seedtopic_blend"
+    art = C.ARTIFACT_DIR / art_name
     art.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(nnls_prior, columns=target_types, index=pd.Index(cell_ids, name="cell_id")).to_csv(art / "nnls_proportions.csv")
     np.save(art / "stability.npy", stability)
@@ -180,7 +182,8 @@ def run_blend(rfb, target_types, cell_ids):
     diagnostics["n_common_genes"] = int(n_common)
     with open(art / "blend_diagnostics.json", "w") as f:
         json.dump(diagnostics, f, indent=2)
-    return blended.astype(np.float64), list(target_types), {"blend_params": bl.BLEND_PARAMS, "diagnostics": diagnostics}
+    return blended.astype(np.float64), list(target_types), {
+        "blend_params": bl.BLEND_PARAMS, "diagnostics": diagnostics, "theta_method": theta_method}
 
 
 def main():
@@ -244,15 +247,29 @@ def main():
             extra["rctd_batch_size"] = RCTD_BATCH_SIZE
     elif method == "marker_scoring":
         props, names = rfb.run_marker_scoring(C.DATASET)
-    elif method == "seedtopic":
-        props, names = rfb.run_seedtopic(C.DATASET, device, seeds_path=C.SEEDS_PATH)
-    elif method == "seedtopic_reffree":
-        if not C.SEEDS_REFFREE_PATH.exists():
-            raise SystemExit(f"{C.SEEDS_REFFREE_PATH} missing (ref-free seed derivation failed or not run)")
-        props, names = rfb.run_seedtopic(C.DATASET, device, seeds_path=C.SEEDS_REFFREE_PATH)
-        extra["seeds_reffree_md5"] = C.file_md5(C.SEEDS_REFFREE_PATH)
+    elif method in ("seedtopic", "seedtopic_reffree", "seedtopic_es", "seedtopic_reffree_es"):
+        if method in C.SEEDTOPIC_ES_METHODS:
+            assert n_cells >= rfb.EARLY_STOP_MIN_CELLS, "early-stop run requested on a dataset below the threshold"
+            early_stop = True
+        else:
+            # Reproduces the 800-epoch runs made before early stop was keyed on dataset size.
+            rfb.EARLY_STOP_MIN_CELLS = float("inf")
+            early_stop = False
+        extra["early_stop"] = early_stop
+        extra["early_stop_min_cells"] = rfb.EARLY_STOP_MIN_CELLS
+        logger.info(f"  early_stop={early_stop} (EARLY_STOP_MIN_CELLS={rfb.EARLY_STOP_MIN_CELLS})")
+        if method.startswith("seedtopic_reffree"):
+            if not C.SEEDS_REFFREE_PATH.exists():
+                raise SystemExit(f"{C.SEEDS_REFFREE_PATH} missing (ref-free seed derivation failed or not run)")
+            seeds_path = C.SEEDS_REFFREE_PATH
+            extra["seeds_reffree_md5"] = C.file_md5(C.SEEDS_REFFREE_PATH)
+        else:
+            seeds_path = C.SEEDS_PATH
+        props, names = rfb.run_seedtopic(C.DATASET, device, seeds_path=seeds_path)
     elif method == "seedtopic_blend":
-        props, names, extra = run_blend(rfb, target_types, cell_ids)
+        props, names, extra = run_blend(rfb, target_types, cell_ids, "seedtopic", "seedtopic_blend")
+    elif method == "seedtopic_blend_es":
+        props, names, extra = run_blend(rfb, target_types, cell_ids, "seedtopic_es", "seedtopic_blend_es")
     elif method == "stamp":
         # run_stamp imports sctm inside patch.dict(sys.modules), which unloads every module first
         # imported there; these must already be loaded or their later re-import crashes.
