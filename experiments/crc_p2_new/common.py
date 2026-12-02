@@ -4,8 +4,8 @@ Inputs (from experiments/OneDrive_1_02-12-2026.zip, extracted to data/raw/):
   sr_d8_P2_cells.h5ad   Visium HD section P2, Space Ranger cell segmentation (sr_rule_d8), raw counts
   paired_merged.h5ad    Flex scRNA-seq atlas (5 patients, CRC + NAT), Level1 / Level2 labels, raw counts
 
-Cell types: K = 3 compartments (Epithelial, Immune, Stromal), built from the Level1 lineages of the
-matched patient (COMPARTMENTS below). Every segmented cell is annotated by every method. There is no cell-level ground truth, so
+Cell types: K = 3 compartments (Epithelial, Immune, Stromal), built from the clean Level2 types of
+the matched patient (COMPARTMENTS and the clean-type filter below). Every segmented cell is annotated by every method. There is no cell-level ground truth, so
 evaluation is label-free (see evaluate.py).
 """
 
@@ -41,24 +41,39 @@ EVAL_DIR = OUT_DIR / "eval"
 REFFREE_WORK_DIR = OUT_DIR / "reffree_annotation"
 LOG_DIR = EXP_DIR / "logs"
 
-# Reference selection: matched patient; Level1 lineages assigned to three compartments.
+# Reference selection: matched patient; clean Level2 types assigned to three compartments.
 REF_SAMPLE_COL = "flex_sample"
 REF_SAMPLE = "P2CRC"
-REF_LABEL_COL = "Level1"
-REF_EXCLUDE_COL = "Level2"
+REF_LABEL_COL = "Level2"
+REF_LINEAGE_COL = "Level1"
 CELL_TYPE_KEY = "Cluster"
-# Level2 exclusions: QC_Filtered / Unknown III (SM) as in the original CRC seed pipeline; Level2
-# "Epithelial" co-expresses smooth-muscle (DES, ACTA2) and epithelial (EPCAM, KRT8) markers and sits
-# mostly under Level1 "Smooth Muscle", so its lineage is ambiguous.
-EXCLUDED_TYPES = ["QC_Filtered", "Unknown III (SM)", "Epithelial"]
-# Level1 "Neuronal" mixes enteric glia with neuroendocrine/tuft cells and belongs to none of the three.
-EXCLUDED_LEVEL1 = ["Neuronal"]
+# QC_Filtered / Unknown III (SM) as in the original CRC seed pipeline.
+EXCLUDED_TYPES = ["QC_Filtered", "Unknown III (SM)"]
+# Expected compartment of every Level2 type (by cell-type identity). "Epithelial" is the Level2 label.
 COMPARTMENTS = {
-    "Epithelial": ["Tumor", "Intestinal Epithelial"],
-    "Immune": ["T", "B", "Myeloid"],
-    "Stromal": ["Fibroblast", "Smooth Muscle", "Endothelial"],
+    "Epithelial": ["Tumor I", "Tumor II", "Tumor III", "Tumor IV", "Tumor V", "Enterocyte", "Goblet",
+                   "Tuft", "Neuroendocrine", "Epithelial"],
+    "Immune": ["CD4 T cell", "CD8 T cell", "NK", "Mature B", "Memory B", "Plasma", "Proliferating Immune II",
+               "Macrophage", "Proliferating Macrophages", "Mast", "Neutrophil", "cDC I", "mRegDC", "pDC"],
+    "Stromal": ["CAF", "Fibroblast", "Myofibroblast", "Proliferating Fibroblast", "Vascular Fibroblast",
+                "Pericytes", "Adipocyte", "Endothelial", "Lymphatic Endothelial", "Smooth Muscle",
+                "SM Stress Response", "vSM", "Enteric Glial"],
 }
-LEVEL1_TO_COMPARTMENT = {l1: comp for comp, l1s in COMPARTMENTS.items() for l1 in l1s}
+LEVEL2_TO_COMPARTMENT = {l2: comp for comp, l2s in COMPARTMENTS.items() for l2 in l2s}
+# Level1 lineage compartments; Neuronal (glia + neuroendocrine) carries no compartment information.
+LEVEL1_TO_COMPARTMENT = {"Tumor": "Epithelial", "Intestinal Epithelial": "Epithelial",
+                         "T": "Immune", "B": "Immune", "Myeloid": "Immune",
+                         "Fibroblast": "Stromal", "Smooth Muscle": "Stromal", "Endothelial": "Stromal"}
+# Clean-type filter: canonical compartment markers scored per cell (sc.tl.score_genes, log-normalised).
+# A Level2 type is kept if its mean-score call equals its expected compartment, the margin to the
+# runner-up is >= CLEAN_MIN_MARGIN, and >= CLEAN_MIN_AGREEMENT of its cells individually agree.
+COMPARTMENT_MARKERS = {
+    "Epithelial": ["EPCAM", "KRT8", "KRT19", "KRT20", "CDH1"],
+    "Immune": ["PTPRC", "CD3E", "CD79A", "LYZ", "CD68", "JCHAIN"],
+    "Stromal": ["COL1A1", "COL1A2", "DCN", "ACTA2", "DES", "MYH11", "PECAM1", "VWF"],
+}
+CLEAN_MIN_MARGIN = 0.3
+CLEAN_MIN_AGREEMENT = 0.6
 MIN_TYPE_CELLS = 10
 N_HVG = 5000
 N_SEED_GENES = 20
@@ -158,6 +173,33 @@ def type_collapse_problems(seeds, target_types, var_names, min_genes=3):
     if extra:
         problems.append(f"unexpected seed types: {extra}")
     return problems
+
+
+def compartment_scores(adata):
+    """Per-cell compartment marker scores (DataFrame, cells x compartments) on a normalised copy."""
+    import scanpy as sc
+    tmp = adata.copy()
+    sc.pp.normalize_total(tmp, target_sum=1e4)
+    sc.pp.log1p(tmp)
+    for comp, genes in COMPARTMENT_MARKERS.items():
+        missing = [g for g in genes if g not in tmp.var_names]
+        assert not missing, f"compartment markers missing from reference: {missing}"
+        sc.tl.score_genes(tmp, genes, score_name=comp, random_state=0)
+    return tmp.obs[list(COMPARTMENT_MARKERS)].copy()
+
+
+def compartment_table(scores, labels):
+    """Per label: mean scores, call, margin to runner-up, fraction of cells agreeing with the call."""
+    comps = list(COMPARTMENT_MARKERS)
+    labels = pd.Series(np.asarray(labels).astype(str), index=scores.index)
+    d = scores.groupby(labels.values).mean()
+    d["n_cells"] = labels.value_counts()
+    top2 = np.sort(d[comps].values, axis=1)
+    d["call"] = d[comps].idxmax(axis=1)
+    d["margin"] = top2[:, -1] - top2[:, -2]
+    cell_call = scores.idxmax(axis=1).values
+    d["cell_agreement"] = [(cell_call[(labels == t).values] == d.loc[t, "call"]).mean() for t in d.index]
+    return d.sort_values(["call", "n_cells"], ascending=[True, False])
 
 
 def validate_proportions(method, proportions, columns, n_cells, target_types, named=True):

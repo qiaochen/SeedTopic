@@ -6,8 +6,9 @@ Spatial (all segmented cells of section P2):
   on the panel (listed in dropped_cells.csv). Raw counts stay in .X; coordinates in obsm['spatial'].
 
 Reference (matched patient P2CRC; obs['Cluster'] = compartment Epithelial / Immune / Stromal):
-  drop Level2 QC_Filtered / Unknown III (SM) / Epithelial and Level1 Neuronal -> map Level1 to
-  compartment (common.COMPARTMENTS; unmapped labels are fatal) -> filter_cells(min_genes=3),
+  drop QC_Filtered / Unknown III (SM) -> clean-type filter on Level2 types (marker call must equal the
+  expected compartment, margin >= 0.3, cell agreement >= 0.6; see common.py) -> drop cells whose Level1
+  lineage contradicts their Level2 compartment -> obs['Cluster'] = compartment -> filter_cells(min_genes=3),
   filter_genes(min_cells=3) -> keep types with >= 10 cells.
   Saved with all filtered genes (for RCTD, FlashDeconv, ...).
 
@@ -82,17 +83,31 @@ def prepare_reference(hvg_genes):
     backed.file.close()
     logger.info(f"  {C.REF_SAMPLE} cells: {ref.n_obs}")
 
-    keep = ~(ref.obs[C.REF_EXCLUDE_COL].astype(str).isin(C.EXCLUDED_TYPES)
-             | ref.obs[C.REF_LABEL_COL].astype(str).isin(C.EXCLUDED_LEVEL1))
-    ref = ref[keep.values].copy()
-    level1 = ref.obs[C.REF_LABEL_COL].astype(str)
-    unmapped = sorted(set(level1) - set(C.LEVEL1_TO_COMPARTMENT))
+    ref = ref[~ref.obs[C.REF_LABEL_COL].astype(str).isin(C.EXCLUDED_TYPES).values].copy()
+    level2 = ref.obs[C.REF_LABEL_COL].astype(str)
+    unmapped = sorted(set(level2) - set(C.LEVEL2_TO_COMPARTMENT))
     if unmapped:
-        raise SystemExit(f"Level1 labels without a compartment: {unmapped}")
-    ref.obs[C.CELL_TYPE_KEY] = level1.map(C.LEVEL1_TO_COMPARTMENT).values
-    logger.info(f"  excluded {int((~keep).sum())} cells (Level2 {C.EXCLUDED_TYPES}, Level1 {C.EXCLUDED_LEVEL1})")
-    logger.info("  Level1 -> compartment cell counts:\n"
-                + pd.crosstab(level1.values, ref.obs[C.CELL_TYPE_KEY].values).to_string())
+        raise SystemExit(f"Level2 labels without an expected compartment: {unmapped}")
+
+    # Clean-type filter (type level), then drop cells whose Level1 lineage contradicts the type.
+    table = C.compartment_table(C.compartment_scores(ref), level2.values)
+    table["expected"] = [C.LEVEL2_TO_COMPARTMENT[t] for t in table.index]
+    table["keep"] = ((table["call"] == table["expected"]) & (table["margin"] >= C.CLEAN_MIN_MARGIN)
+                     & (table["cell_agreement"] >= C.CLEAN_MIN_AGREEMENT))
+    table.index.name = C.REF_LABEL_COL
+    kept_types = table.index[table["keep"]].tolist()
+    type_ok = level2.isin(kept_types).values
+    expected = level2.map(C.LEVEL2_TO_COMPARTMENT)
+    lineage = ref.obs[C.REF_LINEAGE_COL].astype(str).map(C.LEVEL1_TO_COMPARTMENT)
+    lineage_ok = (lineage.isna() | (lineage == expected)).values
+    table["n_lineage_conflict"] = [int(((level2 == t).values & ~lineage_ok).sum()) for t in table.index]
+    table["n_kept"] = [int(((level2 == t).values & type_ok & lineage_ok).sum()) for t in table.index]
+    logger.info("  clean-type filter:\n" + table.round(3).to_string())
+    ref = ref[type_ok & lineage_ok].copy()
+    ref.obs[C.CELL_TYPE_KEY] = ref.obs[C.REF_LABEL_COL].astype(str).map(C.LEVEL2_TO_COMPARTMENT).values
+    logger.info(f"  kept {ref.n_obs} cells from {len(kept_types)} clean Level2 types; "
+                f"dropped types: {table.index[~table['keep']].tolist()}; "
+                f"lineage conflicts dropped: {int((type_ok & ~lineage_ok).sum())}")
     sc.pp.filter_cells(ref, min_genes=3)
     sc.pp.filter_genes(ref, min_cells=3)
 
@@ -113,7 +128,7 @@ def prepare_reference(hvg_genes):
     for i, ct in enumerate(target_types):
         genes = sc.get.rank_genes_groups_df(de, group=ct).iloc[:C.N_SEED_GENES]["names"].astype(str).tolist()
         seeds[ct] = {"features": genes, "topic_index": i}
-    return ref, seeds, target_types, dropped_types, {k: int(v) for k, v in counts.items()}
+    return ref, seeds, target_types, dropped_types, {k: int(v) for k, v in counts.items()}, table
 
 
 def main():
@@ -135,7 +150,7 @@ def main():
     logger.info(f"packages: {C.package_versions(['scanpy', 'anndata', 'numpy', 'pandas'])}")
 
     st, dropped_cells, n_raw = prepare_spatial()
-    ref, seeds, target_types, dropped_types, ref_type_counts = prepare_reference(set(st.var_names))
+    ref, seeds, target_types, dropped_types, ref_type_counts, type_table = prepare_reference(set(st.var_names))
 
     assert target_types == sorted(C.COMPARTMENTS), f"expected {sorted(C.COMPARTMENTS)}, got {target_types}"
     problems = C.type_collapse_problems(seeds, target_types, st.var_names)
@@ -148,6 +163,7 @@ def main():
     with open(C.SEEDS_PATH, "w") as f:
         json.dump(seeds, f, indent=2)
     dropped_cells.to_csv(C.PROCESSED_DIR / "dropped_cells.csv", index=False)
+    type_table.round(4).to_csv(C.PROCESSED_DIR / "reference_type_filter.csv")
 
     provenance = {
         "git_commit": C.git_hash(),
@@ -159,8 +175,12 @@ def main():
         "spatial": {"n_cells_raw": int(n_raw), "n_cells_kept": int(st.n_obs),
                     "n_cells_dropped": int(len(dropped_cells)), "n_genes": int(st.n_vars)},
         "reference": {"sample": C.REF_SAMPLE, "label_col": C.REF_LABEL_COL, "shape": list(ref.shape),
-                      "excluded_level2": C.EXCLUDED_TYPES, "excluded_level1": C.EXCLUDED_LEVEL1,
-                      "compartments": C.COMPARTMENTS,
+                      "excluded_types": C.EXCLUDED_TYPES, "compartments": C.COMPARTMENTS,
+                      "clean_filter": {"markers": C.COMPARTMENT_MARKERS, "min_margin": C.CLEAN_MIN_MARGIN,
+                                       "min_cell_agreement": C.CLEAN_MIN_AGREEMENT,
+                                       "kept_types": type_table.index[type_table["keep"]].tolist(),
+                                       "dropped_types": type_table.index[~type_table["keep"]].tolist(),
+                                       "lineage_conflicts_dropped": int(type_table.loc[type_table["keep"], "n_lineage_conflict"].sum())},
                       "min_type_cells": C.MIN_TYPE_CELLS,
                       "type_counts_after_qc": ref_type_counts, "dropped_types": dropped_types},
         "K": len(target_types),
