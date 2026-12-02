@@ -1,0 +1,3 @@
+GPU 0: NVIDIA A100 80GB PCIe (UUID: GPU-221906dd-d912-8b7e-e72f-addfb6673f46)
+[2026-12-01 18:12:43] start rctd (transpa, job 5935420)
+[2026-12-01 18:29:06] end rctd: success

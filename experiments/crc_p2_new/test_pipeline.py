@@ -106,6 +106,7 @@ def test_seeds_and_reference_consistent():
     seeds = C.load_seeds(C.SEEDS_PATH)
     tt = C.target_types_from_seeds(seeds)
     assert tt == sorted(tt), "topic_index must follow alphabetical order (canonical CRC recipe)"
+    assert tt == ["Epithelial", "Immune", "Stromal"]
     assert all(len(info["features"]) == C.N_SEED_GENES for info in seeds.values())
     st = ad.read_h5ad(C.SPATIAL_PATH, backed="r")
     assert C.type_collapse_problems(seeds, tt, st.var_names) == []

@@ -8,3 +8,7 @@ GPU 0: NVIDIA A100 80GB PCIe (UUID: GPU-4e8f11b9-4452-8bb7-c889-858a33b4f5f9)
 [2026-12-01 18:08:38] start cell2location (cell2loc)
 [2026-12-01 18:10:53] end rctd: failed
 [2026-12-01 18:10:53] start marker_scoring (transpa)
+[2026-12-01 18:15:57] end marker_scoring: success
+[2026-12-01 18:15:57] start stamp (seededntm)
+[2026-12-01 18:31:16] end stamp: failed
+[2026-12-01 18:31:16] start stereoscope (cell2loc)

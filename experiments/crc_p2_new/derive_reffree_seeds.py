@@ -44,7 +44,9 @@ def main():
     ria.DATASET_CONTEXTS[C.DATASET] = {
         "target_types": target_types,
         "tissue_desc": "Colorectal cancer tumor microenvironment, colon tissue, whole Visium HD section "
-                       "(patient P2), segmented cells",
+                       "(patient P2), segmented cells. Annotate into three broad compartments: Epithelial "
+                       "(tumor and normal epithelium), Immune (lymphoid and myeloid), Stromal (fibroblasts, "
+                       "smooth muscle, endothelial cells, pericytes, enteric glia)",
         "organ": "Colon",
         "condition": "Colorectal adenocarcinoma",
         "K": K,

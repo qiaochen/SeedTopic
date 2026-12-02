@@ -5,16 +5,17 @@ Spatial (all segmented cells of section P2):
   filter_genes(min_cells=3) -> 5000 HVGs (seurat_v3, raw counts) -> drop cells with 0 counts
   on the panel (listed in dropped_cells.csv). Raw counts stay in .X; coordinates in obsm['spatial'].
 
-Reference (matched patient P2CRC, Level2 labels in obs['Cluster']):
-  drop QC_Filtered / Unknown III (SM) -> filter_cells(min_genes=3), filter_genes(min_cells=3)
-  -> keep types with >= 10 cells. Saved with all filtered genes (for RCTD, FlashDeconv, ...).
+Reference (matched patient P2CRC; obs['Cluster'] = compartment Epithelial / Immune / Stromal):
+  drop QC_Filtered / Unknown III (SM) / Epithelial (Level2) -> map Level2 to compartment
+  (common.COMPARTMENTS; unmapped labels are fatal) -> filter_cells(min_genes=3),
+  filter_genes(min_cells=3) -> keep types with >= 10 cells.
+  Saved with all filtered genes (for RCTD, FlashDeconv, ...).
 
 Seeds (identical recipe to the original CRC pipeline):
   reference restricted to the spatial HVG panel -> normalize_total + log1p
   -> Wilcoxon rank_genes_groups -> top 20 genes per type; topic_index = alphabetical order.
 
-Adaptation for the whole section: the original pipeline kept types with >= 10 labelled spots in an
-ROI. The section has no labels, so the same >= 10 threshold is applied to reference cells instead.
+Adaptation: the original pipeline used fine cell types; here K = 3 compartments as requested.
 
 Usage:
     python experiments/crc_p2_new/prepare_data.py --clean
@@ -81,8 +82,15 @@ def prepare_reference(hvg_genes):
     backed.file.close()
     logger.info(f"  {C.REF_SAMPLE} cells: {ref.n_obs}")
 
-    ref.obs[C.CELL_TYPE_KEY] = ref.obs[C.REF_LABEL_COL].astype(str)
-    ref = ref[~ref.obs[C.CELL_TYPE_KEY].isin(C.EXCLUDED_TYPES)].copy()
+    level2 = ref.obs[C.REF_LABEL_COL].astype(str)
+    ref = ref[~level2.isin(C.EXCLUDED_TYPES).values].copy()
+    level2 = ref.obs[C.REF_LABEL_COL].astype(str)
+    unmapped = sorted(set(level2) - set(C.LEVEL2_TO_COMPARTMENT))
+    if unmapped:
+        raise SystemExit(f"Level2 labels without a compartment: {unmapped}")
+    ref.obs[C.CELL_TYPE_KEY] = level2.map(C.LEVEL2_TO_COMPARTMENT).values
+    level2_counts = pd.crosstab(level2.values, ref.obs[C.CELL_TYPE_KEY].values)
+    logger.info(f"  Level2 -> compartment cell counts:\n{level2_counts.to_string()}")
     sc.pp.filter_cells(ref, min_genes=3)
     sc.pp.filter_genes(ref, min_cells=3)
 
@@ -127,6 +135,7 @@ def main():
     st, dropped_cells, n_raw = prepare_spatial()
     ref, seeds, target_types, dropped_types, ref_type_counts = prepare_reference(set(st.var_names))
 
+    assert target_types == sorted(C.COMPARTMENTS), f"expected {sorted(C.COMPARTMENTS)}, got {target_types}"
     problems = C.type_collapse_problems(seeds, target_types, st.var_names)
     if problems:
         raise SystemExit("TYPE COLLAPSE / seed failure in reference-based seeds:\n  " + "\n  ".join(problems))
@@ -148,7 +157,8 @@ def main():
         "spatial": {"n_cells_raw": int(n_raw), "n_cells_kept": int(st.n_obs),
                     "n_cells_dropped": int(len(dropped_cells)), "n_genes": int(st.n_vars)},
         "reference": {"sample": C.REF_SAMPLE, "label_col": C.REF_LABEL_COL, "shape": list(ref.shape),
-                      "excluded_types": C.EXCLUDED_TYPES, "min_type_cells": C.MIN_TYPE_CELLS,
+                      "excluded_types": C.EXCLUDED_TYPES, "compartments": C.COMPARTMENTS,
+                      "min_type_cells": C.MIN_TYPE_CELLS,
                       "type_counts_after_qc": ref_type_counts, "dropped_types": dropped_types},
         "K": len(target_types),
         "target_types": target_types,
