@@ -4,8 +4,10 @@
                  curve, per-run table, verdicts json; descriptive re-scoring at BH 0.10
   --futility     exit code 3 if every estimator already has a criterion that cannot pass
                  (remaining runs assumed perfect), else 0; prints the bounds
+  --stage 2      real runs: C calls per estimator with niche, type and program names
 
-Outputs: results_niche_contact_v3/summary/STAGE1.md (+ stage1_runs.csv, stage1_verdicts.json)
+Outputs: results_niche_contact_v3/summary/STAGE<k>.md (+ stage1_runs.csv,
+stage1_verdicts.json, stage2_calls.csv)
 """
 from __future__ import annotations
 
@@ -104,18 +106,29 @@ def stage1(out: Path, res: Path = RES):
     print("\n".join(lines))
 
 
+def stage2(out: Path, res: Path = RES):
+    """Real runs: C calls (BH q < FDR_CALL) per estimator, interpreted only for estimators
+    interpretable in v3 stage 1."""
+    snc.RES = res
+    snc.stage2(out)
+    f = out / "STAGE2.md"
+    f.write_text(f.read_text().replace(
+        "# Contact-only niche study, stage 2: xenium_pf",
+        f"# Contact-only niche study v3, stage 2: xenium_pf (calls at BH q < {v3.FDR_CALL})", 1))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--stage", type=int, choices=(1,))
+    g.add_argument("--stage", type=int, choices=(1, 2))
     g.add_argument("--futility", action="store_true")
     args = ap.parse_args()
     if args.futility:
         sys.exit(3 if futility() else 0)
     out = RES / "summary"
     out.mkdir(parents=True, exist_ok=True)
-    stage1(out)
+    (stage1 if args.stage == 1 else stage2)(out)
 
 
 if __name__ == "__main__":
