@@ -45,6 +45,21 @@ STAGE 1: SIMULATION (NicheSim, v3 seeds 10-14, seven scenarios, seed-major)
 STAGE 2: xenium_pf CNiche and TNiche, calls reported for every estimator, interpreted only for
   estimators passing stage 1.
 
+REVISION LOG
+  2026-12-03 STAGE 1 STOPPED FOR FUTILITY at 7 of 35 runs (null, expr, comp seeds 10-11;
+  depth seed 10), before any contact scenario finished. Every benchmarked estimator had a
+  criterion that could no longer pass (at most 1 of 5 seeds with any call in a no-truth
+  scenario, so two seeds with calls close it):
+    cpdb_native, commot_native, cellchat_native: >1000 false calls in null, expr and comp,
+      both seeds (all calls false).
+    liana_native: calls in expr in both seeds (6 and 12, all false); also 1954 in depth s10.
+    liana_biv_native_recv: comp both seeds (10 and 9 false); depth s10 128 of 128 tests.
+    harmonics_adjacency: comp both seeds (2 and 2 false).
+    commot_plugin: comp both seeds (9 and 8 false).
+  model_free_plugin reproduced v3 model_free in all 7 runs (pipeline check). v3 seedtopic
+  and model_free made 0 calls in the same 7 datasets. Finished runs kept in
+  _backups/bench_ccc_stage1_partial_7runs; no stage 2 for the benchmarked estimators.
+
 Outputs: results_bench_ccc/summary/STAGE<k>.md (+ stage1_runs.csv, stage1_verdicts.json)
 
 Usage:
