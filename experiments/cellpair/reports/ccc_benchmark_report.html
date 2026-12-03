@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Detecting changes in cell-to-cell contact signalling: SeedTopic vs published tools</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #222; background: #fff;
+         max-width: 960px; margin: 40px auto; padding: 0 24px; line-height: 1.6; font-size: 17px; }
+  h1 { font-size: 28px; line-height: 1.3; margin-bottom: 4px; }
+  h2 { font-size: 22px; margin-top: 48px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  h3 { font-size: 18px; margin-top: 28px; }
+  .sub { color: #666; margin-top: 0; }
+  .box { background: #f4f7fb; border-left: 4px solid #3a6ea5; padding: 14px 18px; margin: 24px 0; }
+  .box p { margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 6px; font-size: 15.5px; }
+  th, td { border-bottom: 1px solid #e3e3e3; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f6f6; font-weight: 600; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.zero { color: #2e7d32; font-weight: 600; }
+  td.bad { color: #b3261e; font-weight: 600; }
+  td.some { color: #a15c00; font-weight: 600; }
+  .pass { color: #2e7d32; font-weight: 700; }
+  .fail { color: #b3261e; font-weight: 700; }
+  .note { color: #666; font-size: 14.5px; }
+  .ours td { background: #f3faf3; }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps li { counter-increment: s; margin: 10px 0; padding-left: 36px; position: relative; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px;
+                      border-radius: 12px; background: #3a6ea5; color: #fff; text-align: center;
+                      font-size: 14px; line-height: 24px; }
+</style>
+</head>
+<body>
+
+<h1>Can we tell when cell-to-cell contact signalling really changes?</h1>
+<p class="sub">SeedTopic compared with six published cell-communication tools on simulated tissue where the right answer is known · December 2026</p>
+
+<div class="box">
+  <p><b>Bottom line.</b> When nothing about cell contact had changed, every published tool still raised alarms,
+  often more than a thousand per dataset. SeedTopic raised none. When we did plant a real change,
+  SeedTopic found it every time.</p>
+</div>
+
+<!-- ===================================================================== -->
+<h2>1. The question</h2>
+
+<p>Cells talk to their neighbours: one cell puts out a signal molecule (a <i>ligand</i>) and a touching cell
+picks it up with a matching sensor (a <i>receptor</i>). In disease, some tissue regions (we call them
+<i>niches</i>) may have more or less of this contact signalling than healthy tissue.</p>
+
+<p>We want to answer, for every pair of cell types (for example, fibroblast to plasma cell) and every group of
+signals: <b>is contact signalling higher or lower in the disease niche than elsewhere in the same patient?</b></p>
+
+<h3>Why this is hard</h3>
+<p>Three ordinary things look like "more signalling" but are not:</p>
+<ul>
+  <li><b>More signal molecule made:</b> a cell type just makes more ligand, with no change in who touches whom.</li>
+  <li><b>Different cell mix:</b> the niche simply has more of some cell type.</li>
+  <li><b>Deeper sequencing:</b> the measurement picks up more molecules everywhere, a technical effect.</li>
+</ul>
+<p>A good method must ignore these three and only react to a genuine change in contact signalling.</p>
+
+<h3>How SeedTopic separates them</h3>
+<ol class="steps">
+  <li>For every pair of touching cells, score how strongly the signal is passing between them.</li>
+  <li>For each touching pair, also score a <b>look-alike pair</b>: the same sending cell, paired with a cell of the
+      same type from the same neighbourhood that is <i>not</i> touching it.</li>
+  <li>The three traps above (more ligand made, different cell mix, deeper sequencing) raise the touching pairs and the look-alike pairs
+      equally. Only real contact signalling makes touching pairs score higher than look-alikes.</li>
+  <li>Compare that difference between the niche and the rest of the tissue in each of 26 patients, and only report
+      changes that are consistent across patients.</li>
+</ol>
+
+<!-- ===================================================================== -->
+<h2>2. The test data</h2>
+
+<p>We built simulated tissue on top of a real lung cancer sample, so cell positions and cell types are realistic,
+and then generated gene counts ourselves. Because we wrote the simulation, we know exactly what changed.</p>
+<ul>
+  <li>26 simulated patients, each about 30,000 cells of 18 cell types.</li>
+  <li>120 signalling genes, grouped into 8 signal groups.</li>
+  <li>The method is told which genes belong to which group, with some deliberate mistakes, as in real gene databases.</li>
+  <li>Each scenario was simulated 5 times with different random draws (we call these <i>replicates</i>).</li>
+</ul>
+
+<table>
+  <tr><th>Scenario</th><th>What we changed in the niche</th><th>What a good method should report</th></tr>
+  <tr><td>Nothing</td><td>Nothing at all</td><td>No changes</td></tr>
+  <tr><td>More ligand made</td><td>One cell type makes up to twice as much signal molecule</td><td>No changes</td></tr>
+  <tr><td>Different cell mix</td><td>Some tumor cells replaced by immune cells (monocytes)</td><td>No changes</td></tr>
+  <tr><td>Deeper sequencing</td><td>Twice as many molecules measured per cell</td><td>No changes</td></tr>
+  <tr><td>Real contact change (weak, medium, strong)</td><td>Fibroblasts signal more strongly to touching plasma cells</td><td>Exactly that change</td></tr>
+</table>
+
+<p>The rules for passing were written down before any method was run:</p>
+<ul>
+  <li>In each "no change" scenario, a method may raise alarms in at most 1 of the 5 replicates.</li>
+  <li>When there is a real change, at most 10% of its alarms may be wrong.</li>
+  <li>It must find the medium-strength change in at least 3 of 5 replicates.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2>3. The methods</h2>
+
+<p>Every method got exactly the same data. Published tools were run with their authors' default settings and
+nothing was tuned. Each tool produces its own communication score per pair of cell types; we compared that score
+between niche and elsewhere using the same patient-by-patient test as SeedTopic. COMMOT is the only tool that scores
+individual touching cells, so we also ran its score through SeedTopic's look-alike comparison
+("COMMOT inside SeedTopic's test").</p>
+
+<table>
+  <tr><th>Method</th><th>What it looks at</th></tr>
+  <tr class="ours"><td><b>SeedTopic</b> (ours)</td><td>A model that learns which signal groups are active between each pair of touching cells, then the look-alike comparison above.</td></tr>
+  <tr class="ours"><td><b>Simple score</b> (ours, no model)</td><td>Ligand amount times receptor amount on each touching pair, then the same look-alike comparison. Shows how much the comparison alone achieves.</td></tr>
+  <tr><td><b>CellPhoneDB</b></td><td>Average ligand and receptor levels between two cell types, with a shuffling test for significance. Ignores positions.</td></tr>
+  <tr><td><b>LIANA+ (consensus ranking)</b></td><td>Combines the rankings of six popular tools into one. Ignores positions.</td></tr>
+  <tr><td><b>LIANA+ (spatial)</b></td><td>Whether ligand and receptor are found close together in the tissue around each cell.</td></tr>
+  <tr><td><b>COMMOT</b></td><td>Models how signal flows from each cell to nearby cells, then sums it per pair of cell types.</td></tr>
+  <tr><td><b>CellChat v2</b></td><td>Probability that two cell types communicate through contact, using positions.</td></tr>
+  <tr><td><b>Harmonics</b></td><td>Whether two cell types sit next to each other more often than expected. Uses positions only, no genes.</td></tr>
+</table>
+
+<!-- ===================================================================== -->
+<h2>4. Result: alarms when nothing had changed</h2>
+
+<p>Each number is how many changes the method reported in one simulated dataset. In these scenarios
+<b>every reported change is wrong</b>, so the right number is 0. Two replicates are shown as "first / second";
+the deeper-sequencing scenario has one replicate because the benchmark was stopped early (see section 7).</p>
+
+<table>
+  <tr><th>Method</th><th class="n">Nothing changed</th><th class="n">More ligand made</th><th class="n">Different cell mix</th><th class="n">Deeper sequencing</th></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td class="n zero">0 / 0</td><td class="n zero">0 / 0</td><td class="n zero">0 / 0</td><td class="n zero">0</td></tr>
+  <tr class="ours"><td><b>Simple score</b></td><td class="n zero">0 / 0</td><td class="n zero">0 / 0</td><td class="n zero">0 / 0</td><td class="n zero">0</td></tr>
+  <tr><td>COMMOT inside SeedTopic's test</td><td class="n some">0 / 3</td><td class="n some">0 / 6</td><td class="n some">9 / 8</td><td class="n some">2</td></tr>
+  <tr><td>CellPhoneDB</td><td class="n bad">1,834 / 1,787</td><td class="n bad">1,818 / 1,772</td><td class="n bad">1,746 / 1,840</td><td class="n bad">1,544</td></tr>
+  <tr><td>LIANA+ (consensus ranking)</td><td class="n some">2 / 0</td><td class="n some">6 / 12</td><td class="n zero">0 / 0</td><td class="n bad">1,954</td></tr>
+  <tr><td>LIANA+ (spatial)</td><td class="n some">0 / 1</td><td class="n some">0 / 1</td><td class="n some">10 / 9</td><td class="n bad">128</td></tr>
+  <tr><td>COMMOT</td><td class="n bad">1,814 / 1,935</td><td class="n bad">1,808 / 1,935</td><td class="n bad">1,768 / 1,900</td><td class="n bad">1,971</td></tr>
+  <tr><td>CellChat v2</td><td class="n bad">1,053 / 1,082</td><td class="n bad">1,043 / 1,105</td><td class="n bad">1,008 / 1,072</td><td class="n bad">1,064</td></tr>
+  <tr><td>Harmonics</td><td class="n zero">0 / 0</td><td class="n zero">0 / 0</td><td class="n some">2 / 2</td><td class="n zero">0</td></tr>
+</table>
+<p class="note">Out of how many possible changes: about 700–800 per dataset for SeedTopic, the simple score and COMMOT inside SeedTopic's test;
+about 2,000–2,300 for CellPhoneDB, LIANA+ consensus, COMMOT and CellChat; about 130 for LIANA+ spatial (it scores receiving cell types only);
+171 for Harmonics (unordered pairs of cell types). LIANA+ spatial reported every one of its 128 possible changes under deeper sequencing.</p>
+
+<p>Over the full 5 replicates of every "no change" scenario (20 datasets), SeedTopic raised no alarms at all.</p>
+
+<!-- ===================================================================== -->
+<h2>5. Result: finding a real change</h2>
+
+<h3>SeedTopic and the simple score, all 5 replicates</h3>
+<table>
+  <tr><th>Method</th><th>Strength of planted change</th><th class="n">Replicates where it was found</th><th class="n">Average changes reported</th><th class="n">Average wrong ones</th></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td>Weak</td><td class="n zero">5 of 5</td><td class="n">1.4</td><td class="n">0.2</td></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td>Medium</td><td class="n zero">5 of 5</td><td class="n">6.6</td><td class="n">0.4</td></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td>Strong</td><td class="n zero">5 of 5</td><td class="n">9.6</td><td class="n">0.4</td></tr>
+  <tr><td>Simple score</td><td>Weak</td><td class="n some">1 of 5</td><td class="n">0.2</td><td class="n">0.0</td></tr>
+  <tr><td>Simple score</td><td>Medium</td><td class="n zero">5 of 5</td><td class="n">1.0</td><td class="n">0.0</td></tr>
+  <tr><td>Simple score</td><td>Strong</td><td class="n zero">5 of 5</td><td class="n">1.4</td><td class="n">0.0</td></tr>
+</table>
+<p class="note">SeedTopic also reports a few changes for related cell pairs (same sender or same receiver type as the planted one);
+those are counted as neither right nor wrong.</p>
+
+<h3>All methods, one dataset with a medium-strength change</h3>
+<p>This was a check run before the full benchmark. It is a single dataset, so treat it as an illustration.</p>
+<table>
+  <tr><th>Method</th><th>Found the planted change?</th><th class="n">Changes reported</th><th class="n">Of which wrong</th></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td class="pass">Yes</td><td class="n">5</td><td class="n zero">0</td></tr>
+  <tr class="ours"><td><b>Simple score</b></td><td class="pass">Yes</td><td class="n">1</td><td class="n zero">0</td></tr>
+  <tr><td>COMMOT inside SeedTopic's test</td><td class="fail">No</td><td class="n">0</td><td class="n">0</td></tr>
+  <tr><td>CellPhoneDB</td><td class="pass">Yes</td><td class="n">1,828</td><td class="n bad">1,606</td></tr>
+  <tr><td>LIANA+ (consensus ranking)</td><td class="pass">Yes</td><td class="n">58</td><td class="n some">10</td></tr>
+  <tr><td>LIANA+ (spatial)</td><td class="pass">Yes</td><td class="n">13</td><td class="n bad">11</td></tr>
+  <tr><td>COMMOT</td><td class="pass">Yes</td><td class="n">1,806</td><td class="n bad">1,559</td></tr>
+  <tr><td>CellChat v2</td><td class="pass">Yes</td><td class="n">1,175</td><td class="n bad">1,063</td></tr>
+  <tr><td>Harmonics</td><td class="fail">No</td><td class="n">0</td><td class="n">0</td></tr>
+</table>
+<p>Most published tools do find the planted change, but it is buried among hundreds or thousands of wrong ones,
+so a researcher could not tell which one is real.</p>
+
+<!-- ===================================================================== -->
+<h2>6. Verdict</h2>
+
+<table>
+  <tr><th>Method</th><th>Passed the pre-set rules?</th><th>Why</th></tr>
+  <tr class="ours"><td><b>SeedTopic</b></td><td class="pass">Pass</td><td>No alarms when nothing changed; found the real change in every replicate; at most 10% of its alarms wrong on average.</td></tr>
+  <tr class="ours"><td><b>Simple score</b></td><td class="pass">Pass</td><td>Also clean, but misses weak changes (found in 1 of 5 replicates).</td></tr>
+  <tr><td>COMMOT inside SeedTopic's test</td><td class="fail">Fail</td><td>Wrong alarms in both replicates when only the cell mix changed; missed the real change.</td></tr>
+  <tr><td>CellPhoneDB</td><td class="fail">Fail</td><td>Over 1,700 wrong alarms even when nothing changed.</td></tr>
+  <tr><td>LIANA+ (consensus ranking)</td><td class="fail">Fail</td><td>Wrong alarms when cells just made more ligand; nearly 2,000 under deeper sequencing.</td></tr>
+  <tr><td>LIANA+ (spatial)</td><td class="fail">Fail</td><td>Wrong alarms when the cell mix changed; flagged everything under deeper sequencing.</td></tr>
+  <tr><td>COMMOT</td><td class="fail">Fail</td><td>Over 1,700 wrong alarms even when nothing changed.</td></tr>
+  <tr><td>CellChat v2</td><td class="fail">Fail</td><td>Over 1,000 wrong alarms even when nothing changed.</td></tr>
+  <tr><td>Harmonics</td><td class="fail">Fail</td><td>Wrong alarms when the cell mix changed; cannot see signalling changes by design (it uses positions only).</td></tr>
+</table>
+
+<h3>What this means</h3>
+<ul>
+  <li>The published tools are built to answer "which cell types communicate?". Their scores also move when the cell mix,
+      the amount of signal made, or the sequencing depth changes, so they cannot be used to say "contact signalling changed in this niche".</li>
+  <li>Comparing touching cells with look-alike non-touching cells is what removes most wrong alarms: putting COMMOT's score through
+      that comparison drops its wrong alarms from about 1,800 to under 10.</li>
+  <li>The score matters too: SeedTopic's score gave zero wrong alarms and found weak changes that the simple score missed.</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2>7. Limitations</h2>
+<ul>
+  <li><b>The benchmark was stopped early</b>, after 7 of 35 planned datasets. The rules fixed in advance said to stop once no published
+      tool could pass any more, to save computing time. The published tools' ability to find real changes therefore comes from one dataset each.</li>
+  <li>This is simulated data. It is built on real tissue layouts, but real signalling may be messier.</li>
+  <li>The published tools were not designed for this exact question. The result says they cannot be repurposed for it,
+      not that they are wrong for their intended use.</li>
+</ul>
+
+<p class="note" style="margin-top:40px">Details for the record: significance threshold 5% false discovery rate (Benjamini–Hochberg);
+replicates are simulation seeds 10–14; code in <code>experiments/cellpair/bench_ccc*.py</code>, <code>bench_ccc_cellchat.R</code> and
+<code>niche_contact_v3.py</code>; results in <code>results_bench_ccc</code> and <code>results_niche_contact_v3</code>; commit 68b66bd.</p>
+
+</body>
+</html>

@@ -1,0 +1,804 @@
+{
+ "run": "sim_contact_16_s10",
+ "types": {
+  "sender": "fibroblast",
+  "receiver": "plasmablast"
+ },
+ "program": "P3",
+ "seed_pairs": [
+  [
+   "L.l1",
+   "R.r11"
+  ],
+  [
+   "L.l1",
+   "R.r37"
+  ],
+  [
+   "L.l1",
+   "R.r38"
+  ],
+  [
+   "L.l5",
+   "R.r19"
+  ],
+  [
+   "L.l10",
+   "R.r37"
+  ],
+  [
+   "L.l12",
+   "R.r26"
+  ],
+  [
+   "L.l16",
+   "R.r37"
+  ],
+  [
+   "L.l21",
+   "R.r24"
+  ],
+  [
+   "L.l21",
+   "R.r33"
+  ],
+  [
+   "L.l22",
+   "R.r15"
+  ],
+  [
+   "L.l28",
+   "R.r57"
+  ],
+  [
+   "L.l51",
+   "R.r19"
+  ]
+ ],
+ "model_free_patients": [
+  {
+   "patient": 1,
+   "niche_n": 172,
+   "niche_touch": 113928.7109375,
+   "niche_look": 57458.67578125,
+   "niche_C": 0.6763057708740234,
+   "rest_n": 2986,
+   "rest_touch": 56715.89453125,
+   "rest_look": 49868.1484375,
+   "rest_C": 0.12638282775878906,
+   "delta": 0.5499229431152344
+  },
+  {
+   "patient": 2,
+   "niche_n": 415,
+   "niche_touch": 220296.46875,
+   "niche_look": 222695.984375,
+   "niche_C": -0.010786056518554688,
+   "rest_n": 2705,
+   "rest_touch": 64446.66796875,
+   "rest_look": 58138.46875,
+   "rest_C": 0.10141563415527344,
+   "delta": -0.11220169067382812
+  },
+  {
+   "patient": 3,
+   "niche_n": 235,
+   "niche_touch": 222486.015625,
+   "niche_look": 184675.75,
+   "niche_C": 0.1853809356689453,
+   "rest_n": 905,
+   "rest_touch": 47532.2265625,
+   "rest_look": 45349.41015625,
+   "rest_C": 0.04605579376220703,
+   "delta": 0.13932514190673828
+  },
+  {
+   "patient": 4,
+   "niche_n": 264,
+   "niche_touch": 517942.3125,
+   "niche_look": 452557.34375,
+   "niche_C": 0.13468170166015625,
+   "rest_n": 1972,
+   "rest_touch": 64889.1328125,
+   "rest_look": 62850.38671875,
+   "rest_C": 0.031449317932128906,
+   "delta": 0.10323238372802734
+  },
+  {
+   "patient": 5,
+   "niche_n": 48,
+   "niche_touch": 393943.59375,
+   "niche_look": 347293.28125,
+   "niche_C": null,
+   "rest_n": 719,
+   "rest_touch": 101713.1484375,
+   "rest_look": 88829.0078125,
+   "rest_C": 0.13408470153808594,
+   "delta": null
+  },
+  {
+   "patient": 6,
+   "niche_n": 196,
+   "niche_touch": 541025.8125,
+   "niche_look": 364583.59375,
+   "niche_C": 0.39385223388671875,
+   "rest_n": 2941,
+   "rest_touch": 83638.7265625,
+   "rest_look": 75900.4453125,
+   "rest_C": 0.09592437744140625,
+   "delta": 0.2979278564453125
+  },
+  {
+   "patient": 7,
+   "niche_n": 369,
+   "niche_touch": 472706.78125,
+   "niche_look": 361299.9375,
+   "niche_C": 0.2681407928466797,
+   "rest_n": 2018,
+   "rest_touch": 70922.84375,
+   "rest_look": 68420.75,
+   "rest_C": 0.03542613983154297,
+   "delta": 0.23271465301513672
+  },
+  {
+   "patient": 8,
+   "niche_n": 178,
+   "niche_touch": 555698.0625,
+   "niche_look": 434771.5,
+   "niche_C": 0.24492359161376953,
+   "rest_n": 1580,
+   "rest_touch": 64188.19921875,
+   "rest_look": 59944.18359375,
+   "rest_C": 0.06735992431640625,
+   "delta": 0.17756366729736328
+  },
+  {
+   "patient": 9,
+   "niche_n": 202,
+   "niche_touch": 501143.84375,
+   "niche_look": 420484.0,
+   "niche_C": 0.17511940002441406,
+   "rest_n": 2609,
+   "rest_touch": 62800.44140625,
+   "rest_look": 57935.96875,
+   "rest_C": 0.07935714721679688,
+   "delta": 0.09576225280761719
+  },
+  {
+   "patient": 10,
+   "niche_n": 270,
+   "niche_touch": 528337.3125,
+   "niche_look": 492083.21875,
+   "niche_C": 0.070953369140625,
+   "rest_n": 1475,
+   "rest_touch": 61183.6328125,
+   "rest_look": 60722.0703125,
+   "rest_C": 0.007454872131347656,
+   "delta": 0.06349849700927734
+  },
+  {
+   "patient": 11,
+   "niche_n": 179,
+   "niche_touch": 706630.6875,
+   "niche_look": 555592.75,
+   "niche_C": 0.24010276794433594,
+   "rest_n": 1151,
+   "rest_touch": 88265.546875,
+   "rest_look": 66706.140625,
+   "rest_C": 0.27657222747802734,
+   "delta": -0.036469459533691406
+  },
+  {
+   "patient": 12,
+   "niche_n": 162,
+   "niche_touch": 487068.53125,
+   "niche_look": 482527.65625,
+   "niche_C": 0.009348869323730469,
+   "rest_n": 1816,
+   "rest_touch": 58180.2109375,
+   "rest_look": 55842.68359375,
+   "rest_C": 0.04032611846923828,
+   "delta": -0.030977249145507812
+  },
+  {
+   "patient": 13,
+   "niche_n": 185,
+   "niche_touch": 916404.9375,
+   "niche_look": 740519.5,
+   "niche_C": 0.21285724639892578,
+   "rest_n": 699,
+   "rest_touch": 102585.84375,
+   "rest_look": 117090.5390625,
+   "rest_C": -0.13109493255615234,
+   "delta": 0.3439521789550781
+  },
+  {
+   "patient": 14,
+   "niche_n": 33,
+   "niche_touch": 722832.625,
+   "niche_look": 630648.875,
+   "niche_C": null,
+   "rest_n": 1687,
+   "rest_touch": 73798.5078125,
+   "rest_look": 76322.984375,
+   "rest_C": -0.033209800720214844,
+   "delta": null
+  },
+  {
+   "patient": 15,
+   "niche_n": 35,
+   "niche_touch": 346667.75,
+   "niche_look": 313186.15625,
+   "niche_C": null,
+   "rest_n": 1143,
+   "rest_touch": 86809.421875,
+   "rest_look": 71328.359375,
+   "rest_C": 0.1940441131591797,
+   "delta": null
+  },
+  {
+   "patient": 16,
+   "niche_n": 389,
+   "niche_touch": 680498.25,
+   "niche_look": 516357.34375,
+   "niche_C": 0.2755775451660156,
+   "rest_n": 2494,
+   "rest_touch": 73895.25,
+   "rest_look": 76084.6328125,
+   "rest_C": -0.028827667236328125,
+   "delta": 0.30440521240234375
+  },
+  {
+   "patient": 17,
+   "niche_n": 216,
+   "niche_touch": 663854.875,
+   "niche_look": 453882.15625,
+   "niche_C": 0.37955570220947266,
+   "rest_n": 2676,
+   "rest_touch": 67257.9453125,
+   "rest_look": 65799.1015625,
+   "rest_C": 0.02161693572998047,
+   "delta": 0.3579387664794922
+  },
+  {
+   "patient": 18,
+   "niche_n": 156,
+   "niche_touch": 858370.875,
+   "niche_look": 753860.5,
+   "niche_C": 0.12967395782470703,
+   "rest_n": 1388,
+   "rest_touch": 58857.46875,
+   "rest_look": 67054.5390625,
+   "rest_C": -0.12841796875,
+   "delta": 0.25809192657470703
+  },
+  {
+   "patient": 19,
+   "niche_n": 134,
+   "niche_touch": 791496.6875,
+   "niche_look": 717718.1875,
+   "niche_C": 0.09772396087646484,
+   "rest_n": 1617,
+   "rest_touch": 75504.46875,
+   "rest_look": 79090.6796875,
+   "rest_C": -0.04583263397216797,
+   "delta": 0.1435565948486328
+  },
+  {
+   "patient": 20,
+   "niche_n": 131,
+   "niche_touch": 801849.4375,
+   "niche_look": 592009.625,
+   "niche_C": 0.30297279357910156,
+   "rest_n": 2694,
+   "rest_touch": 82594.3671875,
+   "rest_look": 80594.9296875,
+   "rest_C": 0.02422046661376953,
+   "delta": 0.27875232696533203
+  },
+  {
+   "patient": 21,
+   "niche_n": 401,
+   "niche_touch": 1213332.625,
+   "niche_look": 847561.625,
+   "niche_C": 0.35842037200927734,
+   "rest_n": 1707,
+   "rest_touch": 92409.8671875,
+   "rest_look": 103036.15625,
+   "rest_C": -0.10778236389160156,
+   "delta": 0.4662027359008789
+  },
+  {
+   "patient": 22,
+   "niche_n": 148,
+   "niche_touch": 1133566.125,
+   "niche_look": 1033947.6875,
+   "niche_C": 0.0919027328491211,
+   "rest_n": 2988,
+   "rest_touch": 63042.875,
+   "rest_look": 61129.06640625,
+   "rest_C": 0.030356407165527344,
+   "delta": 0.06154632568359375
+  },
+  {
+   "patient": 23,
+   "niche_n": 349,
+   "niche_touch": 1111917.625,
+   "niche_look": 1055486.5,
+   "niche_C": 0.05203819274902344,
+   "rest_n": 1261,
+   "rest_touch": 89707.1484375,
+   "rest_look": 92912.5390625,
+   "rest_C": -0.03474235534667969,
+   "delta": 0.08678054809570312
+  },
+  {
+   "patient": 24,
+   "niche_n": 334,
+   "niche_touch": 1008557.3125,
+   "niche_look": 708778.9375,
+   "niche_C": 0.3523292541503906,
+   "rest_n": 1064,
+   "rest_touch": 64959.47265625,
+   "rest_look": 57743.3125,
+   "rest_C": 0.11593246459960938,
+   "delta": 0.23639678955078125
+  },
+  {
+   "patient": 25,
+   "niche_n": 191,
+   "niche_touch": 928245.5,
+   "niche_look": 920086.4375,
+   "niche_C": 0.008819580078125,
+   "rest_n": 1591,
+   "rest_touch": 64729.78515625,
+   "rest_look": 60246.3671875,
+   "rest_C": 0.07069015502929688,
+   "delta": -0.061870574951171875
+  },
+  {
+   "patient": 26,
+   "niche_n": 224,
+   "niche_touch": 1010595.6875,
+   "niche_look": 690727.375,
+   "niche_C": 0.3801097869873047,
+   "rest_n": 2532,
+   "rest_touch": 63038.28125,
+   "rest_look": 61367.42578125,
+   "rest_C": 0.026453018188476562,
+   "delta": 0.3536567687988281
+  }
+ ],
+ "model_free_summary": {
+  "n_patients": 23,
+  "mean_delta": 0.18737863457721213,
+  "t": 5.248584856520315,
+  "p": 2.8918321508429224e-05
+ },
+ "v3_tests": [
+  {
+   "cell": "planted: fibroblast->plasmablast, P3",
+   "estimator": "seedtopic",
+   "n_patients": 23,
+   "effect": 0.0311549,
+   "t": 11.3543,
+   "q": 9.03964e-08,
+   "call": true
+  },
+  {
+   "cell": "planted: fibroblast->plasmablast, P3",
+   "estimator": "model_free",
+   "n_patients": 23,
+   "effect": 0.187379,
+   "t": 5.24858,
+   "q": 0.0229035,
+   "call": true
+  },
+  {
+   "cell": "same pair, other program (P5)",
+   "estimator": "seedtopic",
+   "n_patients": 23,
+   "effect": -0.00278773,
+   "t": -2.35444,
+   "q": 0.868218,
+   "call": false
+  },
+  {
+   "cell": "same pair, other program (P5)",
+   "estimator": "model_free",
+   "n_patients": 23,
+   "effect": -0.0204093,
+   "t": -0.411546,
+   "q": 0.976214,
+   "call": false
+  },
+  {
+   "cell": "other pair (macrophage->neutrophil), P3",
+   "estimator": "seedtopic",
+   "n_patients": 18,
+   "effect": 0.000918523,
+   "t": 0.378037,
+   "q": 0.993613,
+   "call": false
+  },
+  {
+   "cell": "other pair (macrophage->neutrophil), P3",
+   "estimator": "model_free",
+   "n_patients": 18,
+   "effect": 0.0957287,
+   "t": 1.12805,
+   "q": 0.916761,
+   "call": false
+  }
+ ],
+ "seedtopic_mean_theta": [
+  {
+   "pair": "fibroblast->plasmablast",
+   "group": "niche",
+   "n_edges": 1253,
+   "theta": [
+    0.1225,
+    0.1219,
+    0.1234,
+    0.1507,
+    0.1213,
+    0.1214,
+    0.1177,
+    0.121
+   ]
+  },
+  {
+   "pair": "fibroblast->plasmablast",
+   "group": "rest",
+   "n_edges": 10393,
+   "theta": [
+    0.1251,
+    0.1277,
+    0.1306,
+    0.1204,
+    0.127,
+    0.1249,
+    0.123,
+    0.1212
+   ]
+  },
+  {
+   "pair": "macrophage->neutrophil",
+   "group": "niche",
+   "n_edges": 1145,
+   "theta": [
+    0.125,
+    0.1327,
+    0.1193,
+    0.126,
+    0.1215,
+    0.124,
+    0.1276,
+    0.1239
+   ]
+  },
+  {
+   "pair": "macrophage->neutrophil",
+   "group": "rest",
+   "n_edges": 29062,
+   "theta": [
+    0.1258,
+    0.1331,
+    0.1198,
+    0.125,
+    0.1223,
+    0.1243,
+    0.1265,
+    0.1232
+   ]
+  }
+ ],
+ "example_edge": {
+  "patient": 22,
+  "group": "niche",
+  "sender_type": "fibroblast",
+  "receiver_type": "plasmablast",
+  "lookalike_type": "plasmablast",
+  "sender_ligands": [
+   [
+    "L.l1",
+    3,
+    true
+   ],
+   [
+    "L.l3",
+    1,
+    false
+   ],
+   [
+    "L.l5",
+    1,
+    true
+   ],
+   [
+    "L.l10",
+    1,
+    true
+   ],
+   [
+    "L.l16",
+    1,
+    true
+   ],
+   [
+    "L.l17",
+    1,
+    false
+   ],
+   [
+    "L.l21",
+    4,
+    true
+   ],
+   [
+    "L.l29",
+    2,
+    false
+   ],
+   [
+    "L.l36",
+    1,
+    false
+   ],
+   [
+    "L.l43",
+    1,
+    false
+   ],
+   [
+    "L.l45",
+    1,
+    false
+   ],
+   [
+    "L.l47",
+    1,
+    false
+   ],
+   [
+    "L.l48",
+    1,
+    false
+   ],
+   [
+    "L.l57",
+    1,
+    false
+   ],
+   [
+    "L.l58",
+    1,
+    false
+   ]
+  ],
+  "receiver_receptors": [
+   [
+    "R.r24",
+    1,
+    true
+   ],
+   [
+    "R.r33",
+    2,
+    true
+   ],
+   [
+    "R.r37",
+    3,
+    true
+   ],
+   [
+    "R.r38",
+    4,
+    true
+   ]
+  ],
+  "lookalike_receptors": [
+   [
+    "R.r26",
+    1,
+    true
+   ],
+   [
+    "R.r33",
+    1,
+    true
+   ],
+   [
+    "R.r37",
+    1,
+    true
+   ],
+   [
+    "R.r39",
+    1,
+    false
+   ],
+   [
+    "R.r45",
+    1,
+    false
+   ],
+   [
+    "R.r52",
+    1,
+    false
+   ]
+  ],
+  "sender_lib": 45.0,
+  "receiver_lib": 21.0,
+  "theta": [
+   0.1199,
+   0.1153,
+   0.1099,
+   0.212,
+   0.1081,
+   0.112,
+   0.1028,
+   0.1201
+  ],
+  "mf_touch": [
+   0.0,
+   0.0,
+   0.0,
+   4126984.5,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "mf_look": [
+   0.0,
+   0.0,
+   0.0,
+   1538461.5,
+   0.0,
+   0.0,
+   0.0,
+   170940.171875
+  ],
+  "distance_um_touch": 13.364924242210243,
+  "distance_um_look": 38.4463314244678
+ },
+ "tools": [
+  {
+   "estimator": "cpdb_native",
+   "n_tests": 2048,
+   "n_calls": 1828,
+   "n_false": 1606,
+   "planted": {
+    "niche": 1185.2184027441256,
+    "rest": 361.53257178485387,
+    "effect": 1.13132,
+    "t": 12.5198,
+    "q": 4.1666e-09,
+    "call": true
+   },
+   "worst_false": {
+    "cell": "epithelial->mast, P3",
+    "niche": 22.18929729736057,
+    "rest": 148.86474331080376,
+    "effect": -2.70375,
+    "t": -9.52752,
+    "q": 4.83869e-07
+   }
+  },
+  {
+   "estimator": "liana_native",
+   "n_tests": 2048,
+   "n_calls": 58,
+   "n_false": 10,
+   "planted": {
+    "niche": 4.521046905206845,
+    "rest": 1.2185130287038919,
+    "effect": 1.35598,
+    "t": 9.46409,
+    "q": 6.57384e-07,
+    "call": true
+   },
+   "worst_false": {
+    "cell": "T CD4 naive->endothelial, P3",
+    "niche": 2.8549424760590685,
+    "rest": 3.628936802560762,
+    "effect": -0.270343,
+    "t": -4.88776,
+    "q": 0.00425291
+   }
+  },
+  {
+   "estimator": "commot_native",
+   "n_tests": 2048,
+   "n_calls": 1806,
+   "n_false": 1559,
+   "planted": {
+    "niche": 0.009390572927432186,
+    "rest": 0.00019030629620947275,
+    "effect": 3.7119,
+    "t": 38.1728,
+    "q": 2.04192e-21,
+    "call": true
+   },
+   "worst_false": {
+    "cell": "mast->fibroblast, P5",
+    "niche": 0.003670115283853905,
+    "rest": 0.00025817126676595857,
+    "effect": 2.54347,
+    "t": 49.181,
+    "q": 4.32037e-23
+   }
+  },
+  {
+   "estimator": "cellchat_native",
+   "n_tests": 2031,
+   "n_calls": 1175,
+   "n_false": 1063,
+   "planted": {
+    "niche": 0.16592438291430736,
+    "rest": 0.034851144714179653,
+    "effect": 1.60429,
+    "t": 12.3795,
+    "q": 1.18459e-10,
+    "call": true
+   },
+   "worst_false": {
+    "cell": "tumor->T CD8 naive, P0",
+    "niche": 0.0,
+    "rest": 0.1583933862330728,
+    "effect": -5.73461,
+    "t": -73.6873,
+    "q": 1.63546e-25
+   }
+  },
+  {
+   "estimator": "liana_biv_native_recv",
+   "n_tests": 128,
+   "n_calls": 13,
+   "n_false": 11,
+   "planted": {
+    "niche": 1.9793350349643584,
+    "rest": 1.8509429880853507,
+    "effect": 0.0669707,
+    "t": 4.72671,
+    "q": 0.00599334,
+    "call": true
+   },
+   "worst_false": {
+    "cell": "receiver pDC, P3",
+    "niche": 2.0056189771162596,
+    "rest": 1.8541672211292837,
+    "effect": 0.0802649,
+    "t": 4.54427,
+    "q": 0.00599334
+   }
+  },
+  {
+   "estimator": "commot_plugin",
+   "n_tests": 792,
+   "n_calls": 0,
+   "planted": {
+    "effect": 0.115839,
+    "t": 2.15878,
+    "q": 0.350381,
+    "call": false
+   }
+  }
+ ],
+ "harmonics_planted": [
+  {
+   "ct1": "plasmablast",
+   "ct2": "fibroblast",
+   "test_edge_prop": 0.0319432280356564,
+   "bg_edge_prop": 0.0215165681498918,
+   "log2fc": 0.5700621208158503,
+   "q-value": 1.1932595687288133e-149,
+   "enrichment": false
+  }
+ ],
+ "harmonics_n_tests": 171,
+ "harmonics_n_calls": 0
+}
