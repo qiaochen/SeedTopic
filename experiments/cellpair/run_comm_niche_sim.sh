@@ -80,8 +80,9 @@ check_futility() {
         echo "=== FUTILE: stopping seed $SEED ($(date)) ==="
         for p in $(jobs -rp); do kill_tree "$p"; done
         wait || true
-        for d in "$RES"/sim_*_s"$SEED"; do [ -f "$d/summary.json" ] || rm -rf "$d"; done
-        rm -rf "$RES"/work/sim_*_s"$SEED"
+        sleep 10
+        for d in "$RES"/sim_*_s"$SEED"; do [ -f "$d/summary.json" ] || rm -rf "$d" || true; done
+        rm -rf "$RES"/work/sim_*_s"$SEED" || true
         python $CP/summarize_comm_niche.py --stage 1 --out_root "$RES" > /dev/null || true
         exit 3
     fi

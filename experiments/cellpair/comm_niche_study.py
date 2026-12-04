@@ -66,6 +66,16 @@ CRITERIA (identical to v3; summarize_niche_contact_study.verdict; FRESH SEEDS 20
   Smoke runs (SMOKE_SEED 99, separate output root) check the plumbing only; they never enter
   validation.
 
+REVISION LOG
+  2026-12-03 stage 1 stopped for futility at 29 of 35 runs (jobs 5952280-5952284, git 9ec6b8a).
+    Closed criterion, both estimators: V2 (contact_16 true cell called in 0 of 3 finished seeds;
+    the 2 remaining seeds cannot reach 3). Harmonics found 6-8 basic niches and 0 CSNs in all
+    29 runs of both estimators, so no test was ever made (V1 trap scenarios 0 calls, trivially).
+    Descriptive oracle (planted niche, same test patients): contact_16 true cell called in 3 of
+    3 seeds for both estimators. The loss is in niche discovery, not in the contrast. Not run:
+    contact_4/16/64 s20 and s23 (killed); partial work files in
+    _backups/comm_niche_stage1_partial_29runs. Smoke (seed 99, 100 epochs): also 0 CSNs.
+
 Outputs: results_comm_niche/sim_<scenario>_s<seed>/{tests.csv.gz, summary.json,
 labels_<estimator>.csv.gz}; intermediate files in results_comm_niche/work/<run>/ (removed by
 the launcher after step C).
