@@ -157,6 +157,16 @@ def test_skips_small_groups():
     assert np.isnan(V[0, j:j + D]).all() and np.isfinite(V[1, j:j + D]).all()
 
 
+def test_background_cells_include_spillover():
+    tp = np.array([[1, 2], [2, 0], [0, 0], [0, 1]])
+    b = tcs.background_cells(tp, S)
+    assert (1, 2, 0) in b and (1, 0, 0) in b and (0, 2, 0) in b and (2, 2, 0) in b
+    assert (2, 1, 1) in b and (0, 0, 1) in b and (0, 2, 2) in b
+    assert (0, 1, 3) not in b and (1, 1, 1) not in b and (2, 1, 0) not in b
+    assert len(b) == 3 * (2 * S - 1)
+    assert scs.background_cells(tp) < b
+
+
 def write_summary(root: Path, scenario: str, seed: int, n_calls=0, n_false=0, true_called=0):
     ev = {"n_tests": 10, "n_calls": n_calls, "n_false": n_false,
           "fdp": n_false / max(n_calls, 1), "n_true": 1, "n_true_tested": 1,

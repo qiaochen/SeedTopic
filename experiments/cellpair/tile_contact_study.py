@@ -63,7 +63,12 @@ QUESTIONS, TRUTH, CRITERIA: as split_contact_study.py (its docstring), on FRESH 
   disease vs controls. BH per estimator, question and component; call at q < 0.05.
   V1: null, expr, comp, depth: at most 1 of 5 seeds with any false H call; contact_4/16/64: mean
       FDP <= 0.10. V2: contact_16: the true cell called (H) in >= 3 of 5 seeds.
-  Background-program cells are neither true nor false for H, false for DvC.
+  Background: for each background program d = 0, 1, 2 with planted pair (s_d, r_d), the cell
+  itself and its spillover cells (s_d, x, d) and (x, r_d, d) for any type x (the "affected" rule
+  that v3 applies to the contact program) are neither true nor false for H, false for DvC.
+  (split_contact_study excused only (s_d, r_d, d); changed before any validation run after the
+  plumbing smoke on seed 97, job 5969710, called neutrophil -> neutrophil program 1, spillover of
+  the macrophage -> neutrophil program-1 patches.)
   Descriptive: DvC, C_nc calls, region purity / recall of the true cell in disease patients.
   Early stop for futility: seed-major launcher (run_tile_contact_sim.sh), --futility after every
   finished run; stop only when every estimator has a criterion that can no longer pass.
@@ -73,7 +78,13 @@ SETTING (K_NEIGH, FRAC), chosen on seed 20 only by a rule stated before the expr
 contact_4 fits were seen: among seedtopic real-score settings k in {25, 50, 100} x frac in
 {0.05, 0.1}, keep those with no false H call in any seed-20 scenario (null, expr, comp, depth,
 contact_4, contact_16, contact_64) and none in comp seed 31 (post-hoc); take the highest
-contact_16 H t.
+contact_16 H t. (Background cells were then counted as in split_contact_study, i.e. stricter.)
+  Result: k 100 with frac 0.05 or 0.1 had no false H call in any of the 8 runs; every k 25 / 50
+  setting had a false call in expr (and k 50 also in comp and contact_64). contact_16 H t: frac
+  0.05 6.71 (q 3e-4), frac 0.1 5.92 -> K_NEIGH 100, FRAC 0.05. contact_4 was not called by any
+  setting (nor by the oracle region: t 3.75, q 0.75).
+  Plumbing smoke (seed 97, 120 epochs, job 5969710): 35 min and 63 GB per run; 84.6% of edges
+  usable.
 
 REVISION LOG
   (none)
@@ -201,6 +212,15 @@ def locate_test(r, n, eps, ct, src, dst, nl, nl2, unit, coords, col, n_types: in
     return V.reshape(U, -1), np.array(loc, dtype=np.int64).reshape(-1, 6)
 
 
+def background_cells(type_pairs, n_types: int) -> set:
+    """Background-program cells and their spillover (same program, sharing sender or receiver)."""
+    out = set()
+    for d in cs.BASE_PROGRAMS:
+        s, r = int(type_pairs[d][0]), int(type_pairs[d][1])
+        out |= {(s, x, int(d)) for x in range(n_types)} | {(x, r, int(d)) for x in range(n_types)}
+    return out
+
+
 def localisation(loc: np.ndarray) -> dict:
     if not len(loc):
         return {"n_patient_directions": 0, "purity_median": None, "recall_median": None}
@@ -243,7 +263,9 @@ def run(scenario: str, seed: int, out_root: Path, device: str, n_epochs: int, es
                 len(sim.ct), len(sim.src), usable.mean(), sim.n_units, S, D, seeds_md5,
                 st.CANONICAL, constants(), time.time() - t0)
     true, aff = sim.truth()["N"]["C"]
-    base = scs.background_cells(sim.type_pairs)
+    base = background_cells(sim.type_pairs, S)
+    if true & base:
+        raise ValueError("a background cell is the true cell")
     case = np.arange(sim.n_units) < N_CASE
     planted = sim.group == 0
     s_c, r_c = sim.type_pairs[cs.CONTACT_PROGRAM]
