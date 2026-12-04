@@ -81,7 +81,15 @@ CRITERIA (H, component C; FRESH SEEDS 30-34; summarize_split_contact.verdict)
   Smoke runs (SMOKE_SEED 98, separate output root) check the plumbing only.
 
 REVISION LOG
-  (none)
+  2026-12-04 stage 1 stopped for futility at 30 of 35 runs (jobs 5963462-5963466, git d4c94aa).
+    Closed criterion, both estimators: V2 (contact_16 true cell called in 0 of 3 finished seeds;
+    the 2 remaining seeds cannot reach 3). H true-cell t at contact_16: seedtopic 3.77, 4.35,
+    2.51 (q 0.30, 0.17, 0.84); model_free -0.10, 1.02, 1.60. Also closed for seedtopic: V1 comp
+    (false H calls in seeds 30 and 31: pDC -> mDC program 4, t -5.2; monocyte -> epithelial
+    program 5, t 8.8). contact_64: true cell called in 3 of 3 seeds (seedtopic), 1 of 3
+    (model_free). C_nc: 0 H calls in all 60 estimator-runs. DvC (descriptive): seedtopic false
+    calls in 6 of 30 runs (0 for model_free). Not run: contact_16 s32, s34; contact_4 s33;
+    contact_64 s30, s33 (killed). Finished runs in _backups/split_contact_stage1_partial_30runs.
 
 Outputs: results_split_contact/sim_<scenario>_s<seed>/{tests.csv.gz, summary.json}
 
