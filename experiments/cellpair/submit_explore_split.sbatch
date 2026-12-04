@@ -10,6 +10,7 @@
 # EXPLORATORY (explore_split_localise.py): count-splitting locate-then-test with SeedTopic
 # (one canonical fit per count half) and model_free, seed 20, contact_16 / contact_64 / null
 # in parallel. Not a pre-registered study; seed 20 is excluded from any future validation.
+# SeedTopic early stopping follows the size rule (on: >= 50,000 training documents).
 #   sbatch experiments/cellpair/submit_explore_split.sbatch
 set -eo pipefail
 cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic

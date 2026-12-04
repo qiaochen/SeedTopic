@@ -35,9 +35,11 @@ def fit_ext_subset(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict
                    prior: np.ndarray | None = None, n_background: int = 0,
                    Y_partner=None, partner: np.ndarray | None = None,
                    train_idx: np.ndarray | None = None, device="cuda:0",
-                   n_epochs: int = st.CANONICAL["n_epochs"]) -> dict:
+                   n_epochs: int = st.CANONICAL["n_epochs"],
+                   early_stop: bool | None = None) -> dict:
     """partner: per document of Y, the row of its matched contrast document in Y_partner
-    (-1: none); only the training documents' partners enter the contrastive loss."""
+    (-1: none); only the training documents' partners enter the contrastive loss.
+    early_stop: None uses st.CANONICAL["early_stop"] (the setting of all earlier studies)."""
     import anndata as ad
     import torch
     from seededntm.experiment import preprocess_ST
@@ -118,13 +120,14 @@ def fit_ext_subset(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict
         rep_partner_tr = rep_partner[used]
     step = ce.make_train_step(alpha[tr], torch.device(device), e, K, n_background,
                               rep_partner_tr, partner_tr, log)
+    es_flag = st.CANONICAL["early_stop"] if early_stop is None else bool(early_stop)
     orig_cls, orig_step = trainer.SeededNTM, trainer.make_perspot_train_step
     trainer.SeededNTM = cls
     trainer.make_perspot_train_step = lambda alpha_np, dev: step
     try:
         df = trainer.run_perspot_dirichlet(exp_data, T, str(out_dir), alpha[tr],
                                            torch.device(device),
-                                           early_stop=st.CANONICAL["early_stop"],
+                                           early_stop=es_flag,
                                            n_epochs=n_epochs,
                                            batch_size=st.CANONICAL["batch_size"],
                                            seed=st.CANONICAL["seed"])
@@ -151,4 +154,5 @@ def fit_ext_subset(Y, feats: list[str], seeds: dict, out_dir: Path, *, ext: dict
             "alpha_stats": {"mean": float(alpha.mean()), "min": float(alpha.min()),
                             "max": float(alpha.max()),
                             "frac_capped": float((alpha < cd.per_document_alpha(prior) - 1e-6).mean())},
-            "final_losses": last, "n_train": int(len(tr))}
+            "final_losses": last, "n_train": int(len(tr)), "early_stop": es_flag,
+            "n_epochs_run": len(log.get("epochs", []))}

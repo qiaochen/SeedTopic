@@ -13,6 +13,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[2]))
 
 import condition_study as cs  # noqa: E402
+import seedtopic_ccc as st  # noqa: E402
+import seedtopic_ccc as st  # noqa: E402
 
 
 def test_welch_matches_scipy_with_missing_values():
@@ -169,6 +171,10 @@ def test_seedtopic_scores_shapes_and_zero_documents(tmp_path, small_sims):
         assert (scores[es][zero] == 0).all()
         np.testing.assert_allclose(scores[es][~zero].sum(1), 1.0, atol=1e-4)
     assert info["n_train"] == info["n_modelled"]["real"]
+    assert info["early_stop"] is st.CANONICAL["early_stop"] and info["n_epochs_run"] == 2
+    _, info = cs.seedtopic_scores(s.L, s.R, s.src[keep], sets, s.feats, s.seeds,
+                                  tmp_path / "es", device="cpu", n_epochs=2, early_stop=True)
+    assert info["early_stop"] is True and info["n_epochs_run"] == 2
 
 
 def test_end_to_end_model_free(tmp_path, small_sims, monkeypatch):

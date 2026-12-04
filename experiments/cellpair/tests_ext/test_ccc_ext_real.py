@@ -73,6 +73,25 @@ def test_subset_canonical_equals_cd_fit_subset(seeds, toy, tmp_path):
     np.testing.assert_allclose(out["vocab"], ref["vocab"], atol=1e-6)
 
 
+@pytest.mark.parametrize("override,expected", [(None, st.CANONICAL["early_stop"]),
+                                               (True, True), (False, False)])
+def test_early_stop_override_reaches_trainer(seeds, toy, tmp_path, monkeypatch, override,
+                                             expected):
+    _, trainer = st._canonical_modules()
+    seen = []
+    orig = trainer.run_perspot_dirichlet
+
+    def spy(*a, **kw):
+        seen.append(kw["early_stop"])
+        return orig(*a, **kw)
+
+    monkeypatch.setattr(trainer, "run_perspot_dirichlet", spy)
+    out = cer.fit_ext_subset(toy, FEATS, seeds, tmp_path, device="cpu", n_epochs=3,
+                             early_stop=override)
+    assert seen == [expected] and out["early_stop"] is expected
+    assert out["n_epochs_run"] == 3
+
+
 def test_subset_contrastive_runs_and_infers_all(seeds, toy, tmp_path):
     rng = np.random.default_rng(3)
     Yp = rng.permutation(toy)[:250]

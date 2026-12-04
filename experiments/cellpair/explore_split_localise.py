@@ -17,6 +17,10 @@ validation): locate-then-test within slides, with count splitting.
     DvC  heterogeneity stronger in disease: Welch t of Delta, 26 disease vs 9 controls.
          Background-program calls are false here (same in both groups).
   Scores are saved (--save_dir) so the analysis can be rerun without refitting (--load).
+  SeedTopic training uses early stopping iff it has >= 50,000 training documents (project
+  size rule; st.CANONICAL["early_stop"] = False, used by all earlier cellpair studies, is
+  overridden here only). The first job (5960751, 800 epochs) was cancelled at epoch ~230
+  for this reason; its replayed losses would have stopped at epochs 126-182.
 
   python experiments/cellpair/explore_split_localise.py --scenario contact_16 --seed 20 \
       --estimators seedtopic model_free --device cuda:0 --save_dir <dir>
@@ -46,6 +50,7 @@ GRID_K = (25, 50, 100)
 GRID_FRAC = (0.1, 0.2)
 FDR_CALL = 0.05
 N_CASE = 26
+EARLY_STOP_MIN_DOCS = 50_000
 SIM_KEYS = ("coords", "ct", "unit", "group", "src", "dst")
 
 
@@ -55,10 +60,18 @@ def half_scores(sim, L, R, est, out_dir, device, n_epochs):
         lib = L.sum(1) + R.sum(1)
         Ln, Rn = cs.normalise(L, lib), cs.normalise(R, lib)
         return {k: cs.mf_edge_scores(Ln, Rn, sim.src, d, sim.lig, sim.rec, sim.programs)
-                for k, d in sets.items()}
-    sc, _ = cs.seedtopic_scores(L.astype(np.float32), R.astype(np.float32), sim.src, sets,
-                                sim.feats, sim.seeds, out_dir, device, n_epochs)
-    return sc
+                for k, d in sets.items()}, {}
+    n_docs = int(((L.sum(1)[sim.src] + R.sum(1)[sim.dst]) > 0).sum())
+    n_train = min(n_docs, cs.MAX_TRAIN_DOCS)
+    early_stop = n_train >= EARLY_STOP_MIN_DOCS
+    sc, info = cs.seedtopic_scores(L.astype(np.float32), R.astype(np.float32), sim.src, sets,
+                                   sim.feats, sim.seeds, out_dir, device, n_epochs,
+                                   early_stop=early_stop)
+    if info["n_train"] != n_train or info["early_stop"] is not early_stop:
+        raise RuntimeError(f"training size / early stop mismatch: {info['n_train']} vs {n_train}")
+    print(f"  seedtopic fit: {n_train} training documents, early_stop {early_stop}, "
+          f"{info['n_epochs_run']} of {n_epochs} epochs", flush=True)
+    return sc, info
 
 
 def build(scenario, seed, estimators, save_dir: Path, device, n_epochs):
@@ -81,11 +94,13 @@ def build(scenario, seed, estimators, save_dir: Path, device, n_epochs):
         "n_epochs": n_epochs, "canonical": st.CANONICAL, "git": cs.git_commit()}))
     for est in estimators:
         t1 = time.time()
-        s = [half_scores(sim, Lh, Rh, est, save_dir / f"model_{tag}_{est}_h{i + 1}", device,
-                         n_epochs) for i, (Lh, Rh) in enumerate(halves)]
+        out = [half_scores(sim, Lh, Rh, est, save_dir / f"model_{tag}_{est}_h{i + 1}", device,
+                           n_epochs) for i, (Lh, Rh) in enumerate(halves)]
+        s = [o[0] for o in out]
         np.savez(save_dir / f"scores_{tag}_{est}.npz",
                  **{f"s{i + 1}_{k}": v.astype(np.float32) for i in range(2)
                     for k, v in s[i].items()})
+        (save_dir / f"fit_{tag}_{est}.json").write_text(json.dumps([o[1] for o in out]))
         print(f"{tag} {est}: half scores in {time.time() - t1:.0f}s", flush=True)
     print(f"{tag}: built in {time.time() - t0:.0f}s", flush=True)
 

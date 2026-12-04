@@ -250,8 +250,9 @@ def test_table(comp: dict, case: np.ndarray, min_units: int) -> pd.DataFrame:
 
 # ----------------------------------------------------------------------------- estimators
 def seedtopic_scores(L, R, src, dst_sets: dict, feats, seeds, out_dir: Path, device: str,
-                     n_epochs: int) -> tuple[dict, dict]:
-    """Canonical SeedTopic trained on the real documents; theta for every edge set."""
+                     n_epochs: int, early_stop: bool | None = None) -> tuple[dict, dict]:
+    """Canonical SeedTopic trained on the real documents; theta for every edge set.
+    early_stop: None keeps st.CANONICAL["early_stop"] (see ccc_ext_real.fit_ext_subset)."""
     import ccc_ext_real as cer
     import seedtopic_ccc as st
     from run_directions_real import train_indices
@@ -266,7 +267,8 @@ def seedtopic_scores(L, R, src, dst_sets: dict, feats, seeds, out_dir: Path, dev
     order = np.random.default_rng(TRAIN_SEED).permutation(len(src))
     tr = train_indices(order, mods["real"], MAX_TRAIN_DOCS)
     out = cer.fit_ext_subset(np.concatenate(blocks), feats, seeds, out_dir, ext={},
-                             n_background=0, train_idx=tr, device=device, n_epochs=n_epochs)
+                             n_background=0, train_idx=tr, device=device, n_epochs=n_epochs,
+                             early_stop=early_stop)
     if out["topic_names"] != names:
         raise RuntimeError("topic order differs from the seed topic_index order")
     theta, scores, a = out["theta"], {}, 0
@@ -277,7 +279,8 @@ def seedtopic_scores(L, R, src, dst_sets: dict, feats, seeds, out_dir: Path, dev
         a += k
     info = {"n_train": int(len(tr)), "n_modelled": {es: int(m.sum()) for es, m in mods.items()},
             "alpha_stats": out["alpha_stats"], "final_losses": out["final_losses"],
-            "rep_shape": out["rep_shape"], "mean_theta_real": scores["real"].mean(0).tolist()}
+            "rep_shape": out["rep_shape"], "mean_theta_real": scores["real"].mean(0).tolist(),
+            "early_stop": out["early_stop"], "n_epochs_run": out["n_epochs_run"]}
     return scores, info
 
 
