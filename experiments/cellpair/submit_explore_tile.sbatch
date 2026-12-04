@@ -2,6 +2,7 @@
 #SBATCH --job-name=explore_tile
 #SBATCH --partition=deeplearning
 #SBATCH --account=default
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=30
 #SBATCH --mem=450G
 #SBATCH --time=12:00:00
