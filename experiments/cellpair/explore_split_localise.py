@@ -21,6 +21,9 @@ validation): locate-then-test within slides, with count splitting.
   size rule; st.CANONICAL["early_stop"] = False, used by all earlier cellpair studies, is
   overridden here only). The first job (5960751, 800 epochs) was cancelled at epoch ~230
   for this reason; its replayed losses would have stopped at epochs 126-182.
+  --posthoc allows a split_contact_study validation seed, only to diagnose a closed criterion
+  (2026-12-04: SeedTopic false H calls in the comp scenario, seeds 30 and 31); nothing chosen
+  from such a run may be validated on that seed.
 
   python experiments/cellpair/explore_split_localise.py --scenario contact_16 --seed 20 \
       --estimators seedtopic model_free --device cuda:0 --save_dir <dir>
@@ -203,9 +206,13 @@ def main():
     ap.add_argument("--n_epochs", type=int, default=None)
     ap.add_argument("--save_dir", type=Path, required=True)
     ap.add_argument("--load", action="store_true")
+    ap.add_argument("--posthoc", action="store_true",
+                    help="diagnose a split_contact_study validation seed after its verdict")
     args = ap.parse_args()
-    if args.seed != 20:
-        ap.error("exploratory checks use seed 20 only")
+    import split_contact_study as scs
+
+    if args.seed != 20 and not (args.posthoc and args.seed in scs.SEEDS):
+        ap.error("exploratory checks use seed 20 (or a validation seed with --posthoc)")
     if not args.load:
         import seedtopic_ccc as st
 
