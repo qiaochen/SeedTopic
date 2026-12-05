@@ -26,7 +26,7 @@ if [ "${MODE:-run}" = smoke ]; then
     rm -rf "$OUT"
     /usr/bin/time -v python $CP/tile_contact_real.py --out_root "$OUT" --n_epochs 120 --device cuda:0
 else
-    OUT=$CP/results_tile_contact_real
+    OUT=$(realpath -m $CP/results_tile_contact_real)
     rm -rf "$OUT"
     mkdir -p "$OUT/code_snapshots"
     SNAPSHOT="$OUT/code_snapshots/stage2_$(date +%Y%m%d_%H%M%S).tgz"
