@@ -1,0 +1,112 @@
+{
+ "seedtopic": {
+  "V1": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 5,
+    "mean_fdp": 0.0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 5,
+    "mean_fdp": 0.09,
+    "pass": true,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 5,
+    "mean_fdp": 0.04,
+    "pass": true,
+    "possible": true
+   }
+  },
+  "V2": {
+   "seeds": 5,
+   "seeds_called": 5,
+   "pass": true,
+   "possible": true
+  },
+  "V1_pass": true,
+  "possible": true,
+  "interpretable": true
+ },
+ "model_free": {
+  "V1": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 5,
+    "mean_fdp": 0.0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 5,
+    "mean_fdp": 0.0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 5,
+    "mean_fdp": 0.0,
+    "pass": true,
+    "possible": true
+   }
+  },
+  "V2": {
+   "seeds": 5,
+   "seeds_called": 0,
+   "pass": false,
+   "possible": false
+  },
+  "V1_pass": true,
+  "possible": false,
+  "interpretable": false
+ }
+}

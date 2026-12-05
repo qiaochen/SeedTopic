@@ -87,7 +87,13 @@ contact_16 H t. (Background cells were then counted as in split_contact_study, i
   usable.
 
 REVISION LOG
-  (none)
+  2026-12-04 stage 1 complete, 35 of 35 runs (jobs 5971929-5971934, git 4bec90f); no change to
+    the design. seedtopic: V1 and V2 pass (traps: false H calls in 1/5 null, 0/5 expr, 1/5 comp,
+    0/5 depth seeds; contact mean FDP 0.000 / 0.090 / 0.040 for contact_4 / 16 / 64; contact_16
+    true cell called in 5/5 seeds, H t 6.29-7.33) -> interpretable on real data. model_free: V1
+    passes, V2 fails (contact_16 called in 0/5, H t 1.13-3.83) -> not interpretable.
+    contact_4 not called by either (as expected from the seed-20 oracle). Summary in
+    results_tile_contact/summary/STAGE1.md.
 
 Outputs: results_tile_contact/sim_<scenario>_s<seed>/{tests.csv.gz, summary.json}
 
