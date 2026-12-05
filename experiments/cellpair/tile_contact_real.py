@@ -37,6 +37,8 @@ QUESTIONS (BH per question and component over tested cells; call at q < 0.05)
   negative control makes <= 2 H calls (the largest number in any stage-1 seedtopic run);
   otherwise the run is reported as "negative control failed" and no H call is interpreted.
   No other filtering, no re-runs with other settings.
+  Plumbing smoke (120 epochs, separate root, job 5973520, git 06af92b): tile checks passed,
+  84.4% of edges usable, 27 min, 25 GB; its calls are not results.
 
 Outputs: results_tile_contact_real/xenium_pf/{tests.csv.gz, calls.csv, slide_delta.csv.gz,
          summary.json, run.log}
