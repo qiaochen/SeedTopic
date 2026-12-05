@@ -40,6 +40,14 @@ QUESTIONS (BH per question and component over tested cells; call at q < 0.05)
   Plumbing smoke (120 epochs, separate root, job 5973520, git 06af92b): tile checks passed,
   84.4% of edges usable, 27 min, 25 GB; its calls are not results.
 
+REVISION LOG
+  2026-12-04 run complete (job 5974290, git f4be739; first submission 5974109 stopped
+    in the sbatch before any fitting: relative snapshot path). SeedTopic fit 254 of 800 epochs
+    (early stop). H: 1888 tests, 0 calls (smallest q 0.37: Monocytes/MDMs -> SMCs/Pericytes
+    MHC-II, t -6.45 over 8 patients). DvC: 509 tests, 0 calls. C_nc: 0 H, 0 DvC calls
+    (negative control passed). No within-slide contact hotspot is detected in xenium_pf at the
+    validated sensitivity (stage 1: contact_16, mean true-cell Delta 0.016-0.022, called 5/5).
+
 Outputs: results_tile_contact_real/xenium_pf/{tests.csv.gz, calls.csv, slide_delta.csv.gz,
          summary.json, run.log}
 
