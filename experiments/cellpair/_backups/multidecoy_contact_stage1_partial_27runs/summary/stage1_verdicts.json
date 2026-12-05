@@ -1,0 +1,214 @@
+{
+ "seedtopic": {
+  "V1": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 3,
+    "mean_fdp": 0.0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 3,
+    "mean_fdp": 0.0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 1,
+    "mean_fdp": 0.0,
+    "pass": false,
+    "possible": true
+   }
+  },
+  "V2": {
+   "seeds": 3,
+   "seeds_called": 3,
+   "pass": false,
+   "possible": true
+  },
+  "V1_pass": false,
+  "possible": false,
+  "interpretable": false,
+  "V3": {
+   "seeds": 3,
+   "seeds_called": 0,
+   "pass": false,
+   "possible": false
+  },
+  "V4": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 3,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 3,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 1,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   }
+  },
+  "gain_shown": false
+ },
+ "model_free": {
+  "V1": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_false": 0,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_false": 1,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 3,
+    "mean_fdp": 0.08333333333333333,
+    "pass": false,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 3,
+    "mean_fdp": 0.0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 1,
+    "mean_fdp": 0.0,
+    "pass": false,
+    "possible": true
+   }
+  },
+  "V2": {
+   "seeds": 3,
+   "seeds_called": 0,
+   "pass": false,
+   "possible": false
+  },
+  "V1_pass": false,
+  "possible": false,
+  "interpretable": false,
+  "V3": {
+   "seeds": 3,
+   "seeds_called": 0,
+   "pass": false,
+   "possible": false
+  },
+  "V4": {
+   "null": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "expr": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "comp": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "depth": {
+    "seeds": 5,
+    "seeds_with_nc_call": 0,
+    "pass": true,
+    "possible": true
+   },
+   "contact_4": {
+    "seeds": 3,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_16": {
+    "seeds": 3,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   },
+   "contact_64": {
+    "seeds": 1,
+    "seeds_with_nc_call": 0,
+    "pass": false,
+    "possible": true
+   }
+  },
+  "gain_shown": false
+ }
+}

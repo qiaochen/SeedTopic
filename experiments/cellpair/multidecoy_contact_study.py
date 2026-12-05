@@ -47,7 +47,16 @@ CRITERIA, on the primary arm, H, per estimator (V1, V2 as tile_contact_study):
   pass. Smoke runs (SMOKE_SEED 96, separate output root) check the plumbing only.
 
 REVISION LOG
-  (none)
+  2026-12-05 stage 1 STOPPED FOR FUTILITY at 27 of 35 runs (jobs 5980627-5980631, git 74951aa;
+    finished runs in _backups/multidecoy_contact_stage1_partial_27runs/). V3 closed for both
+    estimators: contact_4 true cell not called in seeds 45, 46, 49 (seedtopic two-draw H t 0.52,
+    1.60, 1.34; one-draw 0.11, 1.22, 1.39), so at most 2 of 5 seeds can be called (needed 3).
+    model_free also closed V2 (contact_16 called in 0 of 3: t 2.51-3.03). For seedtopic, V1, V2
+    and V4 were all still open at the stop (traps with a false H call: null 0/5, expr 1/5, comp
+    1/5, depth 1/5; contact FDP 0 so far; contact_16 called 3/3, t 4.97-7.41; no C_nc H call in
+    any run), but the pre-registered futility rule counts V3, so the remaining runs were not
+    finished and no real-data stage follows. The seed-20 contact_4 signal (t 3.06 with one draw)
+    was a favourable seed: tile_contact_study seeds 40-44 gave one-draw t 1.75-3.63.
 
 Outputs: results_multidecoy_contact/sim_<scenario>_s<seed>/{tests.csv.gz, summary.json}
 
