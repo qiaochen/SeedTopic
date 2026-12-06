@@ -79,7 +79,7 @@ for sc in $SCENARIOS; do
     while [ "$(jobs -rp | wc -l)" -ge $MAX_PAR ]; do sleep "${BE_CONTACT_POLL:-30}"; check_futility; done
     name="sim_${sc}_s${SEED}"
     echo "[launch] $name ($(date +%T))"
-    python $STUDY --scenario "$sc" --seed "$SEED" --out_root "$RES" --device cuda:0 \
+    python $STUDY --sim --scenario "$sc" --seed "$SEED" --out_root "$RES" --device cuda:0 \
         > "$LOG/$name.log" 2>&1 &
     sleep "${BE_CONTACT_STAGGER:-60}"
 done
