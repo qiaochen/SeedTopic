@@ -59,6 +59,15 @@ REVISION LOG
     (descriptive); no C_nc call. Same runs, v3 rule: recvonly_16 called in 5 of 5 seeds (mean 4.0
     false calls), depth 2 of 5; sender rule: sendonly_16 5 of 5. model_free both: contact_4 0 of 5.
     Stage 2 submitted (job 5988390).
+  2026-12-06 stage 2 done (job 5988389, git eb06645; a second copy, job 5988390, shared the work
+    directory and crashed when 5988389 removed it; the fits are in memory and deterministic, so
+    5988389's results stand). Rule both: 0 calls in TNiche and CNiche for both estimators; C_nc 0.
+    TNiche v3 rule (this refit, early stopping at 299 epochs): 14 seedtopic calls; their sender
+    side is flat for the T12 Capillary / Venous calls, significantly negative for Venous ->
+    Venous and Venous -> Capillary CXCL (t -4.0, -4.2), and positive only for T3 AT2 -> AT2
+    CEACAM (receiver t 4.78, sender t 3.36, p_both 0.003) and T12 SMCs/Pericytes -> Venous CCL
+    and CXCL (p_both 0.011, 0.013), none surviving BH over 848 cells. Sender rule alone: 328
+    seedtopic / 57 model_free TNiche calls (C_nc 0). CNiche: no call by any rule.
 
 Outputs: results_bothends_contact/{sim_<scenario>_s<seed>,real_xenium_pf_<niche>}/
          {tests.csv.gz, summary.json}
