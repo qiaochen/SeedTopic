@@ -11,6 +11,7 @@
 # edge scores, then reproduction, site replication, cross-site discovery and receiver drivers.
 #   sbatch experiments/cellpair/submit_tniche_followup.sbatch
 #   STEP=analyse sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch   (reuse scores)
+#   STEP=robust sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch    (reuse scores)
 set -eo pipefail
 cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
 CP=experiments/cellpair
@@ -25,5 +26,9 @@ if [ "${STEP:-all}" = "all" ]; then
     mkdir -p "$OUT"
     python $CP/tniche_followup.py --fit --device cuda:0
 fi
-python $CP/tniche_followup.py --analyse
+if [ "${STEP:-all}" = "robust" ]; then
+    python $CP/tniche_followup.py --robust
+else
+    python $CP/tniche_followup.py --analyse
+fi
 echo "=== done ($(date)) ==="

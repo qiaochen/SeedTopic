@@ -30,8 +30,26 @@ STEPS
        niche minus the same in the reference niches, counts per 10,000 library, one-sample t
        over patients; and the same for receiver library size.
 
+  --robust   (after --analyse; written after its results were seen, so descriptive):
+    6. Denominator: each call with the look-alike denominator null_local2, and with the mean
+       of null_local and null_local2 (the four SMCs/Pericytes -> Venous calls had C_nc t 2.1-3.5,
+       i.e. part of their Delta may be null_local noise shared by C and C_nc).
+    7. Sender dose-response (communication vs co-location): in the call's niche, per patient,
+       real-vs-look-alike contrast of the receiver's program receptors (per 10,000 library)
+       on edges whose sender expresses the program's ligands (sum > 0) minus edges whose sender
+       does not; one-sample t over patients. Co-location alone predicts no difference.
+       Also the sender ligand units' mean expression (niche vs reference) for context.
+
+RESULTS (--analyse, job 5983583, git 3f369e5)
+  Reproduction: refit C calls 13 = v3 13 (t correlation 1.000); C_nc 0. Site replication: 13 of
+  13 (pooled sign, one-sided p < 0.05 in TILD and in VUILD); leave-one-patient-out min |t| 4.0,
+  sign kept in all. Cross-site discovery: TILD -> 1 call, VUILD -> 2, all 3 replicated; C_nc 0;
+  model_free 0. Drivers: every T12 call is carried by receiver ACKR1 (t 3.0-5.3); the two T3
+  calls by receiver CEACAM6 / CEACAM5.
+
 Outputs: results_tniche_followup/{scores_*.npz, reproduction.csv, calls_followup.csv,
-         site_tests.csv, cross_site.csv, drivers.csv, report.md}
+         site_tests.csv, cross_site.csv, drivers.csv, report.md, robust.csv, dose.csv,
+         robust.md}
 
 Usage:
   python experiments/cellpair/tniche_followup.py --fit
@@ -297,6 +315,90 @@ def analyse():
     print("\n".join(lines))
 
 
+def robust():
+    data, info, names = load()
+    dis, ref = info["disease_niches"], data.ref
+    tn, pn = data.type_names, data.program_names
+    v3t = pd.read_csv(V3_TESTS)
+    v3calls = v3t[(v3t.estimator == "seedtopic") & (v3t.component == "C") & v3t.call]
+    keys = list(zip(v3calls.niche, v3calls.s, v3calls.r, v3calls.d))
+    z = np.load(OUT / "scores_seedtopic.npz")
+    sc = {k: z[k].astype(np.float64) for k in ("real", "null_local", "null_local2")}
+    alt = {"null_local": sc,
+           "null_local2": {"real": sc["real"], "null_local": sc["null_local2"],
+                           "null_local2": sc["null_local"]},
+           "mean_of_two": {"real": sc["real"],
+                           "null_local": 0.5 * (sc["null_local"] + sc["null_local2"]),
+                           "null_local2": sc["null_local2"]}}
+    comps = {nm: unit_components(data, s) for nm, s in alt.items()}
+    rows = []
+    for (k, s, r, d) in keys:
+        row = {"niche": dis[k], "sender": tn[s], "receiver": tn[r], "program": pn[d]}
+        for nm, (comp, U, G) in comps.items():
+            n, mean, t, p = ttest(delta(comp, "C", U, G, k, ref)[:, s, r, d])
+            row.update({f"{nm}_n": n, f"{nm}_mean": mean, f"{nm}_t": t, f"{nm}_p": p})
+        rows.append(row)
+    rb = pd.DataFrame(rows)
+    rb.to_csv(OUT / "robust.csv", index=False)
+
+    lib = np.maximum(data.lib, 1)
+    lig_units = [f.split(":", 1)[1] for f in data.feats if f.startswith("L:")]
+    rec_units = [f.split(":", 1)[1] for f in data.feats if f.startswith("R:")]
+    if len(lig_units) != data.L.shape[1] or len(rec_units) != data.R.shape[1]:
+        raise ValueError("feature names and L / R columns differ")
+    remap = np.full(data.n_units, -1)
+    remap[np.flatnonzero(data.unit_mask)] = np.arange(int(data.unit_mask.sum()))
+    keep = data.unit_mask[data.unit[data.src]]
+    eu = remap[data.unit[data.src]]
+    grp = data.group[data.src]
+    U = int(data.unit_mask.sum())
+    dose, ligs = [], []
+    for (k, s, r, d) in keys:
+        f = data.seeds[pn[d]]["features"]
+        li = [lig_units.index(x[2:]) for x in f if x.startswith("L:")]
+        ri = [rec_units.index(x[2:]) for x in f if x.startswith("R:")]
+        Ls = data.L[:, li].sum(1)
+        Rr = data.R[:, ri].sum(1) / lib * LIB_SCALE
+        e_ty = keep & (data.ct[data.src] == s) & (data.ct[data.dst] == r)
+        e_k = np.flatnonzero(e_ty & (grp == k))
+        e_ref = np.flatnonzero(e_ty & (grp == ref))
+        e_j = 0.01 * max(Rr[data.dst[e_k]].mean(), 1e-12)
+        D_u, share = np.full(U, np.nan), np.full(U, np.nan)
+        for u in range(U):
+            e = e_k[eu[e_k] == u]
+            hi = Ls[data.src[e]] > 0
+            if hi.sum() < cs.MIN_EDGES // 2 or (~hi).sum() < cs.MIN_EDGES // 2:
+                continue
+            c = [np.log(Rr[data.dst[e[g]]].mean() + e_j) - np.log(Rr[data.nl_dst[e[g]]].mean()
+                                                                  + e_j) for g in (hi, ~hi)]
+            D_u[u], share[u] = c[0] - c[1], hi.mean()
+        n, mean, t, p = ttest(D_u)
+        dose.append({"niche": dis[k], "sender": tn[s], "receiver": tn[r], "program": pn[d],
+                     "ligands": ",".join(lig_units[i] for i in li),
+                     "receptors": ",".join(rec_units[i] for i in ri), "n": n,
+                     "share_senders_expressing": float(np.nanmean(share)),
+                     "mean_diff_expressing_minus_not": mean, "t": t, "p": p})
+        for i in li:
+            x = data.L[:, i] / lib * LIB_SCALE
+            a_k = x[np.unique(data.src[e_k])].mean() if len(e_k) else np.nan
+            a_r = x[np.unique(data.src[e_ref])].mean() if len(e_ref) else np.nan
+            ligs.append({"niche": dis[k], "sender": tn[s], "program": pn[d],
+                         "ligand": lig_units[i], "mean_in_niche": a_k, "mean_in_reference": a_r,
+                         "share_expressing_in_niche": float((x[np.unique(data.src[e_k])] > 0)
+                                                            .mean()) if len(e_k) else np.nan})
+    ds = pd.DataFrame(dose)
+    ds.to_csv(OUT / "dose.csv", index=False)
+    lg = pd.DataFrame(ligs).drop_duplicates(["niche", "sender", "ligand"])
+    lg.to_csv(OUT / "sender_ligands.csv", index=False)
+    lines = ["# TNiche follow-up: denominators and sender dose-response (descriptive)", "",
+             "## 6. Each call with three look-alike denominators", "", md(rb), "",
+             "## 7. Sender dose-response: receiver program-receptor contact excess, senders "
+             "expressing the program ligands minus senders not expressing them (in the niche)",
+             "", md(ds), "", "## Sender ligand expression (per 10,000 library)", "", md(lg)]
+    (OUT / "robust.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
 def named(df, dis, tn, pn):
     d = df.copy()
     d["niche_name"] = [dis[k] for k in d.niche]
@@ -317,10 +419,13 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--fit", action="store_true")
     g.add_argument("--analyse", action="store_true")
+    g.add_argument("--robust", action="store_true")
     ap.add_argument("--device", default="cuda:0")
     args = ap.parse_args()
     if args.fit:
         fit(args.device)
+    elif args.robust:
+        robust()
     else:
         analyse()
 
