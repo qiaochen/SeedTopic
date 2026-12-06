@@ -1,12 +1,16 @@
-"""Verdicts, futility check and tables for bothends_contact_study.py (criteria: its docstring).
+"""Verdicts, futility check and tables for bothends_contact_study.py and cosmx_contact_study.py
+(--study; criteria: the study's docstring).
   --stage 1      V1-V4 per estimator on rule "both"; per-scenario tables for every rule;
                  STAGE1.md, stage1_runs.csv, stage1_verdicts.json
+  --stage 2      real data: calls per rule, both-rule calls, v3 calls with their sender side,
+                 negative-control calls, patient check (cosmx); STAGE2.md
   --futility     exit code 3 if every estimator already has a criterion that cannot pass
                  (remaining runs assumed perfect), else 0
 """
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -20,6 +24,12 @@ import bothends_contact_study as bcs  # noqa: E402
 from summarize_condition_study import md  # noqa: E402
 
 PRIMARY = "both"
+STUDIES = {"bothends": "bothends_contact_study", "cosmx": "cosmx_contact_study"}
+
+
+def use_study(name: str):
+    global bcs
+    bcs = importlib.import_module(STUDIES[name])
 
 
 def runs(res: Path) -> pd.DataFrame:
@@ -155,11 +165,11 @@ def stage1(res: Path, out: Path):
 def stage2(res: Path, out: Path):
     """Real data: per niche column, calls per rule, every both-rule call, and every v3 call with
     its sender-side and both-rule result."""
-    lines = ["# Both-ends call rule, stage 2: xenium_pf", ""]
-    for niche in ("TNiche", "CNiche"):
-        d = res / f"real_xenium_pf_{niche}"
+    lines = ["# Both-ends call rule, stage 2: real data", ""]
+    for d in sorted(res.glob("real_*")):
         if not (d / "summary.json").exists():
             continue
+        niche = d.name[len("real_"):]
         s = json.loads((d / "summary.json").read_text())
         info = s["info"]
         dis, tn, pn = info["disease_niches"], info["type_names"], info["program_names"]
@@ -189,6 +199,17 @@ def stage2(res: Path, out: Path):
         nc = t[(t.component == "C_nc") & t.call]
         lines += ["### Negative-control calls", "", md(nc[["estimator", "rule"] + key[1:] +
                                                        ["t", "q"]]) if len(nc) else "none", ""]
+        pf = d / "patient_check.csv"
+        if pf.exists():
+            pc = pd.read_csv(pf)
+            if len(pc):
+                pc.insert(1, "niche_name", [dis[int(k)] for k in pc.niche])
+                pc.insert(2, "sender", [tn[int(x)] for x in pc.s])
+                pc.insert(3, "receiver", [tn[int(x)] for x in pc.r])
+                pc.insert(4, "program", [pn[int(x)] for x in pc.d])
+                pc = pc.drop(columns=["niche", "s", "r", "d"])
+            lines += ["### Patient check of both-rule calls (leave one patient out)", "",
+                      md(pc) if len(pc) else "none", ""]
     (out / "STAGE2.md").write_text("\n".join(lines))
     print("\n".join(lines))
 
@@ -199,8 +220,11 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--stage", type=int, choices=(1, 2))
     g.add_argument("--futility", action="store_true")
-    ap.add_argument("--out_root", type=Path, default=bcs.OUT)
+    ap.add_argument("--study", choices=sorted(STUDIES), default="bothends")
+    ap.add_argument("--out_root", type=Path, default=None)
     args = ap.parse_args()
+    use_study(args.study)
+    args.out_root = args.out_root or bcs.OUT
     if args.futility:
         sys.exit(3 if futility(args.out_root) else 0)
     out = args.out_root / "summary"
