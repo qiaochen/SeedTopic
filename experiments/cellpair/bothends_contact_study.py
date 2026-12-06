@@ -52,7 +52,13 @@ REAL DATA (stage 2): xenium_pf TNiche, then CNiche, estimators passing stage 1 o
 three rules side by side for every v3 call.
 
 REVISION LOG
-  (none)
+  2026-12-06 stage 1 PASSED for seedtopic and model_free (45 of 45 runs, git 132ad59; launcher
+    first submitted without --sim, every run exited at argument parsing, no results; fixed and
+    relaunched). Rule both, seedtopic: no call in null / expr / comp / depth or either trap
+    (0 of 5 seeds each); contact FDP 0; contact_16 called 5 of 5 (mean t 10.9); contact_4 3 of 5
+    (descriptive); no C_nc call. Same runs, v3 rule: recvonly_16 called in 5 of 5 seeds (mean 4.0
+    false calls), depth 2 of 5; sender rule: sendonly_16 5 of 5. model_free both: contact_4 0 of 5.
+    Stage 2 submitted (job 5988390).
 
 Outputs: results_bothends_contact/{sim_<scenario>_s<seed>,real_xenium_pf_<niche>}/
          {tests.csv.gz, summary.json}
