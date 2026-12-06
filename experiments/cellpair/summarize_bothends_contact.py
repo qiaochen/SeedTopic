@@ -152,11 +152,52 @@ def stage1(res: Path, out: Path):
     print("\n".join(lines))
 
 
+def stage2(res: Path, out: Path):
+    """Real data: per niche column, calls per rule, every both-rule call, and every v3 call with
+    its sender-side and both-rule result."""
+    lines = ["# Both-ends call rule, stage 2: xenium_pf", ""]
+    for niche in ("TNiche", "CNiche"):
+        d = res / f"real_xenium_pf_{niche}"
+        if not (d / "summary.json").exists():
+            continue
+        s = json.loads((d / "summary.json").read_text())
+        info = s["info"]
+        dis, tn, pn = info["disease_niches"], info["type_names"], info["program_names"]
+        t = pd.read_csv(d / "tests.csv.gz")
+        t["niche_name"] = [dis[int(k)] for k in t.niche]
+        t["sender"] = [tn[int(x)] for x in t.s]
+        t["receiver"] = [tn[int(x)] for x in t.r]
+        t["program"] = [pn[int(x)] for x in t.d]
+        lines += [f"## {niche} (git {s['git_commit']}, estimators {list(s['estimators'])})", ""]
+        cnt = t.groupby(["estimator", "rule", "component"]).agg(
+            tests=("call", "size"), calls=("call", "sum")).reset_index()
+        lines += ["### Calls per rule", "", md(cnt), ""]
+        key = ["estimator", "niche_name", "sender", "receiver", "program"]
+        C = t[t.component == "C"]
+        v3c = C[C.rule == "v3"][key + ["t", "q", "call"]].rename(
+            columns={"t": "t_receiver_side", "q": "q_v3", "call": "call_v3"})
+        snd = C[C.rule == "sender"][key + ["t", "q", "call"]].rename(
+            columns={"t": "t_sender_side", "q": "q_sender", "call": "call_sender"})
+        bth = C[C.rule == "both"][key + ["p", "q", "call"]].rename(
+            columns={"p": "p_both", "q": "q_both", "call": "call_both"})
+        m = v3c.merge(snd, on=key, how="outer").merge(bth, on=key, how="left")
+        sel = m[m.call_both.fillna(False).astype(bool)].sort_values(key)
+        lines += ["### Calls by the both-ends rule", "", md(sel) if len(sel) else "none", ""]
+        v = m[m.call_v3.fillna(False).astype(bool)].sort_values(key)
+        lines += ["### Every v3 call (receiver side) with its sender side and both-ends result",
+                  "", md(v) if len(v) else "none", ""]
+        nc = t[(t.component == "C_nc") & t.call]
+        lines += ["### Negative-control calls", "", md(nc[["estimator", "rule"] + key[1:] +
+                                                       ["t", "q"]]) if len(nc) else "none", ""]
+    (out / "STAGE2.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--stage", type=int, choices=(1,))
+    g.add_argument("--stage", type=int, choices=(1, 2))
     g.add_argument("--futility", action="store_true")
     ap.add_argument("--out_root", type=Path, default=bcs.OUT)
     args = ap.parse_args()
@@ -164,7 +205,7 @@ def main():
         sys.exit(3 if futility(args.out_root) else 0)
     out = args.out_root / "summary"
     out.mkdir(parents=True, exist_ok=True)
-    stage1(args.out_root, out)
+    (stage1 if args.stage == 1 else stage2)(args.out_root, out)
 
 
 if __name__ == "__main__":
