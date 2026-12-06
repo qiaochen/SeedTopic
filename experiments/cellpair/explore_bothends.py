@@ -108,8 +108,10 @@ def side_table(sim, sc, den, nc, est):
     keep = sim.unit_mask[sim.unit[sim.src]]
     src, dst = sim.src[keep], sim.dst[keep]
     S_ = {k: v[keep] for k, v in sc.items()}
+    remap = np.full(sim.n_units, -1)
+    remap[np.flatnonzero(sim.unit_mask)] = np.arange(int(sim.unit_mask.sum()))
+    unit = np.where(sim.unit_mask[sim.unit], remap[sim.unit], 0)
     U, G = int(sim.unit_mask.sum()), sim.n_groups
-    unit = sim.unit
     comp = cs.components(S_["real"], S_[den], S_[nc], src, dst, sim.ct, unit * G + sim.group,
                          sim.n_types, U * G, eps)
     df = ns.niche_tests(comp, U, G, sim.niches, sim.ref, cs.MIN_UNITS)

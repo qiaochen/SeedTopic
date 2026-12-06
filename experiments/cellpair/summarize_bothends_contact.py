@@ -1,0 +1,171 @@
+"""Verdicts, futility check and tables for bothends_contact_study.py (criteria: its docstring).
+  --stage 1      V1-V4 per estimator on rule "both"; per-scenario tables for every rule;
+                 STAGE1.md, stage1_runs.csv, stage1_verdicts.json
+  --futility     exit code 3 if every estimator already has a criterion that cannot pass
+                 (remaining runs assumed perfect), else 0
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bothends_contact_study as bcs  # noqa: E402
+from summarize_condition_study import md  # noqa: E402
+
+PRIMARY = "both"
+
+
+def runs(res: Path) -> pd.DataFrame:
+    rows = []
+    for f in sorted(res.glob("sim_*/summary.json")):
+        s = json.loads(f.read_text())
+        for est, e in s["estimators"].items():
+            for rule in bcs.RULES:
+                ev = e.get(f"evaluation_{rule}")
+                if ev is None:
+                    continue
+                rows.append({"estimator": est, "rule": rule, "scenario": s["info"]["scenario"],
+                             "seed": s["info"]["seed"], **ev,
+                             "fdp": ev["n_false"] / max(ev["n_calls"], 1),
+                             "epochs_run": e.get("n_epochs_run"), "runtime_s": e["runtime_s"]})
+    return pd.DataFrame(rows)
+
+
+def verdict(d: pd.DataFrame) -> dict:
+    """d: runs of one estimator, rule PRIMARY."""
+    n = len(bcs.SEEDS)
+    out = {"V1": {}, "V3": {}, "V4": {}}
+    for sc in bcs.NO_TRUTH:
+        r = d[d.scenario == sc]
+        bad = int((r.n_calls > 0).sum())
+        out["V1"][sc] = {"seeds": len(r), "seeds_with_calls": bad,
+                         "pass": len(r) == n and bad <= bcs.MAX_SEEDS_WITH_CALLS,
+                         "possible": bad <= bcs.MAX_SEEDS_WITH_CALLS}
+    for sc in bcs.CONTACT:
+        r = d[d.scenario == sc]
+        tot = float(r.fdp.sum())
+        out["V1"][sc] = {"seeds": len(r), "mean_fdp": tot / len(r) if len(r) else None,
+                         "pass": len(r) == n and tot / n <= bcs.FDP_BAR,
+                         "possible": tot / n <= bcs.FDP_BAR}
+    p = d[d.scenario == bcs.POWER_SCENARIO]
+    hits = int((p.contact_cell_called > 0).sum())
+    out["V2"] = {"seeds": len(p), "seeds_called": hits,
+                 "pass": len(p) == n and hits >= bcs.MIN_SEEDS_CALLED,
+                 "possible": hits + (n - len(p)) >= bcs.MIN_SEEDS_CALLED}
+    for sc in bcs.TRAPS:
+        r = d[d.scenario == sc]
+        bad = int((r.n_calls > 0).sum())
+        out["V3"][sc] = {"seeds": len(r), "seeds_with_calls": bad,
+                         "pass": len(r) == n and bad <= bcs.MAX_SEEDS_WITH_CALLS,
+                         "possible": bad <= bcs.MAX_SEEDS_WITH_CALLS}
+    for sc in bcs.SCENARIOS:
+        r = d[d.scenario == sc]
+        bad = int((r.C_nc_calls > 0).sum())
+        out["V4"][sc] = {"seeds": len(r), "seeds_with_nc_call": bad,
+                         "pass": len(r) == n and bad <= bcs.MAX_SEEDS_WITH_CALLS,
+                         "possible": bad <= bcs.MAX_SEEDS_WITH_CALLS}
+    out["closed"] = closed(out)
+    out["possible"] = not out["closed"]
+    out["usable"] = bool(all(x["pass"] for c in ("V1", "V3", "V4") for x in out[c].values())
+                         and out["V2"]["pass"])
+    return out
+
+
+def closed(v: dict) -> list:
+    fails = [f"{c} {sc}" for c in ("V1", "V3", "V4") for sc, x in v[c].items()
+             if not x["possible"]]
+    return fails + (["V2"] if not v["V2"]["possible"] else [])
+
+
+def futility(res: Path) -> bool:
+    d = runs(res)
+    if d.empty:
+        print("no finished runs")
+        return False
+    shut = {}
+    for est in bcs.ESTIMATORS:
+        e = d[(d.estimator == est) & (d.rule == PRIMARY)]
+        v = verdict(e)
+        shut[est] = not v["possible"]
+        print(f"{est}: finished runs {len(e)}; closed criteria: {', '.join(v['closed']) or 'none'}")
+    futile = all(shut.get(e, False) for e in bcs.ESTIMATORS)
+    print("FUTILE" if futile else "continue")
+    return futile
+
+
+def stage1(res: Path, out: Path):
+    d = runs(res).sort_values(["estimator", "rule", "scenario", "seed"])
+    d.to_csv(out / "stage1_runs.csv", index=False)
+    verdicts = {}
+    lines = ["# Both-ends call rule, stage 1: validation on simulation", "",
+             f"Known-niche contrast (v3); rule '{PRIMARY}' = intersection-union of the receiver-"
+             "side (v3) and sender-side contrasts; criteria on it, other rules descriptive.", ""]
+    for est in bcs.ESTIMATORS:
+        e = d[(d.estimator == est) & (d.rule == PRIMARY)]
+        if e.empty:
+            continue
+        v = verdicts[est] = verdict(e)
+        lines += [f"## {est}", ""]
+        for sc, x in v["V1"].items():
+            what = (f"seeds with any call {x['seeds_with_calls']} of {x['seeds']} (allowed <= "
+                    f"{bcs.MAX_SEEDS_WITH_CALLS})" if sc in bcs.NO_TRUTH else
+                    f"mean FDP {x['mean_fdp'] if x['mean_fdp'] is None else round(x['mean_fdp'], 3)}"
+                    f" over {x['seeds']} seeds (<= {bcs.FDP_BAR})")
+            lines.append(f"- V1 {sc}: {what} -> {'PASS' if x['pass'] else 'FAIL'}")
+        lines.append(f"- V2 {bcs.POWER_SCENARIO}: contact cell called in {v['V2']['seeds_called']}"
+                     f" of {v['V2']['seeds']} seeds (needed >= {bcs.MIN_SEEDS_CALLED}) -> "
+                     f"{'PASS' if v['V2']['pass'] else 'FAIL'}")
+        for sc, x in v["V3"].items():
+            lines.append(f"- V3 {sc}: seeds with any call {x['seeds_with_calls']} of {x['seeds']}"
+                         f" (allowed <= {bcs.MAX_SEEDS_WITH_CALLS}) -> "
+                         f"{'PASS' if x['pass'] else 'FAIL'}")
+        for sc, x in v["V4"].items():
+            lines.append(f"- V4 {sc}: seeds with any C_nc call {x['seeds_with_nc_call']} of "
+                         f"{x['seeds']} (allowed <= {bcs.MAX_SEEDS_WITH_CALLS}) -> "
+                         f"{'PASS' if x['pass'] else 'FAIL'}")
+        lines += [f"- usable on real data (V1-V4): {'yes' if v['usable'] else 'no'}", ""]
+    for est in bcs.ESTIMATORS:
+        for rule in bcs.RULES:
+            e = d[(d.estimator == est) & (d.rule == rule)]
+            if e.empty:
+                continue
+            agg = e.groupby("scenario").agg(
+                seeds=("seed", "size"), seeds_with_calls=("n_calls", lambda x: int((x > 0).sum())),
+                mean_calls=("n_calls", "mean"), mean_false=("n_false", "mean"),
+                mean_fdp=("fdp", "mean"),
+                seeds_contact_cell_called=("contact_cell_called", "sum"),
+                mean_t_contact_cell=("t_contact_cell", "mean"), mean_tests=("n_tests", "mean"),
+                seeds_with_C_nc_call=("C_nc_calls", lambda x: int((x > 0).sum())),
+            ).reindex(list(bcs.SCENARIOS)).dropna(how="all")
+            lines += [f"### {est}, rule {rule}: per scenario", "", md(agg.reset_index()), ""]
+    lines += ["## Per run", "", md(d)]
+    (out / "stage1_verdicts.json").write_text(json.dumps(verdicts, indent=1, default=lambda o: (
+        int(o) if isinstance(o, np.integer) else float(o))))
+    (out / "STAGE1.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--stage", type=int, choices=(1,))
+    g.add_argument("--futility", action="store_true")
+    ap.add_argument("--out_root", type=Path, default=bcs.OUT)
+    args = ap.parse_args()
+    if args.futility:
+        sys.exit(3 if futility(args.out_root) else 0)
+    out = args.out_root / "summary"
+    out.mkdir(parents=True, exist_ok=True)
+    stage1(args.out_root, out)
+
+
+if __name__ == "__main__":
+    main()
