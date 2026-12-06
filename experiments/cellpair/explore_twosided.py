@@ -119,7 +119,12 @@ def main():
     ap.add_argument("--save_dir", type=Path, required=True)
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--n_epochs", type=int, default=None)
+    ap.add_argument("--analyse", action="store_true",
+                    help="locator comparison from saved scores only (CPU)")
     args = ap.parse_args()
+    if args.analyse:
+        analyse(args.scenario, args.seed, args.save_dir)
+        return
     n_epochs = args.n_epochs or st.CANONICAL["n_epochs"]
     tag = f"{args.scenario}_s{args.seed}"
     t0 = time.time()
@@ -160,6 +165,8 @@ def main():
             sc, info = seedtopic_pair_scores(L, R, pairs, sim.feats, sim.seeds,
                                              args.save_dir / f"model_{tag}", args.device,
                                              n_epochs, early_stop)
+        np.savez(args.save_dir / f"scores_{tag}_{est}.npz", e=e,
+                 **{k: v[e].astype(np.float32) for k, v in sc.items()})
         sc = {k: v[e].astype(np.float64) for k, v in sc.items()}
         eps = cs.EPS_FRAC * sc["real"].mean(0)
         rows = []
@@ -196,6 +203,67 @@ def main():
              "n_epochs": n_epochs, "usable": float(ok.mean())}, default=str))
         print(f"  {est} done ({time.time() - t1:.0f}s)", flush=True)
     print(f"=== {tag} done ({time.time() - t0:.0f}s)", flush=True)
+
+
+ARMS = {"one_sided": ("os0", "os1"), "two_sided": ("ts0", "ts1")}
+LOCATORS = {"real": ("knn", 100, 0.05, "real"), "residual": ("knn", 100, 0.05, "res")}
+
+
+def analyse(scenario: str, seed: int, save_dir: Path):
+    """Locator x arm grid from saved scores. Locator 'real' smooths the numerator alone
+    (tile_contact_study's rule, checked against tcs.locate_test); 'residual' smooths numerator
+    minus denominator. C_nc uses its own numerator in both. Same cross-fitting, test and BH."""
+    import comm_niche_study as cns
+    import niche_study as ns
+
+    tag = f"{scenario}_s{seed}"
+    sim = ns.NicheSim(scenario, seed, pathology=cns.pathology())
+    S, D = sim.n_types, sim.mask.shape[0]
+    true, aff = sim.truth()["N"]["C"]
+    base = tcs.background_cells(sim.type_pairs, S)
+    case = np.arange(sim.n_units) < tcs.N_CASE
+    planted = sim.group == 0
+    col = tcs.tile_colour(sim.coords, sim.src, sim.dst, sim.unit)
+    s_c, r_c = sim.type_pairs[cs.CONTACT_PROGRAM]
+    loc_cell = (int(s_c), int(r_c), cs.CONTACT_PROGRAM)
+    rows = []
+    for est in ESTIMATORS:
+        z = np.load(save_dir / f"scores_{tag}_{est}.npz")
+        e = z["e"]
+        sc = {k: z[k].astype(np.float64) for k in ("real", "os0", "os1", "ts0", "ts1")}
+        src, dst, d0, d1 = sim.src[e], sim.dst[e], sim.nl_dst[e], sim.nl2_dst[e]
+        eps = cs.EPS_FRAC * sc["real"].mean(0)
+        checked = False
+        for arm, (den, nc) in ARMS.items():
+            for lname, (rule, par, frac, how) in LOCATORS.items():
+                frames, pr = [], []
+                for comp, num in (("C", sc["real"]), ("C_nc", sc[nc])):
+                    V, p_ = eld.cross_fit(rule, par, frac, num, sc[den], eps, sim.ct, src, d0,
+                                          d1, dst, sim.unit, sim.coords, col, planted, S,
+                                          loc_cell=loc_cell if comp == "C" else None,
+                                          locate=how)
+                    if comp == "C" and how == "real" and not checked:
+                        V0, _ = tcs.locate_test(num, sc[den], eps, sim.ct, src, dst, d0, d1,
+                                                sim.unit, sim.coords, col, S, par, frac)
+                        if not np.allclose(V, V0, equal_nan=True):
+                            raise RuntimeError("cross_fit 'real' differs from tcs.locate_test")
+                        checked = True
+                    frames.append(scs.test_table(V, case, S, D, est, comp))
+                    pr += p_
+                ev = scs.evaluate(pd.concat(frames, ignore_index=True), true, aff, base)
+                loc = tcs.localisation(np.array(pr, dtype=np.int64).reshape(-1, 6)) \
+                    if scenario.startswith("contact_") else {}
+                rows.append({"scenario": scenario, "seed": seed, "estimator": est, "arm": arm,
+                             "locator": lname, "purity": loc.get("purity_median"),
+                             "recall": loc.get("recall_median"),
+                             **{f"{q}_{k}": v for q in ("H", "DvC") for k, v in ev[q].items()}})
+                h = ev["H"]
+                tt = "" if h["t_true"] is None else \
+                    f" | true t {h['t_true']:.2f} q {h['q_true']:.3g}"
+                print(f"  {est:10s} {arm:9s} {lname:8s} H | calls {h['n_calls']:2d} false "
+                      f"{h['n_false']} | C_nc {h['C_nc_calls']}{tt} | purity "
+                      f"{loc.get('purity_median')} recall {loc.get('recall_median')}", flush=True)
+    pd.DataFrame(rows).to_csv(save_dir / f"locators_{tag}.csv", index=False)
 
 
 if __name__ == "__main__":
