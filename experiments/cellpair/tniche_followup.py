@@ -40,6 +40,26 @@ STEPS
        does not; one-sample t over patients. Co-location alone predicts no difference.
        Also the sender ligand units' mean expression (niche vs reference) for context.
 
+  --state    (after --robust; design fixed here before its results were seen, still post hoc
+             relative to the v3 calls): shared-state control for the calls in STATE_NICHES (the
+             T3 CEACAM calls, the only ones with a sender dose-response in step 7). CEACAM5 is
+             both a ligand and a receptor unit, so neighbouring cells sharing an epithelial
+             state would also produce step 7's pattern.
+    8. State markers, from the full panel (cells.h5ad, raw counts), excluding every gene of any
+       ligand or receptor unit and the CEACAM family, expressed (> 0) in >= MARKER_MIN_SHARE
+       of the cells used, top N_MARKERS by Pearson correlation of log1p(per 10,000 library):
+         sender markers   - with the program-ligand sum, over sender-type cells in the niche;
+         receiver markers - with the program-receptor sum, over receiver-type cells in the niche.
+       (a) Sender control: step 7 with the sender split by marker > 0 instead of ligands > 0
+           (outcome still the receiver program receptors); plus the per-patient paired
+           difference, ligand split minus marker split.
+       (b) Receiver control: step 7's ligand split, with the outcome the receiver marker
+           instead of the program receptors.
+       Reading: communication predicts ligand > marker in (a) and no excess in (b); a shared
+       state predicts similar values in (a) and a positive excess in (b). Limitation for (a):
+       a marker is a noisier proxy of the state than CEACAM5 itself, so (b) is the cleaner test.
+       Step 7's ligand row is recomputed as a consistency check.
+
 RESULTS (--analyse, job 5983583, git 3f369e5)
   Reproduction: refit C calls 13 = v3 13 (t correlation 1.000); C_nc 0. Site replication: 13 of
   13 (pooled sign, one-sided p < 0.05 in TILD and in VUILD); leave-one-patient-out min |t| 4.0,
@@ -49,7 +69,7 @@ RESULTS (--analyse, job 5983583, git 3f369e5)
 
 Outputs: results_tniche_followup/{scores_*.npz, reproduction.csv, calls_followup.csv,
          site_tests.csv, cross_site.csv, drivers.csv, report.md, robust.csv, dose.csv,
-         robust.md}
+         robust.md, state.csv, state.md}
 
 Usage:
   python experiments/cellpair/tniche_followup.py --fit
@@ -81,6 +101,9 @@ NICHE_COL = "TNiche"
 SITES = ("TILD", "VUILD")
 P_REP = 0.05
 LIB_SCALE = 1e4
+STATE_NICHES = ("T3",)
+N_MARKERS = 5
+MARKER_MIN_SHARE = 0.10
 
 
 def site_of(unit_name: str) -> str:
@@ -399,6 +422,118 @@ def robust():
     print("\n".join(lines))
 
 
+def expression(data):
+    import anndata as ad
+
+    a = ad.read_h5ad(data.input_path)
+    X = a.X.tocsc().astype(np.float64)
+    if not np.allclose(np.asarray(X.sum(1)).ravel(), data.lib):
+        raise ValueError("panel row sums differ from data.lib")
+    return X, list(map(str, a.var_names))
+
+
+def dose_diff(split, y, e, eu, U, data):
+    """Per patient: contrast of y (receiver vs look-alike) on edges with split[src] minus
+    edges without; step 7's rule (>= MIN_EDGES // 2 edges in each part)."""
+    e_j = 0.01 * max(y[data.dst[e]].mean(), 1e-12)
+    D = np.full(U, np.nan)
+    for u in range(U):
+        eu_ = e[eu[e] == u]
+        hi = split[data.src[eu_]]
+        if hi.sum() < cs.MIN_EDGES // 2 or (~hi).sum() < cs.MIN_EDGES // 2:
+            continue
+        c = [np.log(y[data.dst[eu_[g]]].mean() + e_j) - np.log(y[data.nl_dst[eu_[g]]].mean()
+                                                               + e_j) for g in (hi, ~hi)]
+        D[u] = c[0] - c[1]
+    return D
+
+
+def top_markers(X, genes, cells, score, lib, exclude):
+    Z = np.log1p(X[cells].toarray() / lib[cells, None] * LIB_SCALE)
+    s = np.log1p(score[cells] / lib[cells] * LIB_SCALE)
+    share = (Z > 0).mean(0)
+    Zc, sc_ = Z - Z.mean(0), s - s.mean()
+    den = np.sqrt((Zc ** 2).sum(0) * (sc_ ** 2).sum())
+    r = np.where(den > 0, Zc.T @ sc_ / np.where(den > 0, den, 1), np.nan)
+    ok = [i for i in range(len(genes)) if genes[i] not in exclude
+          and not genes[i].startswith("CEACAM") and share[i] >= MARKER_MIN_SHARE
+          and np.isfinite(r[i])]
+    ok = sorted(ok, key=lambda i: -r[i])[:N_MARKERS]
+    return [(genes[i], float(r[i]), float(share[i])) for i in ok]
+
+
+def state():
+    data, info, names = load()
+    dis, ref = info["disease_niches"], data.ref
+    tn, pn = data.type_names, data.program_names
+    v3t = pd.read_csv(V3_TESTS)
+    v3calls = v3t[(v3t.estimator == "seedtopic") & (v3t.component == "C") & v3t.call]
+    keys = [kk for kk in zip(v3calls.niche, v3calls.s, v3calls.r, v3calls.d)
+            if dis[kk[0]] in STATE_NICHES]
+    if not keys:
+        raise ValueError(f"no v3 calls in {STATE_NICHES}")
+    X, genes = expression(data)
+    lib = np.maximum(data.lib, 1).astype(np.float64)
+    lig_units = [f.split(":", 1)[1] for f in data.feats if f.startswith("L:")]
+    rec_units = [f.split(":", 1)[1] for f in data.feats if f.startswith("R:")]
+    exclude = {g for u in lig_units + rec_units for g in u.split("_")}
+    remap = np.full(data.n_units, -1)
+    remap[np.flatnonzero(data.unit_mask)] = np.arange(int(data.unit_mask.sum()))
+    keep = data.unit_mask[data.unit[data.src]]
+    eu = remap[data.unit[data.src]]
+    grp = data.group[data.src]
+    U = int(data.unit_mask.sum())
+    cell_ok = data.unit_mask[data.unit]
+    ref_dose = pd.read_csv(OUT / "dose.csv")
+    rows, mk_rows = [], []
+    for (k, s, r, d) in keys:
+        f = data.seeds[pn[d]]["features"]
+        li = [lig_units.index(x[2:]) for x in f if x.startswith("L:")]
+        ri = [rec_units.index(x[2:]) for x in f if x.startswith("R:")]
+        Ls = data.L[:, li].sum(1).astype(np.float64)
+        Rs = data.R[:, ri].sum(1).astype(np.float64)
+        Rr = Rs / lib * LIB_SCALE
+        e_k = np.flatnonzero(keep & (data.ct[data.src] == s) & (data.ct[data.dst] == r)
+                             & (grp == k))
+        base = {"niche": dis[k], "sender": tn[s], "receiver": tn[r], "program": pn[d]}
+        D_lig = dose_diff(Ls > 0, Rr, e_k, eu, U, data)
+        n, mean, t, p = ttest(D_lig)
+        rows.append({**base, "control": "ligand split (step 7)", "marker": "",
+                     "n": n, "mean": mean, "t": t, "p": p})
+        chk = ref_dose[(ref_dose.niche == dis[k]) & (ref_dose.sender == tn[s])
+                       & (ref_dose.receiver == tn[r]) & (ref_dose.program == pn[d])]
+        if len(chk) != 1 or not np.isclose(chk.t.iloc[0], t, equal_nan=True):
+            raise ValueError(f"step 7 not reproduced for {base}")
+        c_s = np.flatnonzero(cell_ok & (data.ct == s) & (data.group == k))
+        c_r = np.flatnonzero(cell_ok & (data.ct == r) & (data.group == k))
+        for side, cells, score in (("sender", c_s, Ls), ("receiver", c_r, Rs)):
+            for g, rho, share in top_markers(X, genes, cells, score, lib, exclude):
+                mk_rows.append({**base, "side": side, "marker": g, "pearson_r": rho,
+                                "share_expressing": share, "n_cells": len(cells)})
+                x = np.asarray(X[:, genes.index(g)].todense()).ravel()
+                if side == "sender":
+                    D_m = dose_diff(x > 0, Rr, e_k, eu, U, data)
+                    n, mean, t, p = ttest(D_m)
+                    rows.append({**base, "control": "(a) sender split by marker", "marker": g,
+                                 "n": n, "mean": mean, "t": t, "p": p})
+                    n, mean, t, p = ttest(D_lig - D_m)
+                    rows.append({**base, "control": "(a) ligand split minus marker split",
+                                 "marker": g, "n": n, "mean": mean, "t": t, "p": p})
+                else:
+                    D_m = dose_diff(Ls > 0, x / lib * LIB_SCALE, e_k, eu, U, data)
+                    n, mean, t, p = ttest(D_m)
+                    rows.append({**base, "control": "(b) receiver marker as outcome",
+                                 "marker": g, "n": n, "mean": mean, "t": t, "p": p})
+    st_ = pd.DataFrame(rows)
+    mk = pd.DataFrame(mk_rows)
+    st_.to_csv(OUT / "state.csv", index=False)
+    mk.to_csv(OUT / "state_markers.csv", index=False)
+    lines = ["# TNiche follow-up: shared-state control for the CEACAM calls (descriptive)", "",
+             "## 8. Markers", "", md(mk), "", "## 8. Controls", "", md(st_)]
+    (OUT / "state.md").write_text("\n".join(lines))
+    print("\n".join(lines))
+
+
 def named(df, dis, tn, pn):
     d = df.copy()
     d["niche_name"] = [dis[k] for k in d.niche]
@@ -420,12 +555,15 @@ def main():
     g.add_argument("--fit", action="store_true")
     g.add_argument("--analyse", action="store_true")
     g.add_argument("--robust", action="store_true")
+    g.add_argument("--state", action="store_true")
     ap.add_argument("--device", default="cuda:0")
     args = ap.parse_args()
     if args.fit:
         fit(args.device)
     elif args.robust:
         robust()
+    elif args.state:
+        state()
     else:
         analyse()
 

@@ -12,6 +12,7 @@
 #   sbatch experiments/cellpair/submit_tniche_followup.sbatch
 #   STEP=analyse sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch   (reuse scores)
 #   STEP=robust sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch    (reuse scores)
+#   STEP=state sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch     (after robust)
 set -eo pipefail
 cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
 CP=experiments/cellpair
@@ -28,6 +29,8 @@ if [ "${STEP:-all}" = "all" ]; then
 fi
 if [ "${STEP:-all}" = "robust" ]; then
     python $CP/tniche_followup.py --robust
+elif [ "${STEP:-all}" = "state" ]; then
+    python $CP/tniche_followup.py --state
 else
     python $CP/tniche_followup.py --analyse
 fi
