@@ -1,0 +1,18 @@
+#!/bin/bash -l
+#SBATCH --job-name=crc_contact
+#SBATCH --partition=deeplearning
+#SBATCH --account=default
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=24
+#SBATCH --mem=300G
+#SBATCH --time=24:00:00
+#SBATCH --output=experiments/cellpair/slurm_crc_contact_%x_%j.out
+# Stage 1 of crc_contact_study.py, one validation seed per job (seed-major: submit 70..74 in order).
+# for s in 70 71 72 73 74; do sbatch --job-name=crc_contact_s$s experiments/cellpair/submit_crc_contact_sim.sbatch $s; done
+set -eo pipefail
+cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+nvidia-smi -L || true
+SNAP=experiments/cellpair/.run_crc_contact_sim.${SLURM_JOB_ID:-local}.sh
+cp experiments/cellpair/run_crc_contact_sim.sh "$SNAP"
+trap 'rm -f "$SNAP"' EXIT
+bash "$SNAP" "$1"
