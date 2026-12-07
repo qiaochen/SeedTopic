@@ -7,7 +7,7 @@
 #SBATCH --mem=200G
 #SBATCH --time=4:00:00
 #SBATCH --output=experiments/cellpair/slurm_crc_presence_smoke_%j.out
-# Plumbing smoke of crc_presence_study.py: smoke seed, 30 epochs, null and recvonly_16, separate
+# Plumbing smoke of crc_presence_study.py: smoke seed, 30 epochs, contact_16 (null and recvonly_16 done in job 6011639), separate
 # output root (never read by the summariser), then the summariser and futility check on it.
 set -eo pipefail
 cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
@@ -19,8 +19,8 @@ eval "$(micromamba shell hook -s bash)"
 micromamba activate seededntm
 echo "=== crc presence smoke ($(date)) git=$(git rev-parse HEAD 2>/dev/null || echo NA) ==="
 python -m pytest -q -p no:cacheprovider $CP/tests_ext/test_crc_presence_study.py
-rm -rf "$OUT"
-for sc in null recvonly_16; do
+rm -rf "$OUT"/sim_contact_16_s95
+for sc in contact_16; do
     python $CP/crc_presence_study.py --sim --scenario $sc --seed 95 --n_epochs 30 --out_root "$OUT" --device cuda:0
 done
 python - <<EOF

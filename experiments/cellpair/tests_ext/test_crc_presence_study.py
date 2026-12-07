@@ -116,30 +116,34 @@ def fake_sim(scenario):
 
 
 def test_truth_planted_shared_genes_and_traps():
-    true, aff, trap = cp.presence_truth(fake_sim("null"))
-    assert true == {(0, 1, 0), (1, 2, 1), (2, 3, 2)} and trap == set()
+    true, aff, trap, cc = cp.presence_truth(fake_sim("null"))
+    assert true == {(0, 1, 0), (1, 2, 1), (2, 3, 2)} and trap == set() and cc == set()
     assert aff == {(0, 1, 4)}
-    true, aff, trap = cp.presence_truth(fake_sim("contact_16"))
-    assert (3, 4, 3) in true
-    true, aff, trap = cp.presence_truth(fake_sim("recvonly_16"))
-    assert trap == {(3, 4, 3)} and (3, 4, 3) not in true | aff
+    true, aff, trap, cc = cp.presence_truth(fake_sim("contact_16"))
+    assert (3, 4, 3) in true and cc == {(3, 4, 3)} and trap == set()
+    true, aff, trap, cc = cp.presence_truth(fake_sim("recvonly_16"))
+    assert trap == {(3, 4, 3)} and (3, 4, 3) not in true | aff and cc == set()
 
 
 def test_evaluate_counts():
-    truth = ({(0, 1, 0), (1, 2, 1)}, {(0, 1, 4)}, {(3, 4, 3)})
+    truth = ({(0, 1, 0), (1, 2, 1), (3, 4, 3)}, {(0, 1, 4)}, set(), {(3, 4, 3)})
     tb = pd.DataFrame({"component": ["C"] * 5 + ["C_nc"], "s": [0, 1, 0, 3, 2, 0],
                        "r": [1, 2, 1, 4, 2, 1], "d": [0, 1, 4, 3, 0, 0],
+                       "t": [5.0, 1.0, 4.0, 7.5, 3.0, 2.0],
                        "call": [True, False, True, True, True, True]})
     e = cp.evaluate(tb, truth)
-    assert e["n_calls"] == 4 and e["n_false"] == 2 and e["n_true_called"] == 1
-    assert e["power"] == 0.5 and e["trap_called"] == 1 and e["C_nc_calls"] == 1
-    assert np.isclose(e["fdp"], 0.5)
+    assert e["n_calls"] == 4 and e["n_false"] == 1 and e["n_true_called"] == 2
+    assert e["contact_called"] == 1 and e["t_contact_cell"] == 7.5 and e["trap_called"] == 0
+    assert e["C_nc_calls"] == 1 and np.isclose(e["fdp"], 0.25)
+    trap = ({(0, 1, 0)}, set(), {(3, 4, 3)}, set())
+    e = cp.evaluate(tb, trap)
+    assert e["trap_called"] == 1 and e["contact_called"] == 0 and e["n_false"] == 3
 
 
 def runs_frame(rows):
     base = {"rule": "both", "n_tests": 10, "n_calls": 3, "n_false": 0, "fdp": 0.0, "n_true": 3,
             "n_true_tested": 3, "n_true_called": 3, "power": 1.0, "trap_called": 0,
-            "C_nc_calls": 0}
+            "contact_called": 1, "C_nc_calls": 0}
     return pd.DataFrame([{**base, **r} for r in rows])
 
 
@@ -152,7 +156,7 @@ def test_verdicts_pass_and_futility():
            for s in cp.SEEDS[:2]]
     v = cp.verdicts(runs_frame(bad))
     assert v["seedtopic"]["futile"] and not v["model_free"]["futile"]
-    low = [{"scenario": "null", "seed": s, "estimator": e, "power": 0.0}
+    low = [{"scenario": "contact_16", "seed": s, "estimator": e, "contact_called": 0}
            for s in cp.SEEDS[:3] for e in cp.ESTIMATORS]
     v = cp.verdicts(runs_frame(low))
     assert all(x["futile"] for x in v.values())

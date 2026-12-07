@@ -53,7 +53,12 @@ patient (cs.BASE_PROG_RATE), so they are the presence truth in every scenario.
 CRITERIA (rule both, per estimator)
   P1  every scenario: mean over seeds of FDP <= FDP_BAR; null: at most MAX_SEEDS_FALSE of 5
       seeds with any false call.
-  P2  null: mean share of the true (base) cells called >= MIN_POWER.
+  P2  contact_16: the contact cell (contact program on both ends across the niche, 8 of the
+      17 FOV blocks of every patient) called in >= MIN_SEEDS_CALLED (3) of 5 seeds. Base
+      programs are true (calls allowed) but not required: each lives in one 0.3 mm disk per
+      patient, about one FOV block, which a test pooled over units cannot be expected to see.
+      So a real-data null means no contact-specific co-activity spread over a substantial
+      share of the patients' FOVs, not absence of very local communication.
   P3  recvonly_16 and sendonly_16: trap cell called in at most MAX_SEEDS_TRAP of 5 seeds.
   P4  every scenario: at most MAX_SEEDS_NC of 5 seeds with any C_nc call.
   Usable on real data: P1-P4 all pass. Futility stop (seed-major launcher, --futility after
@@ -67,7 +72,15 @@ DECISION RULE (fixed now, before any crc_wtx presence score is computed)
   reported with per-patient means, the patient check and crc_contact_study.KNOWN_BIOLOGY.
 
 REVISION LOG
-  (none)
+  2026-12-07 smoke (seed 95, 30 epochs, job 6011639, git 390c5fa): plumbing OK (240,000 cells,
+    102 units, 1,224 C tests per side). Design error found: P2 required the base programs, but
+    they are planted in one 0.3 mm disk per patient (simulate.place_program), so the pooled
+    unit test has no power for them (t_R / t_S 0.46-1.41 seedtopic, -0.71-1.27 model_free;
+    0 of 3 called by any rule or estimator); stage 1 could not have passed. Null: no call by
+    any rule. recvonly_16: both rule 0 calls, receiver rule 2 false calls incl. the trap cell
+    (both estimators). Stage-1 jobs 6011640-45 cancelled before any run finished (no result
+    read). P2 moved to the contact_16 contact cell (>= 3 of 5 seeds), base programs true but
+    not required; contact_16 smoke before relaunch.
 
 Outputs: results_crc_presence/{sim_<scenario>_s<seed>,real_crc_wtx_presence}/
          {tests.csv.gz, summary.json[, call_checks.csv]}; summary/STAGE1.md, STAGE2.md
@@ -114,8 +127,8 @@ SMOKE_SEED = 95
 ESTIMATORS = bcs.ESTIMATORS
 SCENARIOS = ("null", "expr", "comp", "depth", "contact_16", "recvonly_16", "sendonly_16")
 TRAPS = bcs.TRAPS
-POWER_SCENARIO = "null"
-MIN_POWER = 0.5
+POWER_SCENARIO = "contact_16"
+MIN_SEEDS_CALLED = bcs.MIN_SEEDS_CALLED
 FDP_BAR = 0.10
 MAX_SEEDS_FALSE = 1
 MAX_SEEDS_TRAP = 1
@@ -131,7 +144,8 @@ logger = logging.getLogger("crc_presence_study")
 
 def constants() -> dict:
     return {"SEEDS": SEEDS, "SMOKE_SEED": SMOKE_SEED, "SCENARIOS": SCENARIOS,
-            "POWER_SCENARIO": POWER_SCENARIO, "MIN_POWER": MIN_POWER, "FDP_BAR": FDP_BAR,
+            "POWER_SCENARIO": POWER_SCENARIO, "MIN_SEEDS_CALLED": MIN_SEEDS_CALLED,
+            "FDP_BAR": FDP_BAR,
             "MAX_SEEDS_FALSE": MAX_SEEDS_FALSE, "MAX_SEEDS_TRAP": MAX_SEEDS_TRAP,
             "MAX_SEEDS_NC": MAX_SEEDS_NC, "FDR_CALL": FDR_CALL, "MIN_PATIENTS": MIN_PATIENTS,
             "MAX_DISCORDANT": MAX_DISCORDANT, "LOPO_P": LOPO_P, "RULES": RULES,
@@ -216,8 +230,9 @@ def presence_tables(data, sc: dict, est: str) -> dict:
 
 
 # ----------------------------------------------------------------------------- simulation
-def presence_truth(sim) -> tuple[set, set, set]:
-    """(true, affected, trap) cells (s, r, d) of rule both, component C (docstring)."""
+def presence_truth(sim) -> tuple[set, set, set, set]:
+    """(true, affected, trap, contact) cells (s, r, d) of rule both, component C
+    (docstring)."""
     scen = sim.scenario
     planted = list(cs.BASE_PROGRAMS) + ([cs.CONTACT_PROGRAM] if scen.startswith("contact_")
                                         else [])
@@ -229,20 +244,21 @@ def presence_truth(sim) -> tuple[set, set, set]:
         for d2, (gl, gr) in enumerate(genes):
             if d2 != d and (gl & genes[d][0] or gr & genes[d][1]):
                 aff.add((int(s), int(r), d2))
-    trap = set()
-    if scen.split("_")[0] in eb.ONE_END:
-        s, r = sim.type_pairs[cs.CONTACT_PROGRAM]
-        trap = {(int(s), int(r), cs.CONTACT_PROGRAM)}
-    return true, aff - true - trap, trap
+    s, r = sim.type_pairs[cs.CONTACT_PROGRAM]
+    cell = {(int(s), int(r), cs.CONTACT_PROGRAM)}
+    trap = cell if scen.split("_")[0] in eb.ONE_END else set()
+    contact = cell if scen.startswith("contact_") else set()
+    return true, aff - true - trap, trap, contact
 
 
 def evaluate(tb: pd.DataFrame, truth) -> dict:
-    true, aff, trap = truth
+    true, aff, trap, contact = truth
     g = tb[tb.component == "C"]
     keys = list(zip(g.s.astype(int), g.r.astype(int), g.d.astype(int)))
     is_true = np.array([k in true for k in keys], bool)
     ok = is_true | np.array([k in aff for k in keys], bool)
     is_trap = np.array([k in trap for k in keys], bool)
+    is_cc = np.array([k in contact for k in keys], bool)
     call = g.call.to_numpy(bool)
     n_calls, n_false = int(call.sum()), int((call & ~ok).sum())
     return {"n_tests": int(len(g)), "n_calls": n_calls, "n_false": n_false,
@@ -250,6 +266,8 @@ def evaluate(tb: pd.DataFrame, truth) -> dict:
             "n_true_tested": int(is_true.sum()), "n_true_called": int((call & is_true).sum()),
             "power": float((call & is_true).sum() / len(true)) if true else None,
             "trap_called": int((call & is_trap).any()),
+            "contact_called": int((call & is_cc).any()),
+            "t_contact_cell": float(g.t[is_cc].iloc[0]) if is_cc.any() else None,
             "C_nc_calls": int(tb[tb.component == "C_nc"].call.sum())}
 
 
@@ -398,15 +416,16 @@ def verdicts(runs: pd.DataFrame, n_seeds: int = len(SEEDS)) -> dict:
             crit[f"P4_nc_{scen}"] = {"value": nc, "n": n,
                                      "pass": n == n_seeds and nc <= MAX_SEEDS_NC,
                                      "reachable": nc <= MAX_SEEDS_NC}
-            if scen == POWER_SCENARIO:
+            if scen == "null":
                 fs = int((h.n_false > 0).sum()) if n else 0
                 crit["P1_null_false_seeds"] = {"value": fs, "n": n,
                                                "pass": n == n_seeds and fs <= MAX_SEEDS_FALSE,
                                                "reachable": fs <= MAX_SEEDS_FALSE}
-                pw = float(h.power.sum()) if n else 0.0
-                crit["P2_power"] = {"value": pw / n if n else None, "n": n,
-                                    "pass": n == n_seeds and pw / n_seeds >= MIN_POWER,
-                                    "reachable": (pw + n_seeds - n) / n_seeds >= MIN_POWER}
+            if scen == POWER_SCENARIO:
+                cc = int(h.contact_called.sum()) if n else 0
+                crit["P2_power"] = {"value": cc, "n": n,
+                                    "pass": n == n_seeds and cc >= MIN_SEEDS_CALLED,
+                                    "reachable": cc + n_seeds - n >= MIN_SEEDS_CALLED}
             if scen in TRAPS:
                 tc = int(h.trap_called.sum()) if n else 0
                 crit[f"P3_trap_{scen}"] = {"value": tc, "n": n,
@@ -457,7 +476,8 @@ def summarize_stage1(out_root: Path) -> dict:
                                            "pass": c["pass"], "reachable": c["reachable"]}
                                           for k, c in e["criteria"].items()])))
     cols = ["scenario", "seed", "estimator", "rule", "n_tests", "n_calls", "n_false", "fdp",
-            "n_true", "n_true_tested", "n_true_called", "trap_called", "C_nc_calls"]
+            "n_true", "n_true_tested", "n_true_called", "contact_called", "t_contact_cell",
+            "trap_called", "C_nc_calls"]
     if len(runs):
         txt.append("## Every run\n")
         txt.append(md_table(runs.sort_values(["scenario", "estimator", "rule", "seed"])[cols]))
@@ -555,7 +575,8 @@ def main(argv=None):
                 "n_edges": int(len(sim.src)), "n_units": int(sim.n_units),
                 "crop_tries": sim.crop_tries, "type_names": sim.ct_names,
                 "type_pairs": sim.type_pairs, "true": sorted(truth[0]),
-                "affected": sorted(truth[1]), "trap": sorted(truth[2])}
+                "affected": sorted(truth[1]), "trap": sorted(truth[2]),
+                "contact_cell": sorted(truth[3])}
         run(bcs.run_name(args.scenario, args.seed), sim, info, args.estimators,
             args.out_root, args.device, n_epochs, sd, truth=truth)
     else:
