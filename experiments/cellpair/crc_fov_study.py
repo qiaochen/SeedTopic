@@ -72,6 +72,13 @@ REVISION LOG
     rule: sendonly_16 in 5 of 5. model_free, rule both: contact_16 2 of 5 (mean t 4.65), expr
     1 of 5. Stage 2 job 5999185 killed out of memory at 300G (after the real sender draws,
     before the fit); resubmitted unchanged with --mem=1000G (job 6002806).
+  2026-12-07 stage 2 (job 6002806, git 55f02d6, seedtopic, early stop at 168 of 800 epochs,
+    2903 s): rule both 0 of 600 C calls and 0 of 600 C_nc calls. Descriptive only: v3 4 C
+    calls, all CRC epi_prolif -> epi_prolif (CCL t 3.95, FGF 3.97, NECTIN 5.25, THBS 3.98;
+    sender side t -0.84 / -1.71 / -2.28 / -2.84, opposite sign); sender 2 C calls (CRC
+    epi_entero -> epi_entero CCL t 4.25, receiver side t -0.48; TVA epi_secretory ->
+    epi_entero CXCL t 4.65, receiver side t 1.11). Under the pre-registered rule: no both-rule
+    call, so the differential contact communication direction stops; no further datasets.
 
 Outputs: results_crc_fov/{sim_<scenario>_s<seed>,real_crc_wtx_fov}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
