@@ -1,0 +1,18 @@
+#!/bin/bash -l
+#SBATCH --job-name=crc_presence
+#SBATCH --partition=deeplearning
+#SBATCH --account=default
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=24
+#SBATCH --mem=600G
+#SBATCH --time=24:00:00
+#SBATCH --output=experiments/cellpair/slurm_crc_presence_%x_%j.out
+# Stage 1 of crc_presence_study.py, one validation seed per job (seed-major: 100..104).
+# for s in 100 101 102 103 104; do sbatch --job-name=crc_presence_s$s experiments/cellpair/submit_crc_presence_sim.sbatch $s; done
+set -eo pipefail
+cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+nvidia-smi -L || true
+SNAP=experiments/cellpair/.run_crc_presence_sim.${SLURM_JOB_ID:-local}.sh
+cp experiments/cellpair/run_crc_presence_sim.sh "$SNAP"
+trap 'rm -f "$SNAP"' EXIT
+bash "$SNAP" "$1"
