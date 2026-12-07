@@ -71,6 +71,12 @@ REVISION LOG
     5, contact_64 5 of 5; no C_nc call. Same runs, v3 rule: recvonly_16 false calls in 5 of 5
     seeds. model_free, rule both: calibrated (no call anywhere) but contact_16 0 of 5 (mean t
     2.65). Stage 2 (job 5994383) for seedtopic only.
+  2026-12-06 stage 2 done (job 5994383, code git 5ab4e04; fit early-stopped at 255 of 800
+    epochs on 1,000,000 training documents). 800 C tests (40 niche x sender x receiver cells x
+    20 programs). Rule both: 0 calls; C_nc 0. v3 rule: 2 calls, both with a flat sender side:
+    neutrophils neutrophil -> tumor CCL (receiver t -4.56, sender t -0.71, p_both 0.485) and
+    stroma fibroblast -> tumor CCL (receiver t 9.37, sender t 0.61, p_both 0.566). Sender rule
+    alone: 0 calls (xenium_pf TNiche: 328).
 
 Outputs: results_cosmx_contact/{sim_<scenario>_s<seed>,real_cosmx_nsclc_niche}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
