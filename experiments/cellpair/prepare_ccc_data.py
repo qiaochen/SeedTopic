@@ -75,7 +75,7 @@ CRC_WTX_CLASSES = {
     "LEC": "lymphatic", "Th": "T_CD4", "Tc": "T_CD8", "B.activated": "B", "B.naive": "B",
     "PC_IgA1": "plasma", "PC_IgD": "plasma", "PC_IgG": "plasma", "PC_IgM": "plasma",
     "TAM": "macrophage", "PVM": "macrophage", "cDC": "DC", "DC.lymphoid": "DC",
-    "neutrophil": "neutrophil",
+    "neutrophil": "neutrophil", "mast": "mast",
 }
 MIN_CELLS_PER_TYPE = 20
 
