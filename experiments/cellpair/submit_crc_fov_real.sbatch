@@ -1,0 +1,27 @@
+#!/bin/bash -l
+#SBATCH --job-name=crc_fov_real
+#SBATCH --partition=deeplearning
+#SBATCH --account=default
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=300G
+#SBATCH --time=36:00:00
+#SBATCH --output=experiments/cellpair/slurm_crc_fov_real_%j.out
+# Stage 2 of crc_fov_study.py: crc_wtx, estimators that passed stage 1 only (the study
+# script refuses otherwise), then STAGE2.md. Submit with --dependency=afterok:<all stage-1 jobs>
+# so it starts only if every seed job finished without a futility stop.
+#   sbatch --dependency=afterok:J80:J81:J82:J83:J84 experiments/cellpair/submit_crc_fov_real.sbatch
+set -eo pipefail
+cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+CP=experiments/cellpair
+RES=$CP/results_crc_fov
+export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8
+nvidia-smi -L || true
+eval "$(micromamba shell hook -s bash)"
+micromamba activate seededntm
+echo "=== crc fov stage 2 ($(date)) git=$(git rev-parse HEAD 2>/dev/null || echo NA) ==="
+[ -f "$RES/summary/stage1_verdicts.json" ] || { echo "no stage-1 verdicts"; exit 1; }
+rm -rf "$RES/real_crc_wtx_fov" "$RES/work/real_crc_wtx_fov"
+python $CP/crc_fov_study.py --real --device cuda:0
+python $CP/summarize_bothends_contact.py --study crcfov --stage 2
+echo "=== done ($(date)) ==="

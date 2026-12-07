@@ -25,7 +25,7 @@ from summarize_condition_study import md  # noqa: E402
 
 PRIMARY = "both"
 STUDIES = {"bothends": "bothends_contact_study", "cosmx": "cosmx_contact_study",
-           "crc": "crc_contact_study"}
+           "crc": "crc_contact_study", "crcfov": "crc_fov_study"}
 
 
 def use_study(name: str):
