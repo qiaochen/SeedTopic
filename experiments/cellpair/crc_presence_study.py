@@ -81,6 +81,9 @@ REVISION LOG
     (both estimators). Stage-1 jobs 6011640-45 cancelled before any run finished (no result
     read). P2 moved to the contact_16 contact cell (>= 3 of 5 seeds), base programs true but
     not required; contact_16 smoke before relaunch.
+  2026-12-07 contact_16 smoke (seed 95, 30 epochs, job 6011827, git 8aec1d2): seedtopic both
+    rule 1 call, the contact cell (t 8.13), 0 false, C_nc 0; model_free both rule 0 calls
+    (contact cell t 3.65). Stage 1 launched (seeds 100-104), stage 2 chained afterok.
 
 Outputs: results_crc_presence/{sim_<scenario>_s<seed>,real_crc_wtx_presence}/
          {tests.csv.gz, summary.json[, call_checks.csv]}; summary/STAGE1.md, STAGE2.md
