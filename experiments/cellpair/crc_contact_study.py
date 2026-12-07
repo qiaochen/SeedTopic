@@ -66,6 +66,13 @@ CRITERIA (rule "both", per estimator; identical to bothends_contact_study):
   (run_crc_contact_sim.sh, summarize_bothends_contact.py --study crc --futility).
 
 REVISION LOG
+  2026-12-07 smoke (seed 98, 30 epochs, job 5998932, git 219b84a): plumbing OK (120,000 cells,
+    720,000 edges, 6 units, 232 C tests, about 280 s per seedtopic fit). contact_16: seedtopic
+    both-rule t 5.93 (v3 t 9.31), not called; recvonly_16: v3 false call (t 17.97), both rule
+    none. Stage 1 NOT launched: with 6 units (df 5) a lone call needs |t| >= 9.5 on both sides
+    at 232 tests and >= 16.3 at the 3,180 real tests (df 6: 7.9 / 12.5; cosmx_nsclc stage 1
+    passed at df 11 with 40 tests, bar 4.3). The simulation also has 14x fewer tests than the
+    real family, so its power would overstate real power. Held for a design decision.
 
 Outputs: results_crc_contact/{sim_<scenario>_s<seed>,real_crc_wtx_niche}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
