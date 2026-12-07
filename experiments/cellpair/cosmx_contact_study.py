@@ -64,6 +64,13 @@ CRITERIA (rule "both", per estimator; identical to bothends_contact_study):
   (run_cosmx_contact_sim.sh, summarize_bothends_contact.py --study cosmx --futility).
 
 REVISION LOG
+  2026-12-06 smoke (seed 97, 30 epochs, contact_16 and recvonly_16; job 5994377): plumbing OK.
+  2026-12-06 stage 1: seedtopic PASSED, model_free FAILED V2 (45 of 45 runs, jobs 5994378-82,
+    git 5ab4e04). seedtopic, rule both: no call in null / expr / comp / depth or either trap
+    (0 of 5 seeds each); contact FDP 0; contact_16 called 5 of 5 (mean t 5.78), contact_4 1 of
+    5, contact_64 5 of 5; no C_nc call. Same runs, v3 rule: recvonly_16 false calls in 5 of 5
+    seeds. model_free, rule both: calibrated (no call anywhere) but contact_16 0 of 5 (mean t
+    2.65). Stage 2 (job 5994383) for seedtopic only.
 
 Outputs: results_cosmx_contact/{sim_<scenario>_s<seed>,real_cosmx_nsclc_niche}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
