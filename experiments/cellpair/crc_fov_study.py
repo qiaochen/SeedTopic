@@ -64,6 +64,14 @@ REVISION LOG
     (contact cell, t 4.58). recvonly_16: both rule 0 calls (seedtopic and model_free); v3 6
     false calls. Stage 1 chained: seeds 80-84 jobs 5999180-84 (each afterok the previous),
     stage 2 job 5999185 (afterok all).
+  2026-12-07 stage 1: seedtopic PASSED, model_free FAILED V2 (45 of 45 runs, jobs 5999180-84,
+    git a9684b1 / 3445f91; seeds 81-84 moved to parallel and 250G while queued, no code
+    change). seedtopic, rule both: no call in null / expr / comp / depth or either trap (0 of 5
+    seeds each); contact FDP 0; contact_4 / 16 / 64 called 5 of 5 each (mean t 5.62 / 11.38 /
+    16.05); no C_nc call. Same runs, v3 rule: recvonly_16 false calls in 5 of 5 seeds; sender
+    rule: sendonly_16 in 5 of 5. model_free, rule both: contact_16 2 of 5 (mean t 4.65), expr
+    1 of 5. Stage 2 job 5999185 killed out of memory at 300G (after the real sender draws,
+    before the fit); resubmitted unchanged with --mem=1000G (job 6002806).
 
 Outputs: results_crc_fov/{sim_<scenario>_s<seed>,real_crc_wtx_fov}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
