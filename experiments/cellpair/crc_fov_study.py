@@ -58,6 +58,12 @@ CRITERIA (rule "both", per estimator; identical to bothends_contact_study): V1 n
   stop after every run (run_crc_fov_sim.sh, summarize_bothends_contact.py --study crcfov).
 
 REVISION LOG
+  2026-12-07 smoke (seed 96, 30 epochs, job 5999179, git a9684b1): plumbing OK (240,000 cells,
+    1,440,000 edges, 102 units, 368 C tests, about 450 s per seedtopic fit). contact_16:
+    seedtopic both rule 4 calls, 0 false, contact cell called (t 12.34); model_free 1 call
+    (contact cell, t 4.58). recvonly_16: both rule 0 calls (seedtopic and model_free); v3 6
+    false calls. Stage 1 chained: seeds 80-84 jobs 5999180-84 (each afterok the previous),
+    stage 2 job 5999185 (afterok all).
 
 Outputs: results_crc_fov/{sim_<scenario>_s<seed>,real_crc_wtx_fov}/
          {tests.csv.gz, summary.json[, patient_check.csv]}
