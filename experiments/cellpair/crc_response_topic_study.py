@@ -97,7 +97,20 @@ DECISION RULE (fixed before any real score is computed)
   replicated paracrine CCC findings.
 
 REVISION LOG
-  (none)
+  2026-12-08 smoke (seed 94, 30 epochs, job 6016607, git c901136): plumbing OK (105,000 cells,
+    500 genes, 18 pathways, ~55s per seedtopic fit). signal_med: seedtopic 3/3 true called
+    (power 1.0, FDP 0.0, perm 0), model_free 2/3 (power 0.667, FDP 0.0, perm 0). spillover:
+    0 calls and 0 perm calls for both estimators.
+  2026-12-08 stage 1 FUTILITY STOP at 24 of 30 runs (jobs 6016608-12, git c901136; backed up
+    to _backups/crc_response_topic_stage1_partial_24runs/; stage 2 job 6016613 cancelled).
+    Calibration V1 and V3 passed cleanly (seedtopic: 0 false calls in null 5/5, niche_field
+    3/3, intrinsic_state 4/4, spillover 3/3, signal_med 4/4; signal_strong FDP 0.050, power
+    12/15 = 0.800 vs model_free 9/15 = 0.600; 0 perm_calls across all 24 runs). Failed
+    criterion: V2_power on signal_med — seedtopic 0.250 over 4 seeds (max reachable 0.400 <
+    0.50), model_free 0.333 (max reachable 0.467 < 0.50). Root cause: df = 5-6 t-test tail
+    penalty across 160 tests (10/12 planted pairs were positive in 100% of patients with
+    t = 4.2-9.4, e.g. t = 6.36 -> q = 0.057, t = 6.46 -> q = 0.052; seedtopic mean_gamma
+    exceeded model_free on 12/12 planted pairs). Stage 2 not launched.
 
 Outputs: results_crc_response_topic/{sim_<scenario>_s<seed>,real_crc_wtx_response}/
          {tests.csv.gz, patient_gammas.csv.gz, summary.json[, call_checks.csv]};
