@@ -86,7 +86,7 @@ REVISION LOG
     (contact cell t 3.65). Stage 1 launched (seeds 100-104), stage 2 chained afterok.
   2026-12-07 stage 1 PASSED for seedtopic and model_free (35 of 35 runs, jobs 6011877-81, git
     74788fe): rule both, no false call and no C_nc call in any run; trap cell never called;
-    contact_16 contact cell called 5 of 5 (seedtopic) and >= 3 of 5 (model_free). Receiver
+    contact_16 contact cell called 5 of 5 (seedtopic, t 6.26-7.99) and 3 of 5 (model_free). Receiver
     rule alone called the recvonly_16 trap, sender rule alone the sendonly_16 trap.
   2026-12-07 stage 2 (job 6011882, git 74788fe; seedtopic early stop at 168 of 800 epochs):
     rule both 0 of 2,080 C calls for seedtopic and model_free; C_nc 0. Descriptive: seedtopic
