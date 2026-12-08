@@ -232,9 +232,10 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     logger.info("Start %s score git=%s cells=%d edges=%d types=%d programs=%d seeds_md5=%s",
                 TAG, cns.git_commit(), N, len(d.src), S, D, seeds_md5)
 
+    src, dst = d.src, z["dst"]
     # 1. Fit canonical SeedTopic on real directional edges [L_src ; R_dst]
-    pairs = {"real": (d.src, d.dst)}
-    n_docs = int(((np.asarray(d.L.sum(1)).ravel()[d.src] + np.asarray(d.R.sum(1)).ravel()[d.dst]) > 0).sum())
+    pairs = {"real": (src, dst)}
+    n_docs = int(((np.asarray(d.L.sum(1)).ravel()[src] + np.asarray(d.R.sum(1)).ravel()[dst]) > 0).sum())
     n_train = min(n_docs, cs.MAX_TRAIN_DOCS)
     early_stop = n_train >= scs.EARLY_STOP_MIN_DOCS
     t1 = time.time()
@@ -248,12 +249,12 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     # 2. Compute model_free cognate LR product on exact same edges
     t2 = time.time()
     Ln, Rn = cs.normalise(d.L, lib), cs.normalise(d.R, lib)
-    sc_mf = cs.mf_edge_scores(Ln, Rn, d.src, d.dst, d.lig, d.rec, programs).astype(np.float32)
+    sc_mf = cs.mf_edge_scores(Ln, Rn, src, dst, d.lig, d.rec, programs).astype(np.float32)
     logger.info("model_free done in %.0fs", time.time() - t2)
 
     # 3. Per-cell directional communication profiles [N, 2*D] summing to 1
-    prof_st = cell_comm_profiles(d.src, d.dst, sc_st, N)
-    prof_mf = cell_comm_profiles(d.src, d.dst, sc_mf, N)
+    prof_st = cell_comm_profiles(src, dst, sc_st, N)
+    prof_mf = cell_comm_profiles(src, dst, sc_mf, N)
 
     # 4. NicheNet v2 downstream target scores (strictly non-LR genes) per cell [N, 18]
     lr_genes = {g for u in list(z["ligand_units"]) + list(z["receptor_units"]) for g in str(u).split("_")}
@@ -269,9 +270,9 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     P = len(pats)
     p2i = {p: i for i, p in enumerate(pats)}
     pat_i = np.array([p2i[p] for p in patient], dtype=np.int64)
-    src_pat = pat_i[d.src]
-    src_niche = niche[d.src]
-    src_ct, dst_ct = ct[d.src], ct[d.dst]
+    src_pat = pat_i[src]
+    src_niche = niche[src]
+    src_ct, dst_ct = ct[src], ct[dst]
 
     pw_rows, pair_rows = [], []
     for est, sc in (("seedtopic", sc_st), ("model_free", sc_mf)):
