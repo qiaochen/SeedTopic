@@ -38,3 +38,27 @@ def test_eb_paired_t_and_lopo():
     bad = np.array([0.5, 0.5, 0.5, 0.5, -0.4, -0.4])
     _, holds_bad = ch.lopo_check_1d(bad, bad.mean())
     assert not holds_bad
+
+
+def test_edge_lr_rate_breaks_simplex_closure():
+    # Edge 0 (REF): pw0=10, pw1=10, total=20 -> theta=[0.5, 0.5], lib=1000+1000=2000 -> lr_rate=100
+    # Edge 1 (CRC): pw0=100, pw1=30, total=130 -> theta=[100/130, 30/130] (pw1 DROPS on simplex!)
+    # Multiplying theta by edge_lr_rate recovers pw0=500 (+400%) and pw1=150 (+200%) — BOTH UP!
+    L_sum = np.array([10.0, 65.0])
+    R_sum = np.array([10.0, 65.0])
+    lib = np.array([1000.0, 1000.0])
+    src = np.array([0, 1])
+    dst = np.array([0, 1])
+    rate = ch.edge_lr_rate(L_sum, R_sum, lib, src, dst)
+    theta = np.array([[0.5, 0.5], [100.0 / 130.0, 30.0 / 130.0]])
+    sc_rate = theta * rate[:, None]
+    assert theta[1, 1] < theta[0, 1]  # simplex closure makes pw1 appear down
+    assert sc_rate[1, 0] > sc_rate[0, 0] and sc_rate[1, 1] > sc_rate[0, 1]  # NB-rate shows both up
+
+
+def test_sharpen_profiles_preserves_simplex_and_increases_contrast():
+    P = np.array([[0.6, 0.3, 0.1], [0.0, 0.0, 0.0]])
+    Q = ch.sharpen_profiles(P, power=3.0)
+    assert np.allclose(Q.sum(1), 1.0)
+    assert Q[0, 0] > P[0, 0] and Q[0, 2] < P[0, 2]
+    assert np.allclose(Q[1], 1.0 / 3.0)

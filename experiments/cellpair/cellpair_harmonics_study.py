@@ -168,6 +168,28 @@ def lopo_check_1d(vals: np.ndarray, sign: float) -> tuple[float, bool]:
     return float(worst), bool(holds)
 
 
+def sharpen_profiles(P: np.ndarray, power: float) -> np.ndarray:
+    """Power-sharpen per-cell communication distributions (row-normalised, sums to 1)."""
+    P = np.asarray(P, dtype=np.float64)
+    if (P < 0).any() or not np.isfinite(P).all():
+        raise ValueError("profiles must be finite and non-negative")
+    Q = np.power(P, power)
+    rs = Q.sum(1, keepdims=True)
+    out = np.divide(Q, rs, out=np.full_like(Q, 1.0 / P.shape[1]), where=rs > 0)
+    return out.astype(np.float32)
+
+
+def edge_lr_rate(L_sum: np.ndarray, R_sum: np.ndarray, lib: np.ndarray,
+                 src: np.ndarray, dst: np.ndarray) -> np.ndarray:
+    """Library-normalised total LR count per directed edge (per 10k UMIs).
+    Multiplying simplex topic proportions theta[e, d] by edge_lr_rate[e] yields the
+    non-compositional NB expected pathway rate, eliminating simplex closure artefacts.
+    """
+    num = np.asarray(L_sum[src], dtype=np.float64) + np.asarray(R_sum[dst], dtype=np.float64)
+    den = np.maximum(np.asarray(lib[src], dtype=np.float64) + np.asarray(lib[dst], dtype=np.float64), 1.0)
+    return (num / den * 1e4).astype(np.float32)
+
+
 def cell_comm_profiles(src: np.ndarray, dst: np.ndarray, scores: np.ndarray, n_cells: int) -> np.ndarray:
     """Aggregate directed edge scores [E, D] into per-cell directional communication profiles
     [n_cells, 2*D] = [outgoing_D, incoming_D], row-normalised so each cell sums to 1.
@@ -246,13 +268,18 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     sc_st = sc_st_dict["real"].astype(np.float32)
     logger.info("SeedTopic done in %.0fs: %s", time.time() - t1, st_info)
 
-    # 2. Compute model_free cognate LR product on exact same edges
+    # 2. Non-compositional NB-rate SeedTopic (theta * edge_lr_rate) + model_free cognate LR product
     t2 = time.time()
+    L_sum = np.asarray(d.L.sum(1)).ravel()
+    R_sum = np.asarray(d.R.sum(1)).ravel()
+    lr_rate = edge_lr_rate(L_sum, R_sum, lib, src, dst)
+    sc_st_rate = (sc_st * lr_rate[:, None]).astype(np.float32)
     Ln, Rn = cs.normalise(d.L, lib), cs.normalise(d.R, lib)
     sc_mf = cs.mf_edge_scores(Ln, Rn, src, dst, d.lig, d.rec, programs).astype(np.float32)
-    logger.info("model_free done in %.0fs", time.time() - t2)
+    logger.info("seedtopic_rate + model_free done in %.0fs", time.time() - t2)
 
     # 3. Per-cell directional communication profiles [N, 2*D] summing to 1
+    prof_st_rate = cell_comm_profiles(src, dst, sc_st_rate, N)
     prof_st = cell_comm_profiles(src, dst, sc_st, N)
     prof_mf = cell_comm_profiles(src, dst, sc_mf, N)
 
@@ -275,7 +302,7 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     src_ct, dst_ct = ct[src], ct[dst]
 
     pw_rows, pair_rows = [], []
-    for est, sc in (("seedtopic", sc_st), ("model_free", sc_mf)):
+    for est, sc in (("seedtopic_rate", sc_st_rate), ("seedtopic_prop", sc_st), ("model_free", sc_mf)):
         eps = EPS_FRAC * np.maximum(sc.mean(0), 1e-9)
         for case_dom in ("CRC", "TVA"):
             # (a) Pathway-level overall communication O: log(mean_edge_score + eps) per patient x domain
@@ -370,7 +397,7 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
 
     np.savez_compressed(
         out_dir / "profiles.npz",
-        prof_st=prof_st, prof_mf=prof_mf, Y_nn=Y_nn.astype(np.float32),
+        prof_st_rate=prof_st_rate, prof_st=prof_st, prof_mf=prof_mf, Y_nn=Y_nn.astype(np.float32),
         coords=coords.astype(np.float32), ct=ct.astype(np.int16),
         patient=patient, niche=niche, sample=sample,
         type_names=np.array(type_names), program_names=np.array(program_names),
@@ -396,6 +423,7 @@ def _fit_harmonics_mode(
     patient: np.ndarray,
     niche: np.ndarray,
     mode: str,
+    threshold: float = HARMONICS_PARAMS["threshold"],
 ) -> tuple[np.ndarray, dict]:
     """Run Harmonics_Model with Control = REF slices (7 pts) and Condition = CRC slices (6 pts)."""
     import anndata as ad
@@ -435,7 +463,7 @@ def _fit_harmonics_mode(
     model.initialize_clusters(Qmax=h["Qmax"])
     model.hier_dist_match()
     try:
-        model.select_solution(auto=True, metric=h["metric"], threshold=h["threshold"],
+        model.select_solution(auto=True, metric=h["metric"], threshold=threshold,
                               return_adata=False, plot=False, save=False)
     except ValueError as e:
         logger.warning("%s basic auto selection failed (%s); using fewest niches", mode, e)
@@ -449,11 +477,11 @@ def _fit_harmonics_mode(
 
     n_csn = 0
     try:
-        model.initialize_clusters_cond(threshold=h["threshold"],
+        model.initialize_clusters_cond(threshold=threshold,
                                        min_cell_per_niche=h["min_cell_per_niche"],
                                        Rmax=h["Rmax"])
         model.hier_dist_match_cond()
-        model.select_solution_cond(auto=True, metric=h["metric"], threshold=h["threshold"],
+        model.select_solution_cond(auto=True, metric=h["metric"], threshold=threshold,
                                    return_adata=False, plot=False, save=False)
         cond_labs = [int(x) for x in model.cn_label_cond]
         summ = [int(x) for x in model.cn_label_summary_cond]
@@ -464,13 +492,15 @@ def _fit_harmonics_mode(
     except Exception as e:
         logger.warning("%s cond CSN selection failed (%s); basic only", mode, e)
 
-    return labels, {"mode": mode, "n_basic": len(basic_ids), "n_csn": int(n_csn),
+    return labels, {"mode": mode, "threshold": float(threshold),
+                    "n_basic": len(basic_ids), "n_csn": int(n_csn),
                     "n_ctrl_slices": len(ctrl_slices), "n_case_slices": len(case_slices)}
 
 
 def run_harmonics(out_dir: Path):
     z = np.load(out_dir / "profiles.npz", allow_pickle=True)
-    prof_st, prof_mf, Y_nn = z["prof_st"], z["prof_mf"], z["Y_nn"]
+    prof_st_rate = z["prof_st_rate"] if "prof_st_rate" in z.files else z["prof_st"]
+    prof_mf, Y_nn = z["prof_mf"], z["Y_nn"]
     coords, ct = z["coords"], z["ct"]
     patient = z["patient"].astype(str)
     niche = z["niche"].astype(str)
@@ -483,9 +513,18 @@ def run_harmonics(out_dir: Path):
     lab_df = pd.DataFrame({"patient": patient, "niche": niche, "cell_type": ct_str})
     mode_diags, csn_rows = {}, []
 
-    for mode, feat in (("seedtopic_comm", prof_st), ("model_free_comm", prof_mf), ("celltype_only", None)):
+    modes = [
+        ("seedtopic_rate_thr0025", prof_st_rate, 0.025),
+        ("seedtopic_rate_sharp3", sharpen_profiles(prof_st_rate, 3.0), 0.1),
+        ("model_free_thr0025", prof_mf, 0.025),
+        ("model_free_sharp3", sharpen_profiles(prof_mf, 3.0), 0.1),
+        ("celltype_only", None, 0.1),
+    ]
+    st_pw = prof_st_rate[:, :D] + prof_st_rate[:, D:]
+
+    for mode, feat, thr in modes:
         t0 = time.time()
-        labs, diag = _fit_harmonics_mode(feat, ct_str, coords, patient, niche, mode)
+        labs, diag = _fit_harmonics_mode(feat, ct_str, coords, patient, niche, mode, threshold=thr)
         diag["runtime_s"] = round(time.time() - t0, 1)
         mode_diags[mode] = diag
         lab_df[mode] = labs
@@ -496,8 +535,6 @@ def run_harmonics(out_dir: Path):
         basic_mask = crc_mask & np.char.startswith(labs.astype(str), "B")
         crc_pats = sorted(np.unique(patient[crc_mask]).tolist())
         csn_names = sorted({str(x) for x in labs[crc_mask] if str(x).startswith("R")})
-        # Use SeedTopic pathway profile (sum of outgoing + incoming per pathway) to characterise CSNs
-        st_pw = prof_st[:, :D] + prof_st[:, D:]
         for csn in csn_names:
             m = crc_mask & (labs == csn)
             pat_shares = [float((m & (patient == p)).sum() / max((crc_mask & (patient == p)).sum(), 1))
@@ -577,15 +614,19 @@ def run_report(out_dir: Path):
     txt.append("## 2. Sender -> Receiver x Pathway differential communication summary (BH q < 0.05 & LOPO)\n")
     srows = []
     for (est, ctr), g in pairs.groupby(["estimator", "contrast"]):
+        lv = g.call & g.lopo_holds
         srows.append({"estimator": est, "contrast": ctr, "tests": len(g),
                       "bh_calls": int(g.call.sum()),
-                      "lopo_validated": int((g.call & g.lopo_holds).sum())})
+                      "lopo_total": int(lv.sum()),
+                      "lopo_pos": int((lv & (g.logFC > 0)).sum()),
+                      "lopo_neg": int((lv & (g.logFC < 0)).sum())})
     txt.append(_md(pd.DataFrame(srows)))
 
-    txt.append("### Top 20 LOPO-validated SeedTopic CRC_vs_REF sender -> receiver calls\n")
-    top_p = pairs[(pairs.estimator == "seedtopic") & (pairs.contrast == "CRC_vs_REF") & pairs.call & pairs.lopo_holds]
-    txt.append(_md(top_p.sort_values("q").head(20)[["sender", "receiver", "program", "n_patients",
-                                                    "n_same_sign", "logFC", "t_mod", "q", "lopo_worst_p"]]))
+    txt.append("### Top 25 positive LOPO-validated seedtopic_rate CRC_vs_REF sender -> receiver calls\n")
+    top_p = pairs[(pairs.estimator == "seedtopic_rate") & (pairs.contrast == "CRC_vs_REF")
+                  & pairs.call & pairs.lopo_holds & (pairs.logFC > 0)]
+    txt.append(_md(top_p.sort_values("t_mod", ascending=False).head(25)[
+        ["sender", "receiver", "program", "n_patients", "n_same_sign", "logFC", "t_mod", "q", "lopo_worst_p"]]))
 
     txt.append("## 3. Harmonics Condition-Specific Communication Niches (REF control vs CRC condition)\n")
     txt.append(_md(pd.DataFrame(list(summ.get("harmonics", {}).values()))))
