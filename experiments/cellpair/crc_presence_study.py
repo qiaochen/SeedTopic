@@ -84,6 +84,19 @@ REVISION LOG
   2026-12-07 contact_16 smoke (seed 95, 30 epochs, job 6011827, git 8aec1d2): seedtopic both
     rule 1 call, the contact cell (t 8.13), 0 false, C_nc 0; model_free both rule 0 calls
     (contact cell t 3.65). Stage 1 launched (seeds 100-104), stage 2 chained afterok.
+  2026-12-07 stage 1 PASSED for seedtopic and model_free (35 of 35 runs, jobs 6011877-81, git
+    74788fe): rule both, no false call and no C_nc call in any run; trap cell never called;
+    contact_16 contact cell called 5 of 5 (seedtopic) and >= 3 of 5 (model_free). Receiver
+    rule alone called the recvonly_16 trap, sender rule alone the sendonly_16 trap.
+  2026-12-07 stage 2 (job 6011882, git 74788fe; seedtopic early stop at 168 of 800 epochs):
+    rule both 0 of 2,080 C calls for seedtopic and model_free; C_nc 0. Descriptive: seedtopic
+    receiver rule 65 calls, sender rule 128 (model_free 0 / 1); 2 cells are called by each
+    side's own BH (fibroblast -> epi_prolif COLLAGEN, t_R 3.58 / t_S 4.07, p_both 4.2e-4;
+    plasma -> epi_prolif MHC-II, 4.62 / 3.12, p_both 1.9e-3) but not by the pre-registered
+    both rule (smallest q_both 0.87). Under the DECISION RULE: no finding; SeedTopic's contact
+    rule detects no contact-specific communication on crc_wtx, and the contact-communication
+    goal is closed for it. The two cells are hypotheses only (testable on an independent
+    cohort, not claims).
 
 Outputs: results_crc_presence/{sim_<scenario>_s<seed>,real_crc_wtx_presence}/
          {tests.csv.gz, summary.json[, call_checks.csv]}; summary/STAGE1.md, STAGE2.md

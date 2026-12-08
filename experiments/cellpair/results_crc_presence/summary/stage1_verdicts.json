@@ -1,0 +1,232 @@
+{
+ "seedtopic": {
+  "criteria": {
+   "P1_fdp_null": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_null": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_null_false_seeds": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_expr": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_expr": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_comp": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_comp": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_depth": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_depth": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_contact_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_contact_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P2_power": {
+    "value": 5,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_recvonly_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_recvonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P3_trap_recvonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_sendonly_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_sendonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P3_trap_sendonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   }
+  },
+  "complete": true,
+  "usable": true,
+  "futile": false
+ },
+ "model_free": {
+  "criteria": {
+   "P1_fdp_null": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_null": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_null_false_seeds": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_expr": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_expr": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_comp": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_comp": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_depth": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_depth": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_contact_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_contact_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P2_power": {
+    "value": 3,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_recvonly_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_recvonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P3_trap_recvonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P1_fdp_sendonly_16": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P4_nc_sendonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "P3_trap_sendonly_16": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   }
+  },
+  "complete": true,
+  "usable": true,
+  "futile": false
+ }
+}

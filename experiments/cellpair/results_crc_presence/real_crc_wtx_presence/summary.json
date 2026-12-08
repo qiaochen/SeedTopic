@@ -1,0 +1,470 @@
+{
+ "name": "real_crc_wtx_presence",
+ "estimators": {
+  "seedtopic": {
+   "runtime_s": 2944.9,
+   "n_train": 1000000,
+   "early_stop": true,
+   "n_epochs_run": 168,
+   "n_tests_both": 2080,
+   "n_calls_both": 0,
+   "n_calls_C_nc_both": 0,
+   "n_tests_receiver": 2080,
+   "n_calls_receiver": 65,
+   "n_calls_C_nc_receiver": 0,
+   "n_tests_sender": 2080,
+   "n_calls_sender": 128,
+   "n_calls_C_nc_sender": 0
+  },
+  "model_free": {
+   "runtime_s": 829.4,
+   "n_tests_both": 2080,
+   "n_calls_both": 0,
+   "n_calls_C_nc_both": 0,
+   "n_tests_receiver": 2080,
+   "n_calls_receiver": 0,
+   "n_calls_C_nc_receiver": 0,
+   "n_tests_sender": 2080,
+   "n_calls_sender": 1,
+   "n_calls_C_nc_sender": 0
+  }
+ },
+ "info": {
+  "dataset": "crc_wtx",
+  "niche_column": "niche",
+  "reference_niche": "REF",
+  "disease_niches": [
+   "CRC",
+   "TVA"
+  ],
+  "n_units": 539,
+  "patients": [
+   "23H29642_A4",
+   "23H42952_A19",
+   "24H12439_A4",
+   "B-1970164-01-04",
+   "B-2080151-01-18",
+   "B1891803_1-5",
+   "B1914093_B1-2"
+  ],
+  "type_names": [
+   "B",
+   "CAF",
+   "DC",
+   "SMC_myofib",
+   "T_CD4",
+   "T_CD8",
+   "endothelial",
+   "epi_EE",
+   "epi_entero",
+   "epi_fetal",
+   "epi_prolif",
+   "epi_secretory",
+   "epi_stem",
+   "fibroblast",
+   "lymphatic",
+   "macrophage",
+   "mast",
+   "neutrophil",
+   "pericyte",
+   "plasma"
+  ],
+  "program_names": [
+   "MHC-I",
+   "COLLAGEN",
+   "CEACAM",
+   "MHC-II",
+   "ADGRG",
+   "MIF",
+   "CCL",
+   "MK",
+   "LAMININ",
+   "FN1",
+   "CXCL",
+   "Prostaglandin",
+   "PTN",
+   "APP",
+   "GALECTIN",
+   "THBS",
+   "NECTIN",
+   "SerotoninDopamin",
+   "FGF",
+   "ANGPTL"
+  ],
+  "nl2": {
+   "seed": 1001,
+   "repair": {
+    "before": {
+     "self_loops": 70874,
+     "invalid": 195590
+    },
+    "after_invalid": 161
+   }
+  },
+  "n_cells": 554633,
+  "n_edges": 3327798
+ },
+ "constants": {
+  "SEEDS": [
+   100,
+   101,
+   102,
+   103,
+   104
+  ],
+  "SMOKE_SEED": 95,
+  "SCENARIOS": [
+   "null",
+   "expr",
+   "comp",
+   "depth",
+   "contact_16",
+   "recvonly_16",
+   "sendonly_16"
+  ],
+  "POWER_SCENARIO": "contact_16",
+  "MIN_SEEDS_CALLED": 3,
+  "FDP_BAR": 0.1,
+  "MAX_SEEDS_FALSE": 1,
+  "MAX_SEEDS_TRAP": 1,
+  "MAX_SEEDS_NC": 1,
+  "FDR_CALL": 0.05,
+  "MIN_PATIENTS": 6,
+  "MAX_DISCORDANT": 1,
+  "LOPO_P": 0.05,
+  "RULES": [
+   "both",
+   "receiver",
+   "sender"
+  ],
+  "MIN_EDGES": 50,
+  "EPS_FRAC": 0.01,
+  "BASE_PROGRAMS": [
+   0,
+   1,
+   2
+  ],
+  "BASE_PROG_RATE": 16.0,
+  "EARLY_STOP_MIN_DOCS": 50000,
+  "KNOWN_BIOLOGY": {
+   "ECM": {
+    "programs": [
+     "COLLAGEN",
+     "LAMININ",
+     "FN1",
+     "THBS"
+    ],
+    "senders": [
+     "CAF",
+     "fibroblast",
+     "SMC_myofib",
+     "pericyte"
+    ],
+    "receivers": null,
+    "sign": 1
+   },
+   "MIF": {
+    "programs": [
+     "MIF"
+    ],
+    "senders": [
+     "epi_stem",
+     "epi_prolif",
+     "epi_fetal",
+     "epi_secretory",
+     "epi_entero",
+     "epi_EE"
+    ],
+    "receivers": [
+     "macrophage",
+     "DC",
+     "B",
+     "T_CD4",
+     "T_CD8"
+    ],
+    "sign": 1
+   },
+   "CHEMO": {
+    "programs": [
+     "CXCL",
+     "CCL"
+    ],
+    "senders": null,
+    "receivers": [
+     "T_CD4",
+     "T_CD8",
+     "B",
+     "neutrophil",
+     "macrophage",
+     "DC"
+    ],
+    "sign": 0
+   },
+   "MHC-II": {
+    "programs": [
+     "MHC-II"
+    ],
+    "senders": [
+     "DC",
+     "macrophage",
+     "B"
+    ],
+    "receivers": [
+     "T_CD4"
+    ],
+    "sign": 0
+   }
+  },
+  "crc_fov_study": {
+   "SEEDS": [
+    80,
+    81,
+    82,
+    83,
+    84
+   ],
+   "SMOKE_SEED": 96,
+   "SCENARIOS": [
+    "null",
+    "expr",
+    "comp",
+    "depth",
+    "contact_4",
+    "contact_16",
+    "contact_64",
+    "recvonly_16",
+    "sendonly_16"
+   ],
+   "REF_NICHE": "REF",
+   "TESTED": [
+    "CRC",
+    "TVA"
+   ],
+   "MIN_PATIENTS": 6,
+   "MAX_DISCORDANT": 1,
+   "N_PATIENTS": 6,
+   "FOV_CELLS": 1709,
+   "N_BLOCKS": 8,
+   "CROP_CELLS": 40000,
+   "LOPO_P": 0.05,
+   "TILE_SD": 0.15,
+   "TILE_LIB_SD": 0.1,
+   "KNOWN_BIOLOGY": {
+    "ECM": {
+     "programs": [
+      "COLLAGEN",
+      "LAMININ",
+      "FN1",
+      "THBS"
+     ],
+     "senders": [
+      "CAF",
+      "fibroblast",
+      "SMC_myofib",
+      "pericyte"
+     ],
+     "receivers": null,
+     "sign": 1
+    },
+    "MIF": {
+     "programs": [
+      "MIF"
+     ],
+     "senders": [
+      "epi_stem",
+      "epi_prolif",
+      "epi_fetal",
+      "epi_secretory",
+      "epi_entero",
+      "epi_EE"
+     ],
+     "receivers": [
+      "macrophage",
+      "DC",
+      "B",
+      "T_CD4",
+      "T_CD8"
+     ],
+     "sign": 1
+    },
+    "CHEMO": {
+     "programs": [
+      "CXCL",
+      "CCL"
+     ],
+     "senders": null,
+     "receivers": [
+      "T_CD4",
+      "T_CD8",
+      "B",
+      "neutrophil",
+      "macrophage",
+      "DC"
+     ],
+     "sign": 0
+    },
+    "MHC-II": {
+     "programs": [
+      "MHC-II"
+     ],
+     "senders": [
+      "DC",
+      "macrophage",
+      "B"
+     ],
+     "receivers": [
+      "T_CD4"
+     ],
+     "sign": 0
+    }
+   },
+   "bothends_contact_study": {
+    "SEEDS": [
+     50,
+     51,
+     52,
+     53,
+     54
+    ],
+    "SMOKE_SEED": 96,
+    "SCENARIOS": [
+     "null",
+     "expr",
+     "comp",
+     "depth",
+     "contact_4",
+     "contact_16",
+     "contact_64",
+     "recvonly_16",
+     "sendonly_16"
+    ],
+    "NO_TRUTH": [
+     "null",
+     "expr",
+     "comp",
+     "depth"
+    ],
+    "TRAPS": [
+     "recvonly_16",
+     "sendonly_16"
+    ],
+    "POWER_SCENARIO": "contact_16",
+    "MIN_SEEDS_CALLED": 3,
+    "MAX_SEEDS_WITH_CALLS": 1,
+    "FDP_BAR": 0.1,
+    "FDR_CALL": 0.05,
+    "RULES": [
+     "both",
+     "v3",
+     "sender"
+    ],
+    "REAL_SENDER_OFFSETS": [
+     5000,
+     6000
+    ],
+    "EARLY_STOP_MIN_DOCS": 50000,
+    "MIN_EDGES": 50,
+    "MIN_UNITS": 6,
+    "EPS_FRAC": 0.01,
+    "MAX_TRAIN_DOCS": 1000000,
+    "niche_study": {
+     "DISEASE_RATIO": 4.0,
+     "REFERENCE_RATIO": 0.5,
+     "SIM_CELLS_PER_PATIENT": 30000,
+     "NICHE_SHARE": 0.0735,
+     "SIM_PATHOLOGY": [
+      20,
+      30,
+      45,
+      45,
+      45,
+      50,
+      55,
+      55,
+      65,
+      65,
+      65,
+      70,
+      75,
+      75,
+      78.33,
+      87.5,
+      92.5,
+      95,
+      95,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100,
+      100
+     ],
+     "condition_study": {
+      "MIN_EDGES": 50,
+      "MIN_UNITS": 6,
+      "MIN_UNITS_DESCRIPTIVE": 2,
+      "EPS_FRAC": 0.01,
+      "LIB_SCALE": 10000.0,
+      "FDR": 0.1,
+      "MAX_TRAIN_DOCS": 1000000,
+      "TRAIN_SEED": 0,
+      "N_CTRL": 9,
+      "N_CASE": 26,
+      "CELLS_PER_PATIENT": 3000,
+      "MIN_ACTIVE_PATIENT": 20,
+      "PATIENT_SD": 0.3,
+      "PATIENT_LIB_SD": 0.2,
+      "LIB_MEAN": 10.0,
+      "BASE_PROG_RATE": 16.0,
+      "BASE_PROGRAMS": [
+       0,
+       1,
+       2
+      ],
+      "CONTACT_PROGRAM": 3,
+      "EXPR_PROGRAM": 4,
+      "EXPR_FOLD": 2.0,
+      "COMP_DONOR": "tumor",
+      "COMP_TARGET": "monocyte",
+      "COMP_FRAC": 0.3,
+      "DEPTH_FOLD": 2.0,
+      "N_SEEDS": 5
+     }
+    }
+   }
+  }
+ },
+ "canonical": {
+  "representation": "idf_lev_seed_spec",
+  "prior_mode": "standard",
+  "temperature": 0.8,
+  "base_alpha": 199,
+  "floor": 0.8,
+  "use_nb_obs": true,
+  "enc_hid_dim": 64,
+  "n_epochs": 800,
+  "batch_size": 8192,
+  "lr": 0.01,
+  "wt_fusion_top_seed": 1.0,
+  "pos_scale": 0.5,
+  "dropout": 0.2,
+  "is_group_mode": false,
+  "seed": 0,
+  "clip_norm": 5.0,
+  "early_stop": false
+ },
+ "n_epochs": 800,
+ "seeds_md5": "a6fba32e1678478dd7579d06f3ee76be",
+ "git_commit": "74788fe94d2f02f2a2d1a1c3ccd1e1bd8e3868c6",
+ "edges_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/results_ccc/edges/crc_wtx/edges.npz",
+ "packages": {
+  "numpy": "2.3.4",
+  "scipy": "1.16.2",
+  "torch": "2.6.0",
+  "pyro-ppl": "1.9.1",
+  "scikit-learn": "1.7.2"
+ },
+ "runtime_s": 3775.9,
+ "timestamp": "2026-12-07 19:33:51"
+}
