@@ -1,0 +1,131 @@
+{
+ "dataset": "hcc_pd1",
+ "contrast": "R_vs_NR",
+ "ctrl": "NR",
+ "case": "R",
+ "n_cells": 16128,
+ "n_edges": 96768,
+ "ctrl_patients": [
+  "HCC5NR",
+  "HCC6NR",
+  "HCC7NR"
+ ],
+ "case_patients": [
+  "HCC1R",
+  "HCC2R",
+  "HCC3R",
+  "HCC4R"
+ ],
+ "type_names": [
+  "B_plasma",
+  "Cholangiocyte",
+  "Endothelial",
+  "Fibroblast_CAF",
+  "Hepatocyte_malignant",
+  "Macrophage",
+  "T_NK"
+ ],
+ "program_names": [
+  "PARs",
+  "ApoA",
+  "COMPLEMENT",
+  "MHC-I",
+  "FN1",
+  "NOTCH",
+  "VTN",
+  "ApoB",
+  "MK",
+  "COLLAGEN",
+  "Cholesterol",
+  "MIF",
+  "GALECTIN",
+  "PTN",
+  "ANGPTL",
+  "MHC-II",
+  "THBS",
+  "ADGRA",
+  "SPP1",
+  "APP"
+ ],
+ "st_info": {
+  "n_train": 96768,
+  "early_stop": true,
+  "n_epochs_run": 224
+ },
+ "nn_stats": {
+  "n_pathways": 20,
+  "n_vocab_genes": 734,
+  "n_unique_seed_genes": 378,
+  "max_pairwise_seed_overlap": 4
+ },
+ "seeds_md5": "453a9fd5bb8ec7d47a3149e52d8a8ff1",
+ "git_commit": "54a3f9b6abddcb5632b40c00809d92e201da440e",
+ "canonical": {
+  "representation": "idf_lev_seed_spec",
+  "prior_mode": "standard",
+  "temperature": 0.8,
+  "base_alpha": 199,
+  "floor": 0.8,
+  "use_nb_obs": true,
+  "enc_hid_dim": 64,
+  "n_epochs": 800,
+  "batch_size": 8192,
+  "lr": 0.01,
+  "wt_fusion_top_seed": 1.0,
+  "pos_scale": 0.5,
+  "dropout": 0.2,
+  "is_group_mode": false,
+  "seed": 0,
+  "clip_norm": 5.0,
+  "early_stop": false
+ },
+ "runtime_score_s": 275.3,
+ "timestamp": "2026-12-08 06:50:26",
+ "harmonics": {
+  "seedtopic_rate_thr0025": {
+   "mode": "seedtopic_rate_thr0025",
+   "threshold": 0.025,
+   "n_basic": 2,
+   "n_csn": 0,
+   "n_ctrl_slices": 3,
+   "n_case_slices": 4,
+   "runtime_s": 13.6
+  },
+  "seedtopic_rate_sharp3": {
+   "mode": "seedtopic_rate_sharp3",
+   "threshold": 0.1,
+   "n_basic": 2,
+   "n_csn": 1,
+   "n_ctrl_slices": 3,
+   "n_case_slices": 4,
+   "runtime_s": 24.3
+  },
+  "model_free_thr0025": {
+   "mode": "model_free_thr0025",
+   "threshold": 0.025,
+   "n_basic": 4,
+   "n_csn": 8,
+   "n_ctrl_slices": 3,
+   "n_case_slices": 4,
+   "runtime_s": 15.8
+  },
+  "model_free_sharp3": {
+   "mode": "model_free_sharp3",
+   "threshold": 0.1,
+   "n_basic": 2,
+   "n_csn": 6,
+   "n_ctrl_slices": 3,
+   "n_case_slices": 4,
+   "runtime_s": 13.7
+  },
+  "celltype_only": {
+   "mode": "celltype_only",
+   "threshold": 0.1,
+   "n_basic": 2,
+   "n_csn": 0,
+   "n_ctrl_slices": 3,
+   "n_case_slices": 4,
+   "runtime_s": 33.2
+  }
+ }
+}

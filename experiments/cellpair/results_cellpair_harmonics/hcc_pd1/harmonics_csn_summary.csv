@@ -1,0 +1,16 @@
+mode,csn,n_cells,case_share,patients_ge1pct,min_pat_share,max_pat_share,top_seedtopic_programs,top_cell_types,top_prog_nichenet_t,top_prog_nichenet_p
+seedtopic_rate_sharp3,R0,6124,0.6235617554220548,4/4,0.2408,1.0,"MHC-I (+0.011), APP (+0.007), SPP1 (+0.005)","Hepatocyte_malignant (20%), Cholangiocyte (16%), Endothelial (14%)",-2.85,0.9479
+model_free_thr0025,R0,1152,0.11729966398533755,2/4,0.0,0.369,"MHC-I (+0.022), APP (+0.009), COLLAGEN (+0.004)","Fibroblast_CAF (20%), T_NK (15%), Endothelial (15%)",,
+model_free_thr0025,R1,48,0.004887485999389064,1/4,0.0,0.0176,"ADGRA (+0.006), ANGPTL (+0.005), THBS (+0.005)","Hepatocyte_malignant (38%), Fibroblast_CAF (17%), Cholangiocyte (15%)",,
+model_free_thr0025,R2,1900,0.19346298747581714,1/4,0.0,0.6303,"ApoA (+0.020), MHC-I (+0.016), MK (+0.002)","Hepatocyte_malignant (35%), Cholangiocyte (25%), Endothelial (17%)",,
+model_free_thr0025,R3,1458,0.14845738723144283,2/4,0.0,0.6368,"ApoA (+0.020), MHC-I (+0.001), APP (+0.001)","Hepatocyte_malignant (30%), Macrophage (16%), T_NK (14%)",,
+model_free_thr0025,R4,543,0.05528968536808879,1/4,0.0,0.2718,"SPP1 (+0.039), MHC-I (+0.006), ADGRA (+0.005)","Cholangiocyte (30%), Hepatocyte_malignant (16%), Macrophage (14%)",,
+model_free_thr0025,R5,2404,0.2447815904694023,2/4,0.0,0.8558,"ApoA (+0.035), APP (+0.003), SPP1 (+0.003)","Hepatocyte_malignant (22%), Cholangiocyte (20%), Endothelial (13%)",,
+model_free_thr0025,R6,1507,0.15344669585581916,2/4,0.0,0.6029,"MHC-I (+0.025), APP (+0.023), MHC-II (+0.009)","B_plasma (20%), Fibroblast_CAF (19%), T_NK (15%)",,
+model_free_thr0025,R7,688,0.07005396599124325,2/4,0.0,0.3078,"MHC-I (+0.003), THBS (+0.002), APP (+0.002)","Macrophage (21%), Fibroblast_CAF (17%), Endothelial (16%)",,
+model_free_sharp3,R0,1832,0.1865390489766826,3/4,0.0042,0.6266,"APP (+0.021), MHC-II (+0.013), COLLAGEN (+0.010)","Fibroblast_CAF (22%), B_plasma (19%), T_NK (15%)",,
+model_free_sharp3,R1,602,0.06129722024233785,2/4,0.0,0.2625,"VTN (+0.006), THBS (+0.006), MHC-II (+0.005)","Macrophage (21%), Endothelial (18%), Fibroblast_CAF (17%)",,
+model_free_sharp3,R2,2987,0.30414418083698197,4/4,0.0252,0.6775,"APP (+0.006), MHC-II (+0.005), COLLAGEN (+0.004)","Hepatocyte_malignant (22%), Cholangiocyte (16%), Endothelial (14%)",0.28,0.4022
+model_free_sharp3,R3,497,0.05060584461867427,1/4,0.0,0.2441,"SPP1 (+0.065), VTN (+0.007), APP (+0.006)","Cholangiocyte (35%), Macrophage (16%), Hepatocyte_malignant (16%)",,
+model_free_sharp3,R4,1563,0.1591487628551064,3/4,0.0017,0.64,"VTN (+0.006), PARs (+0.004), MHC-II (+0.003)","Hepatocyte_malignant (31%), Macrophage (16%), T_NK (13%)",,
+model_free_sharp3,R5,242,0.024641075246919865,3/4,0.0,0.0559,"APP (+0.022), MHC-II (+0.012), VTN (+0.008)","Hepatocyte_malignant (28%), Macrophage (23%), T_NK (12%)",,

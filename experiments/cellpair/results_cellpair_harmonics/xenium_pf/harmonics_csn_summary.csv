@@ -1,0 +1,12 @@
+mode,csn,n_cells,case_share,patients_ge1pct,min_pat_share,max_pat_share,top_seedtopic_programs,top_cell_types,top_prog_nichenet_t,top_prog_nichenet_p
+seedtopic_rate_thr0025,R0,303881,0.328489814449483,26/26,0.0543,0.6413,"COLLAGEN (+0.212), CCL (-0.016), CD86 (-0.017)","Alveolar FBs (21%), Activated Fibrotic FBs (9%), Interstitial Macrophages (8%)",,
+seedtopic_rate_sharp3,R0,404392,0.4371403708848376,26/26,0.1499,0.7477,"COLLAGEN (+0.192), CCL (-0.012), CD86 (-0.014)","Alveolar FBs (20%), Interstitial Macrophages (8%), SMCs/Pericytes (8%)",,
+model_free_thr0025,R0,13643,0.0147478339828232,6/26,0.0,0.3591,"CEACAM (+0.031), CXCL (+0.031), CD86 (+0.028)","Multiciliated (16%), Interstitial Macrophages (10%), Alveolar FBs (9%)",,
+model_free_thr0025,R1,4737,0.0051206105384910576,5/26,0.0,0.0171,"MHC-II (+0.099), SPP1 (+0.098), CCL (+0.017)","SPP1+ Macrophages (48%), Interstitial Macrophages (15%), Neutrophils (8%)",,
+model_free_thr0025,R2,15716,0.016988709145646076,9/26,0.0,0.0779,"CEACAM (+0.164), SPP1 (+0.027), CD86 (+0.003)","RASC (28%), Basal (21%), Transitional AT2 (11%)",,
+model_free_thr0025,R3,87501,0.09458698389877687,26/26,0.0106,0.2521,"CXCL (+0.029), CCL (+0.023), CD86 (+0.005)","Venous (22%), Alveolar FBs (17%), SMCs/Pericytes (9%)",,
+model_free_thr0025,R4,10551,0.011405438419172293,10/26,0.0,0.0449,"MHC-II (+0.158), FN1 (+0.074), CCL (+0.006)","Alveolar Macrophages (38%), SPP1+ Macrophages (27%), Interstitial Macrophages (15%)",,
+model_free_sharp3,R0,85952,0.09291254317170855,22/26,0.0001,0.2876,"MHC-II (+0.117), CEACAM (+0.036), CXCL (+0.012)","Multiciliated (29%), Goblet (9%), CD4+ T-cells (8%)",,
+celltype_only,R0,111913,0.12097591032175421,26/26,0.0217,0.2713,"COLLAGEN (+0.082), CEACAM (+0.017), SPP1 (-0.001)","Alveolar FBs (15%), Activated Fibrotic FBs (13%), AT2 (11%)",,
+celltype_only,R1,206655,0.2233902830550706,26/26,0.0163,0.5897,"MHC-II (+0.045), CXCL (+0.008), CD86 (+0.006)","CD4+ T-cells (16%), Plasma (13%), B cells (13%)",,
+celltype_only,R2,50071,0.05412583708524082,26/26,0.011,0.1757,"MHC-II (+0.107), FN1 (+0.024), SPP1 (+0.019)","SPP1+ Macrophages (27%), Alveolar Macrophages (20%), Interstitial Macrophages (16%)",,
