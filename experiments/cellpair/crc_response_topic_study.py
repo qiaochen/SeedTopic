@@ -118,6 +118,19 @@ REVISION LOG
     empirical Bayes moderated patient t-test (keeping patients as the independent units) and
     fixed E_perm to permute within (patient, cell_type) (within-FOV permutation kept FOV-mean
     E*R intact on strong planted signals). Fresh SEEDS 120-124. Stage 1 launched.
+  2026-12-08 rev 1 stage 1 PASSED for both seedtopic and model_free (30 of 30 runs, jobs
+    6017008-12, git 60f0e6e): seedtopic V2_power 0.867 on signal_med (FDP 0.000), signal_strong
+    FDP 0.000, null 1/5, niche_field 0/5, intrinsic_state 0/5, spillover 0/5, perm <= 1/5
+    everywhere. model_free V2_power 0.933 (FDP 0.000), signal_strong FDP 0.050, spillover 1/5,
+    other nulls 0/5, perm <= 1/5 everywhere.
+  2026-12-08 rev 1 stage 2 (job 6017013, git 60f0e6e, real crc_wtx 554,633 cells, 7 patients,
+    259 eligible tests; seedtopic early stop at 146/800 epochs, 970 s; model_free 26 s):
+    0 BH calls in real, ring (15-50 um), and perm for BOTH seedtopic and model_free.
+    seedtopic real t quantiles (10/50/90/99%): -1.91 / -0.37 / 1.11 / 2.12 (min p 0.011,
+    min q 0.999; perm min p 0.0088). model_free real t quantiles: -1.29 / 0.28 / 1.63 / 2.66
+    (min p 0.0015, min q 0.384; ring min q 0.208; top pair DC MHC-I 7/7 pos, mean_gamma 0.021).
+    Real E*R effect sizes (~0.01-0.02 SD) are ~10x smaller than simulated signal_med (~0.17-0.27).
+    Validated findings: 0.
 
 Outputs: results_crc_response_topic/{sim_<scenario>_s<seed>,real_crc_wtx_response}/
          {tests.csv.gz, patient_gammas.csv.gz, summary.json[, call_checks.csv]};

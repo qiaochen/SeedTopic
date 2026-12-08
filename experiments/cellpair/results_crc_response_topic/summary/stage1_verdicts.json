@@ -1,0 +1,172 @@
+{
+ "seedtopic": {
+  "criteria": {
+   "V3_perm_null": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_null": {
+    "value": 1,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_niche_field": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_niche_field": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_intrinsic_state": {
+    "value": 1,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_intrinsic_state": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_spillover": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_spillover": {
+    "value": 1,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_signal_med": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_fdp_signal_med": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V2_power": {
+    "value": 0.8666666666666666,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_signal_strong": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_fdp_signal_strong": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   }
+  },
+  "complete": true,
+  "usable": true,
+  "futile": false
+ },
+ "model_free": {
+  "criteria": {
+   "V3_perm_null": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_null": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_niche_field": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_niche_field": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_intrinsic_state": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_intrinsic_state": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_spillover": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_null_spillover": {
+    "value": 1,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_signal_med": {
+    "value": 1,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_fdp_signal_med": {
+    "value": 0.0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V2_power": {
+    "value": 0.9333333333333333,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V3_perm_signal_strong": {
+    "value": 0,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   },
+   "V1_fdp_signal_strong": {
+    "value": 0.05,
+    "n": 5,
+    "pass": true,
+    "reachable": true
+   }
+  },
+  "complete": true,
+  "usable": true,
+  "futile": false
+ }
+}
