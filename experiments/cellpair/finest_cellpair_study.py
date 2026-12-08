@@ -265,15 +265,20 @@ def run_study(out_dir: Path, device: str, n_epochs: int):
     txt.append("## 3. Spatial communication map recovery vs measured 8um ground truth (mean across shared pathways)\n")
     sp_sum = sp_df.groupby(["input", "estimator"], as_index=False)[["pearson", "spearman"]].mean()
     txt.append(ch._md(sp_sum))
+    def _flat(p: pd.DataFrame) -> pd.DataFrame:
+        p = p.copy()
+        p.columns = ["_".join(str(x) for x in c if x != "") if isinstance(c, tuple) else str(c) for c in p.columns]
+        return p
+
     txt.append("### Per-pathway spatial recovery\n")
-    txt.append(ch._md(sp_df.pivot(index="program", columns=["input", "estimator"], values="spearman").reset_index()))
+    txt.append(ch._md(_flat(sp_df.pivot(index="program", columns=["input", "estimator"], values="spearman").reset_index())))
 
     txt.append("## 4. Spatial autocorrelation (Moran's I, mean across shared pathways)\n")
     mi_sum = mi_df.groupby(["dataset", "estimator"], as_index=False)["morans_i"].mean()
     txt.append(ch._md(mi_sum))
 
     txt.append("## 5. Tumor vs CAF pathway separation (Cohen's d; >0 Tumor-enriched, <0 CAF-enriched)\n")
-    txt.append(ch._md(tc_df.pivot(index="program", columns=["dataset", "estimator"], values="cohens_d_tumor_vs_caf").reset_index()))
+    txt.append(ch._md(_flat(tc_df.pivot(index="program", columns=["dataset", "estimator"], values="cohens_d_tumor_vs_caf").reset_index())))
 
     (out_dir / "REPORT.md").write_text("\n".join(txt))
     shutil.rmtree(work, ignore_errors=True)
