@@ -14,7 +14,7 @@ import crc_response_topic_study as rt  # noqa: E402
 USED_SEEDS = (
     set(range(0, 15)) | set(range(20, 25)) | set(range(30, 35)) | set(range(40, 55))
     | set(range(60, 65)) | set(range(70, 75)) | set(range(80, 85))
-    | set(range(95, 105))
+    | set(range(95, 105)) | set(range(110, 115))
 )
 
 
@@ -144,3 +144,18 @@ def test_verdicts_pass_and_futility():
            for s in rt.SEEDS[:3] for e in rt.ESTIMATORS]
     v3 = rt.verdicts(_mk(low))
     assert all(x["futile"] for x in v3.values())
+
+
+def test_eb_moderated_patient_t_calibrated_and_boosts_power():
+    rng = np.random.default_rng(42)
+    M, P = 200, 7
+    # Pure null: 7 patients x 200 tests, true sigma = 0.05
+    G = rng.normal(0.0, 0.05, size=(P, M))
+    t_mod, p_mod, d0 = rt.eb_moderated_patient_t(G.mean(0), G.std(0, ddof=1), np.full(M, P))
+    assert d0 > 5.0
+    assert (p_mod < 0.05).mean() < 0.10
+    # Add signal on first 3 tests
+    G[:, :3] += 0.14
+    t_m, p_m, _ = rt.eb_moderated_patient_t(G.mean(0), G.std(0, ddof=1), np.full(M, P))
+    assert (p_m[:3] < 1e-4).all()
+

@@ -58,12 +58,15 @@ EXPOSURE, RECEPTOR AND INTERACTION ESTIMAND (continuous; avoids binary saturatio
 
 PATIENT-LEVEL TEST AND NEGATIVE CONTROL
   For each (receiver_type r, pathway d) eligible in >= MIN_PATIENTS (6) patients:
-    One-sample one-sided t-test of mean_p(gamma_{p,r,d}) > 0 over the P independent patient
-    estimates (df = P - 1). Benjamini-Hochberg over all eligible (r, d) tests of an estimator;
+    Smyth (2004) / limma empirical Bayes moderated one-sample one-sided t-test of
+    mean_p(gamma_{p,r,d}) > 0 over the P independent patient estimates (borrowing prior df d0
+    across the parallel tests to remove the df = 5-6 tail penalty while keeping patients as
+    the independent units). Benjamini-Hochberg over all eligible (r, d) tests of an estimator;
     call at q < FDR_CALL (0.05).
-  Negative control (E_perm): permute E_{j,d} across cells within each (patient, FOV x domain)
-    unit (preserving R, y, Z, L and all intrinsic R-y and FOV confounding) and run the exact
-    same regression and patient-level test; BH separately within E_perm.
+  Negative control (E_perm): permute E_{j,d} across cells within each (patient, cell_type)
+    stratum (destroying spatial ligand-receiver alignment while preserving the marginal
+    distribution of E, R, y, Z, L and all cell-intrinsic R-y confounding) and run the exact
+    same regression and moderated patient-level test; BH separately within E_perm.
   Real-data validation checks on every BH call (call_checks.csv):
     1. Non-touching ring check: refit with E_ring ((15, 50] um); holds if one-sided p < RING_P
        (0.05) with positive mean gamma.
@@ -111,6 +114,10 @@ REVISION LOG
     penalty across 160 tests (10/12 planted pairs were positive in 100% of patients with
     t = 4.2-9.4, e.g. t = 6.36 -> q = 0.057, t = 6.46 -> q = 0.052; seedtopic mean_gamma
     exceeded model_free on 12/12 planted pairs). Stage 2 not launched.
+  2026-12-08 revision 1: replaced unmoderated df=5-6 patient t-test with Smyth (2004) / limma
+    empirical Bayes moderated patient t-test (keeping patients as the independent units) and
+    fixed E_perm to permute within (patient, cell_type) (within-FOV permutation kept FOV-mean
+    E*R intact on strong planted signals). Fresh SEEDS 120-124. Stage 1 launched.
 
 Outputs: results_crc_response_topic/{sim_<scenario>_s<seed>,real_crc_wtx_response}/
          {tests.csv.gz, patient_gammas.csv.gz, summary.json[, call_checks.csv]};
@@ -140,6 +147,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 from scipy.spatial import cKDTree
+from scipy.special import polygamma
 from scipy.stats import t as t_dist
 
 HERE = Path(__file__).resolve().parent
@@ -158,7 +166,7 @@ TAG = "crc_wtx"
 REAL_NAME = f"real_{TAG}_response"
 NICHENET_PATH = HERE / "resources" / "nichenet" / "nichenet_v2_top250_targets.csv.gz"
 
-SEEDS = (110, 111, 112, 113, 114)
+SEEDS = (120, 121, 122, 123, 124)
 SMOKE_SEED = 94
 ESTIMATORS = ("seedtopic", "model_free")
 SCENARIOS = ("null", "niche_field", "intrinsic_state", "spillover", "signal_med", "signal_strong")
@@ -535,6 +543,41 @@ def patient_t_test(gammas: np.ndarray, min_patients: int = MIN_PATIENTS) -> dict
             "t": float(t_val), "p": p_val, "tested": True}
 
 
+def eb_moderated_patient_t(
+    means: np.ndarray,
+    sds: np.ndarray,
+    ns: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Smyth (2004) / limma empirical Bayes variance moderation across parallel patient tests.
+    Returns (t_mod, p_mod_one_sided, prior_df_d0). Falls back to unmoderated t if < 5 tests.
+    """
+    df = np.asarray(ns, dtype=np.float64) - 1.0
+    s2 = np.maximum(np.asarray(sds, dtype=np.float64) ** 2, 1e-12)
+    m = np.asarray(means, dtype=np.float64)
+    if len(m) < 5:
+        t_raw = m / np.sqrt(s2 / ns)
+        return t_raw, t_dist.sf(t_raw, df=df), 0.0
+    e = np.log(s2) - polygamma(0, df / 2.0) + np.log(df / 2.0)
+    emean = float(np.mean(e))
+    evar = float(np.var(e, ddof=1) - np.mean(polygamma(1, df / 2.0)))
+    if evar <= 1e-6:
+        d0 = 1e4
+    else:
+        lo, hi = 1e-3, 1e4
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            if float(polygamma(1, mid / 2.0)) > evar:
+                lo = mid
+            else:
+                hi = mid
+        d0 = 0.5 * (lo + hi)
+    s02 = float(np.exp(emean + polygamma(0, d0 / 2.0) - np.log(d0 / 2.0)))
+    s2_post = (d0 * s02 + df * s2) / (d0 + df)
+    t_mod = m / np.sqrt(s2_post / ns)
+    p_mod = t_dist.sf(t_mod, df=d0 + df)
+    return t_mod, p_mod, float(d0)
+
+
 def permute_within_group(E: np.ndarray, grp: np.ndarray, seed: int) -> np.ndarray:
     """Permute rows of E [N, D] independently within each group label (same perm across cols)."""
     rng = np.random.default_rng(seed)
@@ -608,12 +651,22 @@ def run_response_tests(
 
     tests = pd.DataFrame(test_rows)
     if len(tests):
+        t_mod, p_mod, d0 = eb_moderated_patient_t(
+            tests["mean_gamma"].to_numpy(),
+            tests["sd_gamma"].to_numpy(),
+            tests["n_patients"].to_numpy(),
+        )
+        tests["t_raw"] = tests["t"]
+        tests["p_raw"] = tests["p"]
+        tests["t"] = t_mod
+        tests["p"] = p_mod
+        tests["prior_df"] = d0
         tests["q"] = cs.bh(tests["p"].to_numpy())
         tests["call"] = tests["q"] < FDR_CALL
     else:
         tests = pd.DataFrame(columns=["estimator", "arm", "r", "receiver", "d", "program",
                                       "n_patients", "n_pos", "mean_gamma", "sd_gamma",
-                                      "t", "p", "q", "call"])
+                                      "t_raw", "p_raw", "t", "p", "prior_df", "q", "call"])
     gammas = pd.DataFrame(gamma_rows)
     return tests, gammas
 
@@ -938,7 +991,10 @@ def run_study(
                 name, cns.git_commit(), len(data.ct), len(data.vocab_genes),
                 len(data.program_names), seeds_md5)
 
-    E_perm = permute_within_group(data.E_para, data.fe_unit, PERM_SEED + int(info.get("seed", 0)))
+    perm_key = np.char.add(np.char.add(np.asarray(data.patient, dtype=str), "#"),
+                           np.asarray(data.ct, dtype=str))
+    _, perm_grp = np.unique(perm_key, return_inverse=True)
+    E_perm = permute_within_group(data.E_para, perm_grp, PERM_SEED + int(info.get("seed", 0)))
     all_tests, all_gammas, all_ring_gammas, summ = [], [], [], {}
 
     for est in estimators:
