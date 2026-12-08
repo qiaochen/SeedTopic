@@ -212,7 +212,79 @@ def make_fig3_finest():
     print("Saved", out)
 
 
+def make_fig4_crc_spatial_maps(patient_id: str = "B-1970164-01-04"):
+    z = np.load(RES / "crc_wtx" / "profiles.npz", allow_pickle=True)
+    labs = pd.read_csv(RES / "crc_wtx" / "harmonics_labels.csv.gz")
+    pat = z["patient"].astype(str)
+    niche = z["niche"].astype(str)
+    coords = z["coords"]
+    Y_nn = z["Y_nn"]
+    nn_pws = [str(x) for x in z["nn_pws"]]
+
+    m = (pat == patient_id) & (niche == "CRC")
+    xy = coords[m]
+    st_lab = labs.loc[m, "seedtopic_rate_sharp3"].astype(str).to_numpy(dtype=str)
+    ct_lab = labs.loc[m, "celltype_only"].astype(str).to_numpy(dtype=str)
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.6, 10.6))
+
+    # Panel A: SeedTopic (sharp3) Harmonics CSNs
+    ax = axes[0, 0]
+    st_palette = {
+        "B0": ("#e0e0e0", "Basic (B0/B1)"), "B1": ("#e0e0e0", None),
+        "R0": ("#ff9896", "R0: MIF tumor (p=0.0014)"),
+        "R1": ("#d62728", "R1: MIF-high core (p=0.0012)"),
+        "R2": ("#9467bd", "R2: CEACAM epi (p=0.0009)"),
+        "R3": ("#ff7f0e", "R3: FN1 interface (p=0.0048)"),
+        "R4": ("#1f77b4", "R4: COLLAGEN CAF (p=0.0022)"),
+    }
+    for k in ["B0", "B1", "R0", "R1", "R2", "R3", "R4"]:
+        mk = st_lab == k
+        if not mk.any():
+            continue
+        col, lbl = st_palette[k]
+        ax.scatter(xy[mk, 0], xy[mk, 1], s=1.4, c=col, label=lbl, rasterized=True, linewidths=0)
+    ax.set_aspect("equal"); ax.invert_yaxis(); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f"A. SeedTopic (sharp3) + Harmonics CSNs ({patient_id} CRC)")
+    ax.legend(loc="upper right", markerscale=5.5, frameon=True, framealpha=0.88, fontsize=7.8)
+
+    # Panel B: Celltype-only Harmonics CSNs
+    ax = axes[0, 1]
+    ct_cols = {"R0": "#d62728", "R1": "#aec7e8", "R2": "#2ca02c", "R3": "#ff7f0e",
+               "R4": "#8c564b", "R5": "#1f77b4", "R6": "#9467bd"}
+    is_basic = np.char.startswith(ct_lab, "B")
+    ax.scatter(xy[is_basic, 0], xy[is_basic, 1], s=1.4, c="#e0e0e0", label="Basic (B*)", rasterized=True, linewidths=0)
+    for k in sorted(ct_cols):
+        mk = ct_lab == k
+        if mk.any():
+            ax.scatter(xy[mk, 0], xy[mk, 1], s=1.4, c=ct_cols[k], label=k, rasterized=True, linewidths=0)
+    ax.set_aspect("equal"); ax.invert_yaxis(); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f"B. Celltype-Only Harmonics CSNs ({patient_id} CRC)")
+    ax.legend(loc="upper right", markerscale=5.5, frameon=True, framealpha=0.88, fontsize=7.8, ncol=2)
+
+    # Panel C & D: Independent NicheNet v2 downstream target activation (non-LR genes)
+    for ax, pw, panel_lbl in [
+        (axes[1, 0], "COLLAGEN", "C. Independent NicheNet COLLAGEN Targets (matches R4)"),
+        (axes[1, 1], "CEACAM", "D. Independent NicheNet CEACAM Targets (matches R2)"),
+    ]:
+        vals = Y_nn[m, nn_pws.index(pw)]
+        lo, hi = np.quantile(vals, [0.05, 0.98])
+        sc = ax.scatter(xy[:, 0], xy[:, 1], s=1.4, c=np.clip(vals, lo, hi), cmap="magma",
+                        rasterized=True, linewidths=0)
+        ax.set_aspect("equal"); ax.invert_yaxis(); ax.set_xticks([]); ax.set_yticks([])
+        ax.set_title(panel_lbl)
+        cb = fig.colorbar(sc, ax=ax, fraction=0.036, pad=0.02)
+        cb.ax.tick_params(labelsize=7.5)
+
+    fig.tight_layout()
+    out = FIG / "fig4_crc_spatial_csn_maps.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    print("Saved", out)
+
+
 if __name__ == "__main__":
     make_fig1_crc()
     make_fig2_xenium_pf()
     make_fig3_finest()
+    make_fig4_crc_spatial_maps()

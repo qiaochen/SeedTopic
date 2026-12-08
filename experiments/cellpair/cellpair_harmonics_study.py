@@ -179,6 +179,14 @@ def sharpen_profiles(P: np.ndarray, power: float) -> np.ndarray:
     return out.astype(np.float32)
 
 
+def mclr_transform(mat: np.ndarray) -> np.ndarray:
+    """Row-wise median-centered log-ratio (DESeq2-style compositional centering).
+    Expects log-transformed pathway matrix [..., D]; subtracts the median across D.
+    """
+    mat = np.asarray(mat, dtype=np.float64)
+    return mat - np.nanmedian(mat, axis=-1, keepdims=True)
+
+
 def edge_lr_rate(L_sum: np.ndarray, R_sum: np.ndarray, lib: np.ndarray,
                  src: np.ndarray, dst: np.ndarray) -> np.ndarray:
     """Library-normalised total LR count per directed edge (per 10k UMIs).
@@ -302,7 +310,7 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
     src_ct, dst_ct = ct[src], ct[dst]
 
     pw_rows, pair_rows = [], []
-    for est, sc in (("seedtopic_rate", sc_st_rate), ("seedtopic_prop", sc_st), ("model_free", sc_mf)):
+    for est, sc in (("seedtopic_rate", sc_st_rate), ("seedtopic_mclr", sc_st), ("seedtopic_prop", sc_st), ("model_free", sc_mf)):
         eps = EPS_FRAC * np.maximum(sc.mean(0), 1e-9)
         for case_dom in ("CRC", "TVA"):
             # (a) Pathway-level overall communication O: log(mean_edge_score + eps) per patient x domain
@@ -313,6 +321,8 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
                     m = (src_pat == pi) & (src_niche == dom)
                     if m.sum() >= MIN_PAIR_EDGES:
                         M[pi] = np.log(sc[m].mean(0) + eps)
+                if est == "seedtopic_mclr":
+                    M = mclr_transform(M)
                 dom_mat[dom] = M
             diff = dom_mat[case_dom] - dom_mat["REF"]
             mean, sd, n, t_raw, t_mod, p_mod, d0 = eb_paired_t(diff)
@@ -342,6 +352,8 @@ def run_score(out_dir: Path, device: str, n_epochs: int):
                 for dd in range(D):
                     s_sum = np.bincount(key, weights=sc[m, dd].astype(np.float64), minlength=nk)
                     V[ok, dd] = np.log(s_sum[ok] / cnt[ok] + eps[dd])
+                if est == "seedtopic_mclr":
+                    V[ok] = mclr_transform(V[ok])
                 pair_dom[dom] = V.reshape(P, S * S * D)
             pdiff = pair_dom[case_dom] - pair_dom["REF"]
             ok_col = np.isfinite(pdiff).sum(0) >= MIN_PATIENTS

@@ -262,7 +262,7 @@ def run_score(tag: str, out_dir: Path, device: str, n_epochs: int):
     contrast_name = f"{case_lbl}_vs_{ctrl_lbl}"
 
     pw_rows, pair_rows = [], []
-    for est, sc in (("seedtopic_rate", sc_st_rate), ("seedtopic_prop", sc_st), ("model_free", sc_mf)):
+    for est, sc in (("seedtopic_rate", sc_st_rate), ("seedtopic_mclr", sc_st), ("seedtopic_prop", sc_st), ("model_free", sc_mf)):
         eps = ch.EPS_FRAC * np.maximum(sc.mean(0), 1e-9)
         # (a) Pathway level
         M = np.full((P, D), np.nan)
@@ -270,6 +270,8 @@ def run_score(tag: str, out_dir: Path, device: str, n_epochs: int):
             m = (src_pat == pi)
             if m.sum() >= spec["min_pair_edges"]:
                 M[pi] = np.log(sc[m].mean(0) + eps)
+        if est == "seedtopic_mclr":
+            M = ch.mclr_transform(M)
         Y_ctrl, Y_case = M[:P_ctrl], M[P_ctrl:]
         diff, se, n1, n0, t_raw, t_mod, p_mod, d0 = eb_two_sample_t(Y_case, Y_ctrl)
         q_mod = ch.bh(p_mod)
@@ -295,6 +297,8 @@ def run_score(tag: str, out_dir: Path, device: str, n_epochs: int):
         for dd in range(D):
             s_sum = np.bincount(key, weights=sc[:, dd].astype(np.float64), minlength=nk)
             V[ok, dd] = np.log(s_sum[ok] / cnt[ok] + eps[dd])
+        if est == "seedtopic_mclr":
+            V[ok] = ch.mclr_transform(V[ok])
         V = V.reshape(P, S * S * D)
         Vc, V0 = V[P_ctrl:], V[:P_ctrl]
         ok_col = (np.isfinite(Vc).sum(0) >= spec["min_case_pts"]) & (np.isfinite(V0).sum(0) >= spec["min_ctrl_pts"])

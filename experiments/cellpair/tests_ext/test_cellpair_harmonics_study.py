@@ -62,3 +62,14 @@ def test_sharpen_profiles_preserves_simplex_and_increases_contrast():
     assert np.allclose(Q.sum(1), 1.0)
     assert Q[0, 0] > P[0, 0] and Q[0, 2] < P[0, 2]
     assert np.allclose(Q[1], 1.0 / 3.0)
+
+
+def test_mclr_transform_cancels_simplex_closure_shift():
+    # 5 pathways: pw0 surges 10x in case, pw1..4 unchanged -> simplex drops pw1..4 equally
+    ref = np.array([1.0, 1.0, 1.0, 1.0, 1.0])
+    case = np.array([10.0, 1.0, 1.0, 1.0, 1.0])
+    p_ref = ref / ref.sum()
+    p_case = case / case.sum()
+    diff = ch.mclr_transform(np.log(p_case)) - ch.mclr_transform(np.log(p_ref))
+    assert np.isclose(diff[0], np.log(10.0))
+    assert np.allclose(diff[1:], 0.0)
