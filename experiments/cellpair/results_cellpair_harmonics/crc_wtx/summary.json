@@ -1,0 +1,118 @@
+{
+ "dataset": "crc_wtx",
+ "n_cells": 554633,
+ "n_edges": 3327798,
+ "patients": [
+  "23H29642_A4",
+  "23H42952_A19",
+  "24H12439_A4",
+  "B-1970164-01-04",
+  "B-2080151-01-18",
+  "B1891803_1-5",
+  "B1914093_B1-2"
+ ],
+ "type_names": [
+  "B",
+  "CAF",
+  "DC",
+  "SMC_myofib",
+  "T_CD4",
+  "T_CD8",
+  "endothelial",
+  "epi_EE",
+  "epi_entero",
+  "epi_fetal",
+  "epi_prolif",
+  "epi_secretory",
+  "epi_stem",
+  "fibroblast",
+  "lymphatic",
+  "macrophage",
+  "mast",
+  "neutrophil",
+  "pericyte",
+  "plasma"
+ ],
+ "program_names": [
+  "MHC-I",
+  "COLLAGEN",
+  "CEACAM",
+  "MHC-II",
+  "ADGRG",
+  "MIF",
+  "CCL",
+  "MK",
+  "LAMININ",
+  "FN1",
+  "CXCL",
+  "Prostaglandin",
+  "PTN",
+  "APP",
+  "GALECTIN",
+  "THBS",
+  "NECTIN",
+  "SerotoninDopamin",
+  "FGF",
+  "ANGPTL"
+ ],
+ "st_info": {
+  "n_train": 1000000,
+  "early_stop": true,
+  "n_epochs_run": 171
+ },
+ "nn_stats": {
+  "n_pathways": 18,
+  "n_vocab_genes": 870,
+  "n_unique_seed_genes": 358,
+  "max_pairwise_seed_overlap": 1
+ },
+ "seeds_md5": "a6fba32e1678478dd7579d06f3ee76be",
+ "git_commit": "5d44b544f27a0b1652235219dfc5de9d7fe4af23",
+ "canonical": {
+  "representation": "idf_lev_seed_spec",
+  "prior_mode": "standard",
+  "temperature": 0.8,
+  "base_alpha": 199,
+  "floor": 0.8,
+  "use_nb_obs": true,
+  "enc_hid_dim": 64,
+  "n_epochs": 800,
+  "batch_size": 8192,
+  "lr": 0.01,
+  "wt_fusion_top_seed": 1.0,
+  "pos_scale": 0.5,
+  "dropout": 0.2,
+  "is_group_mode": false,
+  "seed": 0,
+  "clip_norm": 5.0,
+  "early_stop": false
+ },
+ "runtime_score_s": 2513.6,
+ "timestamp": "2026-12-08 03:48:25",
+ "harmonics": {
+  "seedtopic_comm": {
+   "mode": "seedtopic_comm",
+   "n_basic": 2,
+   "n_csn": 0,
+   "n_ctrl_slices": 7,
+   "n_case_slices": 6,
+   "runtime_s": 176.0
+  },
+  "model_free_comm": {
+   "mode": "model_free_comm",
+   "n_basic": 2,
+   "n_csn": 0,
+   "n_ctrl_slices": 7,
+   "n_case_slices": 6,
+   "runtime_s": 129.3
+  },
+  "celltype_only": {
+   "mode": "celltype_only",
+   "n_basic": 9,
+   "n_csn": 7,
+   "n_ctrl_slices": 7,
+   "n_case_slices": 6,
+   "runtime_s": 72.5
+  }
+ }
+}
