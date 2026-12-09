@@ -1,0 +1,852 @@
+{
+  "method": "seedtopic_mclr_matched",
+  "scale_cells": 306478,
+  "scale_edges": 1824338,
+  "n_train_docs": 1000000,
+  "early_stop": true,
+  "st_info": {
+    "n_train": 1000000,
+    "early_stop": true,
+    "n_epochs_run": 153
+  },
+  "fit_score_sec": 2085.66,
+  "total_sec": 2088.97,
+  "max_rss_gb": 43.017,
+  "max_gpu_gb": 0.348,
+  "seeds_md5": "81dc7dcc3b8200c73567b9e65db8ad81",
+  "mclr": {
+    "pw_tests": 20,
+    "pw_bh": 12,
+    "pw_lopo": 10,
+    "pair_tests": 860,
+    "pair_bh": 101,
+    "pair_lopo_total": 101,
+    "pair_lopo_pos": 62,
+    "pair_lopo_neg": 39,
+    "calibration": {
+      "n_flips": 31,
+      "null_bh_mean": 0.0,
+      "null_bh_median": 0.0,
+      "null_bh_max": 0,
+      "null_lopo_mean": 0.0,
+      "null_lopo_median": 0.0,
+      "null_lopo_max": 0
+    },
+    "called_pairs": [
+      {
+        "sender": "CAF",
+        "receiver": "CAF",
+        "program": "FN1",
+        "logFC": 0.47304179282042563,
+        "p": 0.005249158841520792,
+        "q": 0.04802421918838171
+      },
+      {
+        "sender": "CAF",
+        "receiver": "CAF",
+        "program": "THBS",
+        "logFC": 0.06002473122177654,
+        "p": 0.0031990657863772472,
+        "q": 0.04366978692514973
+      },
+      {
+        "sender": "CAF",
+        "receiver": "DC",
+        "program": "Prostaglandin",
+        "logFC": -0.023721886793053537,
+        "p": 0.00347269267046075,
+        "q": 0.04425578847289036
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "COLLAGEN",
+        "logFC": 0.6418761312758311,
+        "p": 0.00448905168563713,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "ADGRG",
+        "logFC": 0.4560234690592078,
+        "p": 0.002308384943615851,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "MIF",
+        "logFC": 0.21955662432505685,
+        "p": 0.004144711708094662,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "CXCL",
+        "logFC": -0.026116209381567373,
+        "p": 0.0010698115404824478,
+        "q": 0.036801516992596206
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "APP",
+        "logFC": 0.15440983756817742,
+        "p": 0.005010351799400558,
+        "q": 0.04683589725526609
+      },
+      {
+        "sender": "CAF",
+        "receiver": "T_CD4",
+        "program": "THBS",
+        "logFC": 0.049332832671719284,
+        "p": 0.001693416014312989,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "fibroblast",
+        "program": "COLLAGEN",
+        "logFC": 0.5968047557626089,
+        "p": 0.0019958309189422522,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "fibroblast",
+        "program": "ADGRG",
+        "logFC": 0.40003204534973164,
+        "p": 0.00032108409250930053,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "CAF",
+        "receiver": "fibroblast",
+        "program": "Prostaglandin",
+        "logFC": -0.02383896360169165,
+        "p": 0.0009662032511168002,
+        "q": 0.036127599824367314
+      },
+      {
+        "sender": "CAF",
+        "receiver": "fibroblast",
+        "program": "THBS",
+        "logFC": 0.049990368923287974,
+        "p": 0.0036760647327873383,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "CAF",
+        "receiver": "macrophage",
+        "program": "COLLAGEN",
+        "logFC": 0.7105611179929444,
+        "p": 0.00389047493783451,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "CAF",
+        "receiver": "macrophage",
+        "program": "FN1",
+        "logFC": 0.46313461490056973,
+        "p": 0.0023633964221931886,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "macrophage",
+        "program": "Prostaglandin",
+        "logFC": -0.030954216981144162,
+        "p": 0.0034681091589240528,
+        "q": 0.04425578847289036
+      },
+      {
+        "sender": "CAF",
+        "receiver": "plasma",
+        "program": "COLLAGEN",
+        "logFC": 0.8162202130837178,
+        "p": 0.0003272924916288127,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "CAF",
+        "receiver": "plasma",
+        "program": "ADGRG",
+        "logFC": 0.47476574013602296,
+        "p": 0.0012677985901055758,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "plasma",
+        "program": "CCL",
+        "logFC": -0.022135755599015594,
+        "p": 0.0017154350169179262,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "CAF",
+        "receiver": "plasma",
+        "program": "THBS",
+        "logFC": 0.07137417012177256,
+        "p": 0.0005291335142019235,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "CAF",
+        "program": "ADGRG",
+        "logFC": 0.15161759260399812,
+        "p": 0.0031018819381280986,
+        "q": 0.04302610430306717
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "CAF",
+        "program": "CCL",
+        "logFC": -0.0235938446008858,
+        "p": 0.004757729745156717,
+        "q": 0.045973568323986254
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "T_CD4",
+        "program": "APP",
+        "logFC": 0.1808595540671146,
+        "p": 0.002638763392731387,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "COLLAGEN",
+        "logFC": 0.25055664479623113,
+        "p": 0.004943635266337848,
+        "q": 0.04672006955000603
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "MIF",
+        "logFC": 0.6822912181518129,
+        "p": 0.005747612143961679,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "CCL",
+        "logFC": -0.061246144805285375,
+        "p": 0.00037660962117919865,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "CXCL",
+        "logFC": -0.06759496415828743,
+        "p": 0.0007951176026280533,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "Prostaglandin",
+        "logFC": -0.043480652908887585,
+        "p": 0.0007357178155002956,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "SerotoninDopamin",
+        "logFC": -0.03588124609605899,
+        "p": 0.0017706810619855392,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "FGF",
+        "logFC": -0.047972714245206806,
+        "p": 0.0004995000760044524,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "epi_prolif",
+        "program": "ANGPTL",
+        "logFC": -0.03007894723571199,
+        "p": 0.002622338180312526,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "fibroblast",
+        "program": "CCL",
+        "logFC": -0.03332152229658458,
+        "p": 0.004552484750513467,
+        "q": 0.04500157339588025
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "macrophage",
+        "program": "CXCL",
+        "logFC": -0.019675942102234334,
+        "p": 0.0053168691445701684,
+        "q": 0.048131657519266784
+      },
+      {
+        "sender": "T_CD4",
+        "receiver": "macrophage",
+        "program": "APP",
+        "logFC": 0.6203366645201119,
+        "p": 0.0025614449712124863,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "endothelial",
+        "program": "COLLAGEN",
+        "logFC": 0.212533078255117,
+        "p": 0.005796438545447288,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "endothelial",
+        "program": "ADGRG",
+        "logFC": 0.2770306686985918,
+        "p": 0.002014171523399044,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "endothelial",
+        "program": "CCL",
+        "logFC": -0.038178210850622486,
+        "p": 0.00414056600199531,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "endothelial",
+        "program": "APP",
+        "logFC": 0.2027861332811156,
+        "p": 0.002520050687118508,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "MHC-I",
+        "logFC": 0.04271673211138453,
+        "p": 0.005670610035178798,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "COLLAGEN",
+        "logFC": 0.2838216410114467,
+        "p": 0.00428115415151952,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "ADGRG",
+        "logFC": 0.3708944890411588,
+        "p": 0.0015305922576354801,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "CCL",
+        "logFC": -0.04175494449371627,
+        "p": 0.00038208733715209317,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "APP",
+        "logFC": 0.2626715344525923,
+        "p": 0.0008036709277515442,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "epi_entero",
+        "receiver": "epi_entero",
+        "program": "PTN",
+        "logFC": 0.03187149384080238,
+        "p": 0.002047298335512579,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "epi_entero",
+        "receiver": "epi_fetal",
+        "program": "MIF",
+        "logFC": 0.6630530573785015,
+        "p": 0.0029745162868659728,
+        "q": 0.042576861164204075
+      },
+      {
+        "sender": "epi_entero",
+        "receiver": "epi_fetal",
+        "program": "PTN",
+        "logFC": 0.04674647050450901,
+        "p": 4.856609008303986e-05,
+        "q": 0.02607782528606057
+      },
+      {
+        "sender": "epi_entero",
+        "receiver": "epi_prolif",
+        "program": "MK",
+        "logFC": 0.05303652435457836,
+        "p": 0.004384084680926261,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "epi_entero",
+        "receiver": "epi_prolif",
+        "program": "PTN",
+        "logFC": 0.04652449027142117,
+        "p": 0.0005731953290063852,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "epi_fetal",
+        "receiver": "epi_entero",
+        "program": "MIF",
+        "logFC": 0.9723284665503131,
+        "p": 0.001683683524330796,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "epi_fetal",
+        "receiver": "epi_fetal",
+        "program": "MIF",
+        "logFC": 0.9406613445030079,
+        "p": 0.000822141859693493,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "epi_fetal",
+        "receiver": "epi_fetal",
+        "program": "PTN",
+        "logFC": 0.04143199511872556,
+        "p": 0.003019986663972615,
+        "q": 0.042576861164204075
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_entero",
+        "program": "MIF",
+        "logFC": 0.957008220700155,
+        "p": 0.001983462240456321,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_prolif",
+        "program": "MIF",
+        "logFC": 1.3329789660891314,
+        "p": 0.0001694839311513129,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_prolif",
+        "program": "MK",
+        "logFC": 0.07765706199258633,
+        "p": 6.064610531641993e-05,
+        "q": 0.02607782528606057
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_prolif",
+        "program": "CXCL",
+        "logFC": -0.03231926298294815,
+        "p": 0.0034992949025076103,
+        "q": 0.04425578847289036
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_prolif",
+        "program": "PTN",
+        "logFC": 0.05804293985540957,
+        "p": 9.11219941447143e-05,
+        "q": 0.02612163832148477
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "epi_prolif",
+        "program": "GALECTIN",
+        "logFC": 0.09643324695011872,
+        "p": 0.0034079865924603278,
+        "q": 0.04425578847289036
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "fibroblast",
+        "program": "MIF",
+        "logFC": 0.902649585636427,
+        "p": 0.0008651876196406654,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "fibroblast",
+        "program": "CCL",
+        "logFC": -0.03341979030497977,
+        "p": 0.004130568703937628,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "fibroblast",
+        "program": "THBS",
+        "logFC": -0.017719196499269858,
+        "p": 0.002575091964327047,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "epi_prolif",
+        "receiver": "fibroblast",
+        "program": "ANGPTL",
+        "logFC": -0.019194166445017997,
+        "p": 0.005696197172792491,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "CAF",
+        "program": "CCL",
+        "logFC": -0.022122992382609175,
+        "p": 0.0015808478722595888,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "T_CD4",
+        "program": "ADGRG",
+        "logFC": 0.16741533531096242,
+        "p": 0.00471826413777511,
+        "q": 0.045973568323986254
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "epi_prolif",
+        "program": "MIF",
+        "logFC": 0.14562255371319735,
+        "p": 0.00447048468085302,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "epi_prolif",
+        "program": "CCL",
+        "logFC": -0.028775346430118882,
+        "p": 0.0006181400625617987,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "epi_prolif",
+        "program": "MK",
+        "logFC": 0.020540418447040798,
+        "p": 0.0013403416971471181,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "macrophage",
+        "program": "ADGRG",
+        "logFC": 0.12992300873551366,
+        "p": 0.0005615618216406003,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "fibroblast",
+        "receiver": "macrophage",
+        "program": "APP",
+        "logFC": 0.3959151247247772,
+        "p": 0.004213170912018513,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "DC",
+        "program": "MHC-I",
+        "logFC": 0.04515680816414728,
+        "p": 0.001574961999480571,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "DC",
+        "program": "COLLAGEN",
+        "logFC": 0.2078967260999666,
+        "p": 0.0021498408558239326,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "T_CD4",
+        "program": "MHC-II",
+        "logFC": 0.41484282745504747,
+        "p": 0.0023158221274368904,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "T_CD4",
+        "program": "SerotoninDopamin",
+        "logFC": -0.017585949027881204,
+        "p": 0.004301450813805287,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "T_CD4",
+        "program": "FGF",
+        "logFC": -0.017917683963304176,
+        "p": 0.004385230776345851,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "fibroblast",
+        "program": "MHC-I",
+        "logFC": 0.07003743800369373,
+        "p": 0.0015845666870448899,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "fibroblast",
+        "program": "CCL",
+        "logFC": -0.025266062678678185,
+        "p": 0.0026143367119139107,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "fibroblast",
+        "program": "APP",
+        "logFC": 0.10913887279436651,
+        "p": 0.0027553383022416744,
+        "q": 0.040162558303861694
+      },
+      {
+        "sender": "macrophage",
+        "receiver": "fibroblast",
+        "program": "FGF",
+        "logFC": -0.017593697349285398,
+        "p": 0.0035817619136807497,
+        "q": 0.044642249938629634
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "MHC-I",
+        "logFC": 0.0614960623822444,
+        "p": 0.0007804581317826899,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "COLLAGEN",
+        "logFC": 0.6470279318258791,
+        "p": 0.0010263366060296892,
+        "q": 0.03677706171606386
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "ADGRG",
+        "logFC": 0.5147409890337499,
+        "p": 0.0008601001684865749,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "CCL",
+        "logFC": -0.03040653782199502,
+        "p": 0.0044278407017010165,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "LAMININ",
+        "logFC": 0.03224635127205033,
+        "p": 0.002263952937298382,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "Prostaglandin",
+        "logFC": -0.021652688979314938,
+        "p": 0.002550540947945848,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "APP",
+        "logFC": 0.1659813281582482,
+        "p": 0.005827020882237008,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "endothelial",
+        "program": "THBS",
+        "logFC": 0.059608629696199365,
+        "p": 0.0037741503609247545,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "plasma",
+        "program": "COLLAGEN",
+        "logFC": 0.5820872736667267,
+        "p": 0.000494458779560324,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "pericyte",
+        "receiver": "plasma",
+        "program": "THBS",
+        "logFC": 0.060723410338379434,
+        "p": 0.004122312604601106,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "plasma",
+        "receiver": "CAF",
+        "program": "COLLAGEN",
+        "logFC": 0.4754776995182221,
+        "p": 0.004230229786258271,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "plasma",
+        "receiver": "CAF",
+        "program": "ADGRG",
+        "logFC": 0.2947861370771451,
+        "p": 0.0014589382384262997,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "plasma",
+        "receiver": "CAF",
+        "program": "Prostaglandin",
+        "logFC": -0.02833956331255146,
+        "p": 0.0004220734555470008,
+        "q": 0.033820970585953285
+      },
+      {
+        "sender": "plasma",
+        "receiver": "CAF",
+        "program": "APP",
+        "logFC": 0.14028874914530065,
+        "p": 0.005754906403659171,
+        "q": 0.0496162174131072
+      },
+      {
+        "sender": "plasma",
+        "receiver": "CAF",
+        "program": "FGF",
+        "logFC": -0.019908356095145407,
+        "p": 0.0022983762292830656,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "plasma",
+        "receiver": "T_CD4",
+        "program": "FGF",
+        "logFC": -0.02532955238136821,
+        "p": 0.004196920301644495,
+        "q": 0.044890516856371306
+      },
+      {
+        "sender": "plasma",
+        "receiver": "fibroblast",
+        "program": "Prostaglandin",
+        "logFC": -0.02622677715257941,
+        "p": 0.003290153958847239,
+        "q": 0.044211443822009776
+      },
+      {
+        "sender": "plasma",
+        "receiver": "fibroblast",
+        "program": "FGF",
+        "logFC": -0.020323436186333883,
+        "p": 0.002696340511458378,
+        "q": 0.03998022137679664
+      },
+      {
+        "sender": "plasma",
+        "receiver": "macrophage",
+        "program": "CCL",
+        "logFC": -0.028712971876560706,
+        "p": 0.0016355954259681127,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "plasma",
+        "receiver": "macrophage",
+        "program": "Prostaglandin",
+        "logFC": -0.023824049634405986,
+        "p": 0.0022378745718625373,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "plasma",
+        "receiver": "plasma",
+        "program": "CCL",
+        "logFC": -0.03204119354144915,
+        "p": 0.004828713388379305,
+        "q": 0.04614103904451336
+      },
+      {
+        "sender": "plasma",
+        "receiver": "plasma",
+        "program": "Prostaglandin",
+        "logFC": -0.024351561242947833,
+        "p": 0.0051061998086717325,
+        "q": 0.047218621886641825
+      },
+      {
+        "sender": "plasma",
+        "receiver": "plasma",
+        "program": "NECTIN",
+        "logFC": -0.021227475598764995,
+        "p": 0.0017006279167448327,
+        "q": 0.03981292136401742
+      },
+      {
+        "sender": "plasma",
+        "receiver": "plasma",
+        "program": "FGF",
+        "logFC": -0.02217803363771657,
+        "p": 0.0023600442753706026,
+        "q": 0.03981292136401742
+      }
+    ]
+  },
+  "stability_vs_full_19sample": {
+    "full_19sample_lopo": 53,
+    "matched_12sample_lopo": 101,
+    "exact_sign_overlap": 46,
+    "jaccard": 0.42592592592592593
+  }
+}

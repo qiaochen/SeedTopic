@@ -1,0 +1,63 @@
+{
+  "method": "model_free_matched",
+  "scale_cells": 306478,
+  "scale_edges": 1824338,
+  "score_sec": 65.34,
+  "total_sec": 66.83,
+  "max_rss_gb": 4.29,
+  "native": {
+    "pw_tests": 20,
+    "pw_bh": 10,
+    "pw_lopo": 7,
+    "pair_tests": 860,
+    "pair_bh": 1,
+    "pair_lopo_total": 1,
+    "pair_lopo_pos": 1,
+    "pair_lopo_neg": 0,
+    "calibration": {
+      "n_flips": 31,
+      "null_bh_mean": 0.06451612903225806,
+      "null_bh_median": 0.0,
+      "null_bh_max": 2,
+      "null_lopo_mean": 0.06451612903225806,
+      "null_lopo_median": 0.0,
+      "null_lopo_max": 2
+    },
+    "called_pairs": [
+      {
+        "sender": "endothelial",
+        "receiver": "pericyte",
+        "program": "ANGPTL",
+        "logFC": 3.0306697717825988,
+        "p": 3.298683273134109e-05,
+        "q": 0.028368676148953338
+      }
+    ]
+  },
+  "mclr": {
+    "pw_tests": 20,
+    "pw_bh": 12,
+    "pw_lopo": 6,
+    "pair_tests": 860,
+    "pair_bh": 0,
+    "pair_lopo_total": 0,
+    "pair_lopo_pos": 0,
+    "pair_lopo_neg": 0,
+    "calibration": {
+      "n_flips": 31,
+      "null_bh_mean": 0.06451612903225806,
+      "null_bh_median": 0.0,
+      "null_bh_max": 2,
+      "null_lopo_mean": 0.06451612903225806,
+      "null_lopo_median": 0.0,
+      "null_lopo_max": 2
+    },
+    "called_pairs": []
+  },
+  "stability_vs_full_19sample": {
+    "full_19sample_lopo": 1,
+    "matched_12sample_lopo": 1,
+    "exact_sign_overlap": 1,
+    "jaccard": 1.0
+  }
+}
