@@ -57,6 +57,15 @@ Report: `experiments/cellpair/results_cellpair_harmonics/external_ccc_crc/REPORT
 
 *(Stability check: matched 12-sample SeedTopic recovers **46 / 53 = 86.8%** of full 19-sample SeedTopic calls with 100% exact sign agreement.)*
 
+### C. Multi-Cohort External CCC Benchmarks (`hcc_pd1`, `xenium_pf`, `finest_P2CRC`)
+Reports: `experiments/cellpair/results_cellpair_harmonics/external_ccc_multicohort/{hcc_pd1,xenium_pf,finest_P2CRC}/REPORT.md`.
+
+| Cohort | SeedTopic | Raw L×R | LIANA+ (`mCLR` / `nat`) | CellPhoneDB (`mCLR` / `nat`) | CellChat v2 (`mCLR` / `nat`) | COMMOT (`mCLR` / `nat`) |
+|---|---|---|---|---|---|---|
+| **`xenium_pf`** (1.11M cells, 35 pts, LOPO rate) | **`34.9%`** (`600/1720`, 49.3m, `11.7 GB`) | `22.8%` (`386/1692`) | `3.9%` / `8.0%` (`1.7m, 1.0 GB`) | `7.0%` / `15.1%` (`3.5m, 3.6 GB`) | `11.5%` / `13.9%` (`13.7m, 1.5 GB`) | `7.5%` / `7.0%` (`1h 49.9m, 82.1 GB`, `0/8` pw LOPO) |
+| **`finest_P2CRC`** (100k spots, FineST 8 µm → GT *r*) | **`0.919`** (`+0.232`, ρ `0.763`) | `0.769` (`−0.058`) | `0.474` / `0.474` (`2.5m, 0.6 GB`) | `0.644` / `0.682` (`−0.106`, `2.2m, 1.0 GB`) | `0.735` / `0.735` (`12.0m, 1.2 GB`) | `0.634` / `0.783` (`52.8m, 85.7 GB`) |
+| **`hcc_pd1`** (16k spots, 4 R vs 3 NR, pair BH) | `0` (`125` nom `p<0.05`, `7.9m`) | `77` (uncal) | `0` / `0` (`2.0m, 0.5 GB`) | `9` / `7` (null max `32–44`, `0.5m`) | `0` / `0` (`0.3m, 0.6 GB`) | `0` / `0` (`11.0m, 0.6 GB`) |
+
 ---
 
 ## 4. Step-by-Step Replication Pipeline
@@ -132,28 +141,34 @@ sbatch experiments/cellpair/submit_matched_crc_benchmark.sbatch
 # 4b. After BOTH Stage 3 and Stage 4a complete, run unified 6-method evaluation + 31-flip calibration:
 micromamba activate seededntm
 python experiments/cellpair/external_ccc_crc_benchmark.py --evaluate
+# 4c. Multi-cohort external CCC benchmarks on hcc_pd1, finest_P2CRC, and xenium_pf (4 parallel Slurm CPU jobs):
+sbatch experiments/cellpair/submit_ext_ccc_hcc.sbatch
+sbatch experiments/cellpair/submit_ext_ccc_finest.sbatch
+sbatch experiments/cellpair/submit_ext_ccc_xenium_pf.sbatch
+sbatch experiments/cellpair/submit_ext_commot_xenium_pf.sbatch
 ```
 
-### Stage 5: Publication Figures & 19-Slide PI PowerPoint Deck
-Run after Stages 2, 3, and 4b complete:
+### Stage 5: Publication Figures & 20-Slide PI PowerPoint Deck
+Run after Stages 2, 3, and 4 complete:
 ```bash
 micromamba activate seededntm
 
-# 5a. Generate all 7 publication figures -> results_cellpair_harmonics/pi_figures/pi_fig{1..7}_*.png
+# 5a. Generate all 8 publication figures -> results_cellpair_harmonics/pi_figures/pi_fig{1..8}_*.png
 python experiments/cellpair/plot_pi_figures.py
 python experiments/cellpair/plot_pi_umap.py
 python experiments/cellpair/plot_pi_external_ccc.py
+python experiments/cellpair/plot_pi_multicohort_ext.py
 
-# 5b. Build 19-slide native PowerPoint deck -> results_cellpair_harmonics/SeedTopic_CellPair_CCC_PI_Deck.pptx
+# 5b. Build 20-slide native PowerPoint deck -> results_cellpair_harmonics/SeedTopic_CellPair_CCC_PI_Deck.pptx
 python experiments/cellpair/build_pi_pptx.py
 
-# 5c. Verify 19/19 slides have Speaker Notes
+# 5c. Verify 20/20 slides have Speaker Notes
 python -c "
 from pptx import Presentation
 prs = Presentation('experiments/cellpair/results_cellpair_harmonics/SeedTopic_CellPair_CCC_PI_Deck.pptx')
-assert len(prs.slides) == 19
+assert len(prs.slides) == 20
 assert all(s.has_notes_slide and s.notes_slide.notes_text_frame.text.strip() for s in prs.slides)
-print('VERIFIED: 19/19 slides with Speaker Notes')
+print('VERIFIED: 20/20 slides with Speaker Notes')
 "
 ```
 
