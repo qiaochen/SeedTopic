@@ -1,6 +1,6 @@
 # SeedTopic Cell-Pair Topics + Harmonics Communication Niches (crc_wtx)
 
-git 3b835e90d3952f291122f974140b4194f5903556, 554633 cells, 3327798 edges, 7 patients
+git 9065782c25a0fe5a9615669e5f938d9c7e3e0c58, 554633 cells, 3327798 edges, 7 patients
 
 ## 1. Pathway-level differential communication (paired across patients) + NicheNet target validation
 
@@ -26,6 +26,26 @@ git 3b835e90d3952f291122f974140b4194f5903556, 554633 cells, 3327798 edges, 7 pat
 | model_free | CRC_vs_REF | CXCL | 6 | 5 | -0.2153 | 0.8301 | -0.6353 | -0.8232 | 0.4277 | 0.4529 | False | 0.8447 | False | 0.01985 | 1.254 | 0.3168 | False |
 | model_free | CRC_vs_REF | Prostaglandin | 6 | 4 | -0.1187 | 0.2385 | -1.219 | -0.8184 | 0.4303 | 0.4529 | False | 0.5594 | False | NA | NA | NA | NA |
 | model_free | CRC_vs_REF | NECTIN | 6 | 4 | 0.05201 | 0.2671 | 0.477 | 0.3497 | 0.7331 | 0.7331 | False | 0.9746 | False | 0.01413 | 0.9273 | 0.4735 | False |
+| seedtopic_mclr | CRC_vs_REF | CCL | 6 | 6 | -0.05657 | 0.02472 | -5.604 | -5.641 | 0.001453 | 0.009079 | True | 0.0101 | True | 0.02423 | 1.622 | 0.188 | False |
+| seedtopic_mclr | CRC_vs_REF | SerotoninDopamin | 6 | 6 | -0.04711 | 0.01986 | -5.812 | -5.648 | 0.001445 | 0.009079 | True | 0.00947 | True | NA | NA | NA | NA |
+| seedtopic_mclr | CRC_vs_REF | FGF | 6 | 6 | -0.04201 | 0.01812 | -5.679 | -5.415 | 0.001786 | 0.009079 | True | 0.01028 | True | 0.07064 | 4.442 | 0.0009244 | True |
+| seedtopic_mclr | CRC_vs_REF | ANGPTL | 6 | 6 | -0.03169 | 0.01217 | -6.379 | -5.397 | 0.001816 | 0.009079 | True | 0.006744 | True | -0.00387 | -0.2676 | 0.7926 | False |
+| seedtopic_mclr | CRC_vs_REF | MIF | 6 | 6 | 1.017 | 0.5587 | 4.457 | 4.818 | 0.003167 | 0.01267 | True | 0.02383 | True | 0.06077 | 3.632 | 0.004346 | True |
+| seedtopic_mclr | CRC_vs_REF | COLLAGEN | 6 | 5 | 0.3623 | 0.2275 | 3.901 | 4.213 | 0.005943 | 0.01739 | True | 0.03617 | True | 0.1461 | 7.729 | 2.187e-05 | True |
+| seedtopic_mclr | CRC_vs_REF | CXCL | 6 | 6 | -0.04306 | 0.02543 | -4.148 | -4.191 | 0.006088 | 0.01739 | True | 0.02902 | True | 0.01985 | 1.254 | 0.3168 | False |
+| seedtopic_mclr | CRC_vs_REF | APP | 6 | 6 | 0.1641 | 0.1118 | 3.594 | 3.871 | 0.008691 | 0.02173 | True | 0.04509 | True | 0.008043 | 0.4879 | 0.7117 | False |
+| seedtopic_mclr | CRC_vs_REF | ADGRG | 6 | 5 | 0.1632 | 0.1183 | 3.379 | 3.64 | 0.01134 | 0.0252 | True | 0.05725 | False | 0.01223 | 0.8024 | 0.5217 | False |
+| seedtopic_mclr | CRC_vs_REF | Prostaglandin | 6 | 5 | -0.02882 | 0.02376 | -2.971 | -2.975 | 0.02561 | 0.05122 | False | 0.08196 | False | NA | NA | NA | NA |
+| seedtopic_mclr | CRC_vs_REF | CEACAM | 6 | 5 | 0.4495 | 0.4151 | 2.653 | 2.867 | 0.0294 | 0.05346 | False | 0.115 | False | 0.08542 | 4.899 | 0.0004192 | True |
+| seedtopic_mclr | CRC_vs_REF | MK | 6 | 6 | 0.03144 | 0.02956 | 2.606 | 2.677 | 0.03762 | 0.05788 | False | 0.1014 | False | 0.1072 | 6.187 | 5.927e-05 | True |
+| seedtopic_mclr | CRC_vs_REF | FN1 | 6 | 5 | 0.3359 | 0.3314 | 2.483 | 2.683 | 0.03735 | 0.05788 | False | 0.1344 | False | 0.1801 | 6.811 | 3.076e-05 | True |
+| seedtopic_mclr | CRC_vs_REF | GALECTIN | 6 | 5 | 0.03072 | 0.02966 | 2.537 | 2.607 | 0.04127 | 0.05895 | False | 0.1116 | False | 0.08942 | 5.237 | 0.000248 | True |
+| seedtopic_mclr | CRC_vs_REF | LAMININ | 6 | 5 | -0.01889 | 0.01724 | -2.684 | -2.53 | 0.0457 | 0.06094 | False | 0.1111 | False | 0.005345 | 0.3603 | 0.7662 | False |
+| seedtopic_mclr | CRC_vs_REF | MHC-I | 6 | 5 | 0.04814 | 0.06389 | 1.846 | 1.973 | 0.09726 | 0.1216 | False | 0.2689 | False | 0.168 | 6.686 | 3.076e-05 | True |
+| seedtopic_mclr | CRC_vs_REF | NECTIN | 6 | 5 | -0.01236 | 0.02842 | -1.066 | -1.091 | 0.3184 | 0.3746 | False | 0.652 | False | 0.01413 | 0.9273 | 0.4735 | False |
+| seedtopic_mclr | CRC_vs_REF | PTN | 6 | 3 | 0.006835 | 0.02602 | 0.6434 | 0.6519 | 0.5392 | 0.5992 | False | 1 | False | 0.03992 | 2.607 | 0.03219 | False |
+| seedtopic_mclr | CRC_vs_REF | MHC-II | 6 | 3 | -0.01267 | 0.05899 | -0.5262 | -0.5614 | 0.5954 | 0.6267 | False | 1 | False | 0.1281 | 7.271 | 2.294e-05 | True |
+| seedtopic_mclr | CRC_vs_REF | THBS | 6 | 5 | -0.001628 | 0.002722 | -1.465 | -0.4285 | 0.6836 | 0.6836 | False | 0.4122 | False | 0.1021 | 6.071 | 6.092e-05 | True |
 | seedtopic_prop | CRC_vs_REF | MIF | 6 | 6 | 0.8385 | 0.4825 | 4.256 | 5.437 | 0.0005021 | 0.002982 | True | 0.02706 | True | 0.06077 | 3.632 | 0.004346 | True |
 | seedtopic_prop | CRC_vs_REF | CCL | 6 | 6 | -0.2347 | 0.09318 | -6.169 | -5.509 | 0.0004589 | 0.002982 | True | 0.007493 | True | 0.02423 | 1.622 | 0.188 | False |
 | seedtopic_prop | CRC_vs_REF | CXCL | 6 | 6 | -0.2211 | 0.09658 | -5.609 | -5.104 | 0.0007664 | 0.002982 | True | 0.01036 | True | 0.01985 | 1.254 | 0.3168 | False |
@@ -86,6 +106,26 @@ git 3b835e90d3952f291122f974140b4194f5903556, 554633 cells, 3327798 edges, 7 pat
 | model_free | TVA_vs_REF | THBS | 7 | 4 | -0.03269 | 0.2828 | -0.3058 | -0.2925 | 0.7737 | 0.8597 | False | 1 | False | 0.03795 | 3.444 | 0.001293 | False |
 | model_free | TVA_vs_REF | Prostaglandin | 7 | 3 | -0.02206 | 0.2069 | -0.2821 | -0.2154 | 0.8322 | 0.876 | False | 1 | False | NA | NA | NA | NA |
 | model_free | TVA_vs_REF | NECTIN | 7 | 4 | 0.0002827 | 0.2302 | 0.003248 | 0.002691 | 0.9979 | 0.9979 | False | 1 | False | -0.007443 | -0.6757 | 0.5617 | False |
+| seedtopic_mclr | TVA_vs_REF | MIF | 7 | 7 | 0.5178 | 0.2102 | 6.519 | 7.127 | 0.0001678 | 0.003356 | True | 0.00281 | True | 0.02925 | 2.655 | 0.01587 | False |
+| seedtopic_mclr | TVA_vs_REF | MK | 7 | 7 | 0.03542 | 0.01663 | 5.635 | 5.667 | 0.0006959 | 0.003479 | True | 0.005386 | True | 0.04666 | 4.236 | 8.264e-05 | True |
+| seedtopic_mclr | TVA_vs_REF | APP | 7 | 7 | 0.1657 | 0.08226 | 5.329 | 5.807 | 0.0006003 | 0.003479 | True | 0.006833 | True | -0.002994 | -0.2717 | 0.7858 | False |
+| seedtopic_mclr | TVA_vs_REF | GALECTIN | 7 | 7 | 0.04775 | 0.0233 | 5.423 | 5.673 | 0.000691 | 0.003479 | True | 0.006369 | True | 0.04534 | 4.115 | 0.0001002 | True |
+| seedtopic_mclr | TVA_vs_REF | SerotoninDopamin | 7 | 7 | -0.02248 | 0.01127 | -5.279 | -4.882 | 0.001666 | 0.006662 | True | 0.007047 | True | NA | NA | NA | NA |
+| seedtopic_mclr | TVA_vs_REF | CCL | 7 | 7 | -0.02493 | 0.01667 | -3.955 | -3.979 | 0.005063 | 0.01374 | True | 0.02295 | True | 0.004884 | 0.4434 | 0.6962 | False |
+| seedtopic_mclr | TVA_vs_REF | PTN | 7 | 7 | 0.02001 | 0.01304 | 4.06 | 3.898 | 0.005628 | 0.01374 | True | 0.02086 | True | 0.01802 | 1.635 | 0.1669 | False |
+| seedtopic_mclr | TVA_vs_REF | FGF | 7 | 7 | -0.01687 | 0.009506 | -4.696 | -4.111 | 0.00427 | 0.01374 | True | 0.01146 | True | 0.01957 | 1.776 | 0.1363 | False |
+| seedtopic_mclr | TVA_vs_REF | ANGPTL | 7 | 7 | -0.01517 | 0.008992 | -4.462 | -3.827 | 0.006181 | 0.01374 | True | 0.01436 | True | -0.01443 | -1.31 | 0.2852 | False |
+| seedtopic_mclr | TVA_vs_REF | MHC-II | 7 | 7 | -0.06646 | 0.05574 | -3.155 | -3.423 | 0.01067 | 0.01778 | True | 0.05261 | False | 0.06747 | 6.125 | 5.65e-09 | True |
+| seedtopic_mclr | TVA_vs_REF | FN1 | 7 | 6 | -0.02443 | 0.01895 | -3.41 | -3.492 | 0.009705 | 0.01778 | True | 0.03976 | True | 0.07466 | 6.772 | 1.21e-10 | True |
+| seedtopic_mclr | TVA_vs_REF | CXCL | 7 | 7 | -0.01734 | 0.01271 | -3.608 | -3.443 | 0.01037 | 0.01778 | True | 0.0326 | True | 0.01092 | 0.9906 | 0.4457 | False |
+| seedtopic_mclr | TVA_vs_REF | MHC-I | 7 | 6 | 0.04881 | 0.04474 | 2.887 | 3.118 | 0.01634 | 0.0237 | True | 0.07077 | False | 0.08391 | 7.617 | 5.109e-13 | True |
+| seedtopic_mclr | TVA_vs_REF | CEACAM | 7 | 6 | 0.2147 | 0.1998 | 2.843 | 3.108 | 0.01659 | 0.0237 | True | 0.07433 | False | 0.0458 | 4.158 | 9.715e-05 | True |
+| seedtopic_mclr | TVA_vs_REF | LAMININ | 7 | 6 | -0.008877 | 0.0102 | -2.302 | -2.065 | 0.07678 | 0.1024 | False | 0.1397 | False | -0.008922 | -0.8099 | 0.5374 | False |
+| seedtopic_mclr | TVA_vs_REF | COLLAGEN | 7 | 5 | -0.0438 | 0.0626 | -1.851 | -2.012 | 0.08309 | 0.1039 | False | 0.219 | False | 0.06572 | 5.966 | 1.131e-08 | True |
+| seedtopic_mclr | TVA_vs_REF | ADGRG | 7 | 6 | -0.037 | 0.05425 | -1.804 | -1.957 | 0.0902 | 0.1061 | False | 0.2148 | False | -0.007448 | -0.6761 | 0.5617 | False |
+| seedtopic_mclr | TVA_vs_REF | THBS | 7 | 4 | -0.004897 | 0.007428 | -1.744 | -1.377 | 0.2098 | 0.2331 | False | 0.2788 | False | 0.03795 | 3.444 | 0.001293 | False |
+| seedtopic_mclr | TVA_vs_REF | NECTIN | 7 | 4 | 0.007496 | 0.01581 | 1.255 | 1.251 | 0.2501 | 0.2632 | False | 0.5433 | False | -0.007443 | -0.6757 | 0.5617 | False |
+| seedtopic_mclr | TVA_vs_REF | Prostaglandin | 7 | 3 | -0.005174 | 0.0119 | -1.15 | -1.08 | 0.3152 | 0.3152 | False | 0.5933 | False | NA | NA | NA | NA |
 | seedtopic_prop | TVA_vs_REF | MHC-II | 7 | 7 | -0.1148 | 0.05049 | -6.015 | -6.589 | 0.0001673 | 0.0004649 | True | 0.004046 | True | 0.06747 | 6.125 | 5.65e-09 | True |
 | seedtopic_prop | TVA_vs_REF | MIF | 7 | 7 | 0.4695 | 0.191 | 6.503 | 7.498 | 6.744e-05 | 0.0004649 | True | 0.002844 | True | 0.02925 | 2.655 | 0.01587 | False |
 | seedtopic_prop | TVA_vs_REF | CCL | 7 | 7 | -0.07327 | 0.02583 | -7.505 | -7.219 | 8.835e-05 | 0.0004649 | True | 0.001495 | True | 0.004884 | 0.4434 | 0.6962 | False |
@@ -133,50 +173,52 @@ git 3b835e90d3952f291122f974140b4194f5903556, 554633 cells, 3327798 edges, 7 pat
 |---|---|---|---|---|---|---|
 | model_free | CRC_vs_REF | 920 | 1 | 1 | 1 | 0 |
 | model_free | TVA_vs_REF | 2260 | 0 | 0 | 0 | 0 |
+| seedtopic_mclr | CRC_vs_REF | 920 | 53 | 53 | 34 | 19 |
+| seedtopic_mclr | TVA_vs_REF | 2260 | 30 | 30 | 28 | 2 |
 | seedtopic_prop | CRC_vs_REF | 920 | 474 | 339 | 34 | 305 |
 | seedtopic_prop | TVA_vs_REF | 2260 | 299 | 295 | 62 | 233 |
 | seedtopic_rate | CRC_vs_REF | 920 | 350 | 229 | 105 | 124 |
 | seedtopic_rate | TVA_vs_REF | 2260 | 588 | 495 | 59 | 436 |
 
-### Top 25 positive LOPO-validated seedtopic_rate CRC_vs_REF sender -> receiver calls
+### Top 25 positive LOPO-validated seedtopic_mclr CRC_vs_REF sender -> receiver calls
 
 | sender | receiver | program | n_patients | n_same_sign | logFC | t_mod | q | lopo_worst_p |
 |---|---|---|---|---|---|---|---|---|
-| epi_prolif | epi_prolif | MIF | 6 | 6 | 0.9753 | 7.71 | 0.003503 | 0.006532 |
-| CAF | plasma | COLLAGEN | 6 | 6 | 1.099 | 7.614 | 0.003503 | 0.008142 |
-| CAF | fibroblast | ADGRG | 6 | 6 | 0.5738 | 7.597 | 0.003503 | 0.006311 |
-| pericyte | plasma | COLLAGEN | 6 | 6 | 0.8465 | 7.418 | 0.003553 | 0.008658 |
-| pericyte | endothelial | COLLAGEN | 6 | 6 | 0.8288 | 6.746 | 0.005334 | 0.01208 |
-| pericyte | endothelial | ADGRG | 6 | 6 | 0.5957 | 6.494 | 0.005524 | 0.01317 |
-| epi_prolif | T_CD4 | MIF | 6 | 6 | 0.9742 | 6.096 | 0.005872 | 0.01623 |
-| CAF | fibroblast | COLLAGEN | 6 | 6 | 0.8027 | 5.967 | 0.005872 | 0.01905 |
-| endothelial | pericyte | APP | 6 | 6 | 0.2114 | 5.792 | 0.006196 | 0.006791 |
-| CAF | plasma | ADGRG | 6 | 6 | 0.6602 | 5.741 | 0.006196 | 0.02113 |
-| pericyte | plasma | APP | 6 | 6 | 0.4059 | 5.665 | 0.006196 | 0.01921 |
-| pericyte | plasma | THBS | 6 | 6 | 0.2657 | 5.59 | 0.006196 | 0.01406 |
-| endothelial | pericyte | ADGRG | 6 | 6 | 0.295 | 5.539 | 0.006318 | 0.01647 |
-| epi_fetal | epi_fetal | MIF | 6 | 6 | 0.5637 | 5.497 | 0.006454 | 0.02408 |
-| T_CD4 | macrophage | APP | 6 | 6 | 0.6571 | 5.484 | 0.006454 | 0.02493 |
-| epi_fetal | epi_entero | MIF | 6 | 6 | 0.6706 | 5.361 | 0.007172 | 0.02515 |
-| epi_prolif | epi_entero | MIF | 6 | 6 | 0.7502 | 5.352 | 0.007172 | 0.02761 |
-| pericyte | plasma | ADGRG | 6 | 6 | 0.5873 | 5.346 | 0.007172 | 0.0268 |
-| epi_prolif | fibroblast | MIF | 6 | 6 | 0.6999 | 5.312 | 0.00719 | 0.02796 |
-| pericyte | endothelial | MHC-I | 6 | 6 | 0.1847 | 5.161 | 0.007952 | 0.009539 |
-| plasma | macrophage | APP | 6 | 5 | 0.5547 | 5.156 | 0.007952 | 0.03005 |
-| DC | macrophage | APP | 6 | 6 | 0.3675 | 5.055 | 0.00871 | 0.02824 |
-| fibroblast | macrophage | APP | 6 | 5 | 0.4664 | 4.954 | 0.009328 | 0.03219 |
-| CAF | DC | FN1 | 6 | 5 | 0.3996 | 4.892 | 0.009773 | 0.03269 |
-| plasma | CAF | ADGRG | 6 | 6 | 0.4004 | 4.888 | 0.009773 | 0.0283 |
+| epi_prolif | epi_prolif | MK | 6 | 6 | 0.06367 | 9.294 | 0.03924 | 0.001629 |
+| epi_entero | epi_fetal | PTN | 6 | 6 | 0.04305 | 9.01 | 0.03924 | 0.001267 |
+| CAF | fibroblast | ADGRG | 6 | 6 | 0.3519 | 8.087 | 0.03924 | 0.003847 |
+| epi_entero | epi_entero | PTN | 6 | 6 | 0.03191 | 7.822 | 0.03924 | 0.001375 |
+| epi_prolif | epi_prolif | MIF | 6 | 6 | 1.263 | 7.753 | 0.03924 | 0.004497 |
+| epi_entero | epi_prolif | PTN | 6 | 6 | 0.03835 | 7.743 | 0.03924 | 0.002297 |
+| CAF | plasma | COLLAGEN | 6 | 6 | 0.7724 | 7.433 | 0.04203 | 0.005114 |
+| epi_entero | epi_prolif | MK | 6 | 6 | 0.05532 | 7.011 | 0.04794 | 0.005255 |
+| pericyte | plasma | COLLAGEN | 6 | 6 | 0.5208 | 6.582 | 0.04794 | 0.008242 |
+| pericyte | endothelial | COLLAGEN | 6 | 6 | 0.5408 | 6.557 | 0.04794 | 0.008202 |
+| pericyte | endothelial | ADGRG | 6 | 6 | 0.3661 | 6.408 | 0.04794 | 0.009062 |
+| CAF | plasma | THBS | 6 | 6 | 0.07608 | 6.373 | 0.04794 | 0.008459 |
+| epi_prolif | epi_prolif | PTN | 6 | 6 | 0.03759 | 6.212 | 0.04988 | 0.006677 |
+| fibroblast | epi_prolif | MK | 6 | 6 | 0.02146 | 6.017 | 0.04988 | 0.002465 |
+| epi_fetal | epi_entero | MIF | 6 | 6 | 0.9195 | 5.9 | 0.04988 | 0.012 |
+| epi_fetal | epi_fetal | MIF | 6 | 6 | 0.863 | 5.886 | 0.04988 | 0.01196 |
+| CAF | fibroblast | COLLAGEN | 6 | 6 | 0.5687 | 5.706 | 0.04988 | 0.01351 |
+| CAF | fibroblast | THBS | 6 | 6 | 0.05321 | 5.675 | 0.04988 | 0.01002 |
+| epi_prolif | T_CD4 | MIF | 6 | 6 | 1.237 | 5.654 | 0.04988 | 0.01315 |
+| CAF | plasma | ADGRG | 6 | 6 | 0.4186 | 5.543 | 0.04988 | 0.01499 |
+| plasma | CAF | ADGRG | 6 | 6 | 0.2527 | 5.403 | 0.04988 | 0.013 |
+| epi_prolif | fibroblast | MIF | 6 | 6 | 0.8053 | 5.333 | 0.04988 | 0.01738 |
+| fibroblast | macrophage | ADGRG | 6 | 6 | 0.1306 | 5.253 | 0.04988 | 0.01771 |
+| epi_prolif | epi_entero | MIF | 6 | 6 | 0.9035 | 5.242 | 0.04988 | 0.01843 |
+| epi_prolif | epi_prolif | GALECTIN | 6 | 6 | 0.06871 | 5.227 | 0.04988 | 0.01688 |
 
 ## 3. Harmonics Condition-Specific Communication Niches (REF control vs CRC condition)
 
 | mode | threshold | n_basic | n_csn | n_ctrl_slices | n_case_slices | runtime_s |
 |---|---|---|---|---|---|---|
-| seedtopic_rate_thr0025 | 0.025 | 2 | 4 | 7 | 6 | 208.2 |
-| seedtopic_rate_sharp3 | 0.1 | 2 | 5 | 7 | 6 | 158.9 |
-| model_free_thr0025 | 0.025 | 12 | 8 | 7 | 6 | 135.8 |
-| model_free_sharp3 | 0.1 | 2 | 2 | 7 | 6 | 138.9 |
-| celltype_only | 0.1 | 9 | 7 | 7 | 6 | 131.7 |
+| seedtopic_rate_thr0025 | 0.025 | 2 | 4 | 7 | 6 | 186.2 |
+| seedtopic_rate_sharp3 | 0.1 | 2 | 5 | 7 | 6 | 173.1 |
+| model_free_thr0025 | 0.025 | 12 | 8 | 7 | 6 | 141 |
+| model_free_sharp3 | 0.1 | 2 | 2 | 7 | 6 | 142.6 |
+| celltype_only | 0.1 | 9 | 7 | 7 | 6 | 135.5 |
 
 ### Discovered CRC-specific niches (CSNs)
 

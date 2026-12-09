@@ -1,6 +1,6 @@
 mode,csn,n_cells,case_share,patients_ge1pct,min_pat_share,max_pat_share,top_seedtopic_programs,top_cell_types,top_prog_nichenet_t,top_prog_nichenet_p
-seedtopic_rate_thr0025,R0,303881,0.328489814449483,26/26,0.0543,0.6413,"COLLAGEN (+0.212), CCL (-0.016), CD86 (-0.017)","Alveolar FBs (21%), Activated Fibrotic FBs (9%), Interstitial Macrophages (8%)",,
-seedtopic_rate_sharp3,R0,404392,0.4371403708848376,26/26,0.1499,0.7477,"COLLAGEN (+0.192), CCL (-0.012), CD86 (-0.014)","Alveolar FBs (20%), Interstitial Macrophages (8%), SMCs/Pericytes (8%)",,
+seedtopic_rate_thr0025,R0,303880,0.3284887334677354,26/26,0.0543,0.6413,"COLLAGEN (+0.212), CCL (-0.016), CD86 (-0.017)","Alveolar FBs (21%), Activated Fibrotic FBs (9%), Interstitial Macrophages (8%)",,
+seedtopic_rate_sharp3,R0,404383,0.437130642049109,26/26,0.1499,0.7477,"COLLAGEN (+0.192), CCL (-0.012), CD86 (-0.014)","Alveolar FBs (20%), Interstitial Macrophages (8%), SMCs/Pericytes (8%)",,
 model_free_thr0025,R0,13643,0.0147478339828232,6/26,0.0,0.3591,"CEACAM (+0.031), CXCL (+0.031), CD86 (+0.028)","Multiciliated (16%), Interstitial Macrophages (10%), Alveolar FBs (9%)",,
 model_free_thr0025,R1,4737,0.0051206105384910576,5/26,0.0,0.0171,"MHC-II (+0.099), SPP1 (+0.098), CCL (+0.017)","SPP1+ Macrophages (48%), Interstitial Macrophages (15%), Neutrophils (8%)",,
 model_free_thr0025,R2,15716,0.016988709145646076,9/26,0.0,0.0779,"CEACAM (+0.164), SPP1 (+0.027), CD86 (+0.003)","RASC (28%), Basal (21%), Transitional AT2 (11%)",,
