@@ -252,7 +252,7 @@ def _eval_two_sample(Y_case: np.ndarray, Y_ctrl: np.ndarray, min_case: int, min_
     bh_mask = tested & (q < FDR_CALL)
     lopo_mask = np.zeros(sub_c.shape[1], dtype=bool)
     for k in np.flatnonzero(bh_mask):
-        _, holds = chu.lopo_two_sample_1d(sub_c[:, k], sub_0[:, k], diff[k])
+        _, holds = chu.lopo_two_sample(sub_c[:, k], sub_0[:, k], diff[k])
         lopo_mask[k] = holds
     return {
         "tests": int(tested.sum()),
