@@ -700,12 +700,11 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
 def slide_10_external_ccc(prs: Presentation) -> None:
     s = add_blank_slide(prs)
     add_header(s, "Paired CRC · External CCC Baselines & Calibration", "SeedTopic outperforms CellChat v2, LIANA+, and CellPhoneDB with 0/31 null false calls", 10)
-    s.shapes.add_picture(str(FIGS / "pi_fig7_external_ccc.png"), Inches(0.55), Inches(1.22), width=Inches(12.2))
+    s.shapes.add_picture(str(FIGS / "pi_fig7_external_ccc.png"), Inches(0.55), Inches(1.18), width=Inches(12.2))
     add_takeaway_strip(s, [
-        "Apples-to-apples transform check: applying mCLR to external tools does not rescue spatial CellChat v2 (0/1,557) and reduces LIANA+ (47/2,389, 1.97%, one-sided only); SeedTopic achieves 5.76% (53/920, bidirectional +34/−19).",
-        "Exact 31-flip paired null calibration: SeedTopic (mCLR) produces 0 false LOPO calls in 31/31 null permutations (mean = 0.00, max = 0), strictly better calibrated than Raw L×R (max 4) and LIANA+ native (max 7).",
-        "COMMOT spatial optimal transport benchmark is currently running on the exact same cache (Job 6031851) and will slot directly into this panel.",
-    ], top=5.76, height=1.22)
+        "Protocol: cluster-level tools (CellChat v2, LIANA+, CellPhoneDB) run per patient × domain (12 subsets) to output V[u, g, s, r, p] directly; cell-pair spatial tools (SeedTopic, COMMOT, Raw L×R) score cell–cell edges first and aggregate to (sender → receiver, pathway) before running the identical 6-patient paired CRC vs REF EB t-test (BH q < 0.05 & LOPO).",
+        "Apples-to-apples transform check: applying mCLR to external tools does not rescue spatial CellChat v2 (0/1,557) and reduces LIANA+ (47/2,389, 1.97%, one-sided); SeedTopic achieves 5.76% (53/920, bidirectional +34/−19) with 0/31 false calls in exact sign-flip null permutations (COMMOT running in Job 6031851).",
+    ], top=5.70, height=1.30)
 
 
 # ---------------------------------------------------------------------------
