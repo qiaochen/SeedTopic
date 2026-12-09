@@ -325,7 +325,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(1.38), Inches(5.10), Inches(1.68),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="3A. Differential Signaling — seedtopic_mclr  [Appendix, Slide 16]",
+        title="3A. Differential Signaling — seedtopic_mclr  [Appendix, Slide 17]",
         body_lines=[
             "•  Question: who talks to whom differently in disease?",
             "•  Median-centered log-ratio (mCLR) on patient-level θ.",
@@ -337,7 +337,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(3.22), Inches(5.10), Inches(1.68),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="3B. Communication Niches — Harmonics  [Appendix, Slide 16]",
+        title="3B. Communication Niches — Harmonics  [Appendix, Slide 17]",
         body_lines=[
             "•  Question: where in tissue do disease signaling niches form?",
             "•  Pool edges → 2P cell profile [send, recv], power-sharpen (p=3).",
@@ -738,11 +738,83 @@ def slide_13_multicohort(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 14: FineST Visium HD Super-Resolution Benchmark
+# Slide 14: Improving Standard Harmonics Across All 3 Cohorts
 # ---------------------------------------------------------------------------
-def slide_14_finest(prs: Presentation) -> None:
+def slide_14_harmonics_gain(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 14)
+    add_header(s, "Comparison vs Standard Harmonics", "Replacing cell-type composition with SeedTopic profiles strictly improves Harmonics", 14)
+
+    tbl_shape = s.shapes.add_table(4, 4, Inches(0.60), Inches(1.42), Inches(12.13), Inches(3.95))
+    tbl = tbl_shape.table
+    widths = [Inches(2.25), Inches(3.20), Inches(3.48), Inches(3.20)]
+    for i, w in enumerate(widths):
+        tbl.columns[i].width = w
+
+    headers = [
+        "Cohort",
+        "Standard Harmonics\n(cell-type composition only)",
+        "SeedTopic + Harmonics\n(directional CCC profiles, p = 3)",
+        "Key Biological Gain",
+    ]
+    rows = [
+        [
+            "Paired CRC\n(crc_wtx, 6 pts)",
+            "2/6 niches validated by NicheNet\n(p < 0.01); misses FN1 interface;\nCEACAM (p=0.08) & COLLAGEN (p=0.18) fail",
+            "5/5 (100%) niches validated by non-LR\nNicheNet v2 targets at p < 0.005\n(R0–R4, replicated in 4–6/6 patients)",
+            "Recovers FN1 tumor–stroma\ninterface & separates active vs\ninactive CAF / epithelial states",
+        ],
+        [
+            "HCC Anti-PD-1\n(hcc_pd1, 4 R vs 3 NR)",
+            "0 Responder-specific niches\ndiscovered",
+            "1 Responder-specific niche (R0:\nMHC-I / MK / APP) replicated in\n4/4 Responders (min 30% / patient)",
+            "Rescues immunotherapy-associated\nsignaling domain invisible to\ncell-type composition alone",
+        ],
+        [
+            "Pulmonary Fibrosis\n(xenium_pf, 35 pts)",
+            "COLLAGEN niche enrichment\n+0.082 (min 2.2% per patient)",
+            "Coherent fibrotic COLLAGEN niche\n(+0.192, 2.3× stronger) replicated in\n26/26 patients (min 15% / patient)",
+            "Sharper, higher-contrast fibrotic\nsignaling microenvironment\nacross 1.11M cells",
+        ],
+    ]
+
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = TEAL if c == 2 else NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h
+        p.font.name = FONT
+        p.font.size = Pt(12.2)
+        p.font.bold = True
+        p.font.color.rgb = WHITE
+
+    for r_idx, row in enumerate(rows, start=1):
+        bg = WHITE if r_idx % 2 == 1 else BG_LIGHT
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = BG_TEAL_TINT if c_idx == 2 else bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val
+            p.font.name = FONT
+            p.font.size = Pt(11.3)
+            p.font.bold = (c_idx in (0, 2))
+            p.font.color.rgb = NAVY if c_idx == 0 else (TEAL if c_idx == 2 else INK)
+
+    add_takeaway_strip(s, [
+        "Precise framing: SeedTopic does not replace Harmonics — it supplies a denoised, signaling-aware representation that makes Harmonics substantially more sensitive and biologically specific.",
+        "Identical Harmonics engine, hyperparameters, and patient slices in every row; the only change is replacing cell-type composition with SeedTopic directional CCC profiles.",
+    ], top=5.66, height=1.22)
+
+
+# ---------------------------------------------------------------------------
+# Slide 15: FineST Visium HD Super-Resolution Benchmark
+# ---------------------------------------------------------------------------
+def slide_15_finest(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 15)
     s.shapes.add_picture(str(FIGS / "pi_fig5_finest.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
     add_takeaway_strip(s, [
         "Sender → Receiver recovery vs measured 8 µm GT (1,898 entries): FineST boosts SeedTopic from r = 0.687 → 0.919, whereas raw L×R drops from 0.827 → 0.769.",
@@ -752,11 +824,11 @@ def slide_14_finest(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 15: Publishability & Next Steps for PI
+# Slide 16: Publishability & Next Steps for PI
 # ---------------------------------------------------------------------------
-def slide_15_summary(prs: Presentation) -> None:
+def slide_16_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 15)
+    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 16)
 
     add_rounded_box(
         s, Inches(0.6), Inches(1.38), Inches(5.95), Inches(4.55),
@@ -796,11 +868,11 @@ def slide_15_summary(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 16 (Appendix): Detailed Comparison of Branches 3A & 3B
+# Slide 17 (Appendix): Detailed Comparison of Branches 3A & 3B
 # ---------------------------------------------------------------------------
-def slide_16_appendix_3a_3b(prs: Presentation) -> None:
+def slide_17_appendix_3a_3b(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same SeedTopic edge posterior θ_ij answers two distinct biological questions (3A vs 3B)", 16)
+    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same SeedTopic edge posterior θ_ij answers two distinct biological questions (3A vs 3B)", 17)
 
     # Left column: Branch 3A
     add_rounded_box(
@@ -890,9 +962,10 @@ def main() -> None:
     slide_11_crc_umap(prs)
     slide_12_crc_spatial(prs)
     slide_13_multicohort(prs)
-    slide_14_finest(prs)
-    slide_15_summary(prs)
-    slide_16_appendix_3a_3b(prs)
+    slide_14_harmonics_gain(prs)
+    slide_15_finest(prs)
+    slide_16_summary(prs)
+    slide_17_appendix_3a_3b(prs)
     prs.save(str(OUT_PPTX))
     print(f"Saved self-contained PI PowerPoint deck ({len(prs.slides)} slides) -> {OUT_PPTX}")
 
