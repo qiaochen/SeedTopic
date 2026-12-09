@@ -435,17 +435,17 @@ def eval_finest() -> None:
         ("seedtopic_rate", "SeedTopic (rate)"),
         ("model_free", "Raw LxR (model_free)"),
     ]:
-        r16 = st_pm[(st_pm["estimator"] == est) & (st_pm["source"] == "finest_P2_016um")].iloc[0]
-        rim = st_pm[(st_pm["estimator"] == est) & (st_pm["source"] == "finest_P2_imputed")].iloc[0]
+        r16 = st_pm[(st_pm["estimator"] == est) & (st_pm["input"] == "finest_P2_016um")].iloc[0]
+        rim = st_pm[(st_pm["estimator"] == est) & (st_pm["input"] == "finest_P2_imputed")].iloc[0]
         rows.append({
             "method": label,
             "n_entries_16um": int(r16["n_entries"]),
-            "pearson_16um_vs_8umGT": float(r16["pearson_r"]),
-            "spearman_16um_vs_8umGT": float(r16["spearman_r"]),
+            "pearson_16um_vs_8umGT": float(r16["pearson"]),
+            "spearman_16um_vs_8umGT": float(r16["spearman"]),
             "n_entries_finest": int(rim["n_entries"]),
-            "pearson_finest_vs_8umGT": float(rim["pearson_r"]),
-            "spearman_finest_vs_8umGT": float(rim["spearman_r"]),
-            "delta_pearson": float(rim["pearson_r"] - r16["pearson_r"]),
+            "pearson_finest_vs_8umGT": float(rim["pearson"]),
+            "spearman_finest_vs_8umGT": float(rim["spearman"]),
+            "delta_pearson": float(rim["pearson"] - r16["pearson"]),
         })
 
     # Load type_names per resolution to align (sender, receiver) across 016um / imputed / 008um
