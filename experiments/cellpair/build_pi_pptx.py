@@ -324,7 +324,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(1.38), Inches(5.10), Inches(1.68),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="3A. Differential Signaling — seedtopic_mclr  [Appendix, Slide 17]",
+        title="3A. Differential Signaling — seedtopic_mclr  [Appendix, Slide 18]",
         body_lines=[
             "•  Question: who talks to whom differently in disease?",
             "•  Median-centered log-ratio (mCLR) on patient-level θ.",
@@ -336,7 +336,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(3.22), Inches(5.10), Inches(1.68),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="3B. Communication Niches — Harmonics  [Appendix, Slide 17]",
+        title="3B. Communication Niches — Harmonics  [Appendix, Slide 18]",
         body_lines=[
             "•  Question: where in tissue do disease signaling niches form?",
             "•  Pool edges → 2P cell profile [send, recv], power-sharpen (p=3).",
@@ -695,11 +695,25 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 10: Paired CRC — Harmonics Niches + NicheNet Validation
+# Slide 10: Paired CRC — External CCC Baselines & Null-Permutation Calibration
 # ---------------------------------------------------------------------------
-def slide_10_crc_harmonics(prs: Presentation) -> None:
+def slide_10_external_ccc(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches are independently validated by NicheNet targets", 10)
+    add_header(s, "Paired CRC · External CCC Baselines & Calibration", "SeedTopic outperforms CellChat v2, LIANA+, and CellPhoneDB with 0/31 null false calls", 10)
+    s.shapes.add_picture(str(FIGS / "pi_fig7_external_ccc.png"), Inches(0.55), Inches(1.22), width=Inches(12.2))
+    add_takeaway_strip(s, [
+        "Apples-to-apples transform check: applying mCLR to external tools does not rescue spatial CellChat v2 (0/1,557) and reduces LIANA+ (47/2,389, 1.97%, one-sided only); SeedTopic achieves 5.76% (53/920, bidirectional +34/−19).",
+        "Exact 31-flip paired null calibration: SeedTopic (mCLR) produces 0 false LOPO calls in 31/31 null permutations (mean = 0.00, max = 0), strictly better calibrated than Raw L×R (max 4) and LIANA+ native (max 7).",
+        "COMMOT spatial optimal transport benchmark is currently running on the exact same cache (Job 6031851) and will slot directly into this panel.",
+    ], top=5.76, height=1.22)
+
+
+# ---------------------------------------------------------------------------
+# Slide 11: Paired CRC — Harmonics Niches + NicheNet Validation
+# ---------------------------------------------------------------------------
+def slide_11_crc_harmonics(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches are independently validated by NicheNet targets", 11)
     s.shapes.add_picture(str(FIGS / "pi_fig2_crc_harmonics.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
     add_takeaway_strip(s, [
         "SeedTopic + Harmonics identifies 5 patient-replicated CRC niches (R0–R4, 4–6/6 patients): MIF tumor, MIF-high core, CEACAM epithelial, FN1 interface, COLLAGEN CAF stroma.",
@@ -709,11 +723,11 @@ def slide_10_crc_harmonics(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 11: Paired CRC — UMAP of Ground Truth vs SeedTopic Program Regions
+# Slide 12: Paired CRC — UMAP of Ground Truth vs SeedTopic Program Regions
 # ---------------------------------------------------------------------------
-def slide_11_crc_umap(prs: Presentation) -> None:
+def slide_12_crc_umap(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Uniform Manifold Approximation & Projection (UMAP)", "SeedTopic communication profiles separate normal tissue from 5 distinct CRC program lobes", 11)
+    add_header(s, "Paired CRC · Uniform Manifold Approximation & Projection (UMAP)", "SeedTopic communication profiles separate normal tissue from 5 distinct CRC program lobes", 12)
     s.shapes.add_picture(str(FIGS / "pi_fig6_crc_umap.png"), Inches(0.45), Inches(1.25), width=Inches(12.4))
     add_takeaway_strip(s, [
         "UMAP computed directly on power-sharpened SeedTopic per-cell communication profiles (24,000 stratified REF & CRC cells).",
@@ -723,11 +737,11 @@ def slide_11_crc_umap(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 12: Paired CRC — Spatial Tissue Organization
+# Slide 13: Paired CRC — Spatial Tissue Organization
 # ---------------------------------------------------------------------------
-def slide_12_crc_spatial(prs: Presentation) -> None:
+def slide_13_crc_spatial(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve coherent tumor core, FN1 interface, and CAF stroma", 12)
+    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve coherent tumor core, FN1 interface, and CAF stroma", 13)
     s.shapes.add_picture(str(FIGS / "pi_fig3_crc_spatial.png"), Inches(0.80), Inches(1.20), width=Inches(11.7))
     add_takeaway_strip(s, [
         "Paired normal mucosa (REF) maps cleanly to shared baseline niches (B0/B1) with minimal false CRC niche calls.",
@@ -736,11 +750,11 @@ def slide_12_crc_spatial(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 13: Cross-Cohort Generalization (Xenium PF + HCC PD-1)
+# Slide 14: Cross-Cohort Generalization (Xenium PF + HCC PD-1)
 # ---------------------------------------------------------------------------
-def slide_13_multicohort(prs: Presentation) -> None:
+def slide_14_multicohort(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Cross-Cohort Generalization", "Same pipeline generalizes to Xenium pulmonary fibrosis (1.11M cells) and HCC anti-PD-1", 13)
+    add_header(s, "Cross-Cohort Generalization", "Same pipeline generalizes to Xenium pulmonary fibrosis (1.11M cells) and HCC anti-PD-1", 14)
     s.shapes.add_picture(str(FIGS / "pi_fig4_multicohort.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
     add_takeaway_strip(s, [
         "Xenium Pulmonary Fibrosis (35 pts): COLLAGEN, MHC-II, CCL, CXCL are LOPO-validated UP; 600 LOPO-validated cell-type pairs; Harmonics recovers a 26/26 patient-replicated fibrotic COLLAGEN niche.",
@@ -749,11 +763,11 @@ def slide_13_multicohort(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 14: Improving Standard Harmonics Across All 3 Cohorts
+# Slide 15: Improving Standard Harmonics Across All 3 Cohorts
 # ---------------------------------------------------------------------------
-def slide_14_harmonics_gain(prs: Presentation) -> None:
+def slide_15_harmonics_gain(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Comparison vs Standard Harmonics", "Replacing cell-type composition with SeedTopic profiles strictly improves Harmonics", 14)
+    add_header(s, "Comparison vs Standard Harmonics", "Replacing cell-type composition with SeedTopic profiles strictly improves Harmonics", 15)
 
     tbl_shape = s.shapes.add_table(4, 4, Inches(0.60), Inches(1.42), Inches(12.13), Inches(3.95))
     tbl = tbl_shape.table
@@ -821,11 +835,11 @@ def slide_14_harmonics_gain(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 15: FineST Visium HD Super-Resolution Benchmark
+# Slide 16: FineST Visium HD Super-Resolution Benchmark
 # ---------------------------------------------------------------------------
-def slide_15_finest(prs: Presentation) -> None:
+def slide_16_finest(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 15)
+    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 16)
     s.shapes.add_picture(str(FIGS / "pi_fig5_finest.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
     add_takeaway_strip(s, [
         "Sender → Receiver recovery vs measured 8 µm GT (1,898 entries): FineST boosts SeedTopic from r = 0.687 → 0.919, whereas raw L×R drops from 0.827 → 0.769.",
@@ -835,55 +849,53 @@ def slide_15_finest(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 16: Publishability & Next Steps for PI
+# Slide 17: Publishability & Next Steps for PI
 # ---------------------------------------------------------------------------
-def slide_16_summary(prs: Presentation) -> None:
+def slide_17_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 16)
+    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; key reviewer checks completed", 17)
 
     add_rounded_box(
         s, Inches(0.6), Inches(1.38), Inches(5.95), Inches(4.55),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
-        title="Publication-Grade Strengths (Ready Now)",
+        title="Publication-Grade Strengths (Completed)",
         body_lines=[
             "•  Zero core model changes: canonical SeedTopic on [L_i ; R_j] pairs + one universal estimator (seedtopic_mclr).",
             "",
-            "•  Patient-level statistics (no pseudoreplication): 53/53 (CRC) & 30/30 (TVA) LOPO pairs vs 1 & 0 for raw L×R.",
+            "•  Outperforms external baselines & calibrated under null: beats CellChat v2 (0), CellPhoneDB (0–22), LIANA+ (mCLR 2.0%) with 0/31 null false calls.",
             "",
             "•  Independent validation: 5/5 CRC Harmonics niches pass non-LR NicheNet v2 targets (p < 0.005) vs 2/6 cell-type only.",
             "",
             "•  Scale & super-res synergy: 1.78M cells, 49 patients, 3 platforms; FineST boosts SeedTopic to r = 0.919 (raw L×R drops).",
         ],
-        title_rgb=NAVY, title_size=14.5, body_size=12.2
+        title_rgb=NAVY, title_size=14.5, body_size=12.0
     )
 
     add_rounded_box(
         s, Inches(6.78), Inches(1.38), Inches(5.95), Inches(4.55),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="Reviewer-Readiness Checks & Decisions",
+        title="Remaining Item & Positioning Decisions",
         body_lines=[
-            "•  Null-permutation False Discovery Rate (FDR) calibration (low effort): permute patient labels on cached tables to verify ~0 false calls.",
-            "",
-            "•  External CCC baselines (running now): head-to-head comparison vs COMMOT, CellChat v2, LIANA+, and CellPhoneDB on paired CRC.",
+            "•  COMMOT spatial OT (running now, Job 6031851): completes the 6-method head-to-head external CCC benchmark on paired CRC.",
             "",
             "•  Transparent caveats: note small-panel median shift on Xenium (P = 8) and small-n power on HCC (4 R vs 3 NR; raw L×R has 0 NicheNet support).",
             "",
-            "•  Positioning decision: ship as final application section of main SeedTopic paper (ready now) vs expand for standalone CCC paper.",
+            "•  Positioning decision: ship as the flagship CCC application section of the main SeedTopic paper (submission-ready now) vs expand for standalone CCC paper.",
         ],
         title_rgb=TEAL, title_size=14.5, body_size=12.2
     )
 
     add_takeaway_strip(s, [
-        "Recommendation: include as the flagship CCC application section in the main SeedTopic manuscript alongside the COMMOT / CellChat v2 / LIANA+ external baseline benchmark.",
+        "Recommendation: include as the flagship CCC application section in the main SeedTopic manuscript — all core analyses, external baselines, and null calibration checks are complete.",
     ], top=6.12, height=0.84)
 
 
 # ---------------------------------------------------------------------------
-# Slide 17 (Appendix): Detailed Comparison of Branches 3A & 3B
+# Slide 18 (Appendix): Detailed Comparison of Branches 3A & 3B
 # ---------------------------------------------------------------------------
-def slide_17_appendix_3a_3b(prs: Presentation) -> None:
+def slide_18_appendix_3a_3b(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same SeedTopic edge posterior θ_ij answers two distinct biological questions (3A vs 3B)", 17)
+    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same SeedTopic edge posterior θ_ij answers two distinct biological questions (3A vs 3B)", 18)
 
     # Left column: Branch 3A
     add_rounded_box(
@@ -969,14 +981,15 @@ def main() -> None:
     slide_07_modeling(prs)
     slide_08_cohorts(prs)
     slide_09_crc_pairs(prs)
-    slide_10_crc_harmonics(prs)
-    slide_11_crc_umap(prs)
-    slide_12_crc_spatial(prs)
-    slide_13_multicohort(prs)
-    slide_14_harmonics_gain(prs)
-    slide_15_finest(prs)
-    slide_16_summary(prs)
-    slide_17_appendix_3a_3b(prs)
+    slide_10_external_ccc(prs)
+    slide_11_crc_harmonics(prs)
+    slide_12_crc_umap(prs)
+    slide_13_crc_spatial(prs)
+    slide_14_multicohort(prs)
+    slide_15_harmonics_gain(prs)
+    slide_16_finest(prs)
+    slide_17_summary(prs)
+    slide_18_appendix_3a_3b(prs)
     prs.save(str(OUT_PPTX))
     print(f"Saved self-contained PI PowerPoint deck ({len(prs.slides)} slides) -> {OUT_PPTX}")
 

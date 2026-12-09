@@ -266,7 +266,48 @@ def evaluate_all() -> None:
             "pair_lopo_neg": int((lv_p & (sub_p["logFC"] < 0)).sum()),
         })
 
+    # 0. Exact 31-flip sign-flip null calibration for SeedTopic (mCLR) and Raw LxR
+    #    using per-cell SeedTopic / model_free profiles [N, 40] aggregated per patient x cell_type
+    prof_z = np.load(CRC_DIR / "profiles.npz", allow_pickle=True)
+    p_pat = prof_z["patient"].astype(str)
+    p_niche = prof_z["niche"].astype(str)
+    p_ct = prof_z["ct"].astype(np.int64)
+    paired_pats = meta["paired_patients"]
+    for prof_key, label, use_mclr in [
+        ("prof_st", "SeedTopic (mCLR) [cell-profile]", True),
+        ("prof_mf", "Raw LxR (model_free) [cell-profile]", False),
+    ]:
+        P_mat = prof_z[prof_key].astype(np.float64)  # [N, 2*D]
+        # Build [6, S, 2*D] for CRC and REF
+        V_crc_c = np.full((6, S, P_mat.shape[1]), np.nan, dtype=np.float64)
+        V_ref_c = np.full((6, S, P_mat.shape[1]), np.nan, dtype=np.float64)
+        for u, pat in enumerate(paired_pats):
+            for s_i in range(S):
+                m_c = (p_pat == pat) & (p_niche == "CRC") & (p_ct == s_i)
+                m_r = (p_pat == pat) & (p_niche == "REF") & (p_ct == s_i)
+                if m_c.sum() >= 10:
+                    V_crc_c[u, s_i] = P_mat[m_c].mean(axis=0)
+                if m_r.sum() >= 10:
+                    V_ref_c[u, s_i] = P_mat[m_r].mean(axis=0)
+        pos_c = P_mat[P_mat > 0]
+        eps_c = EPS_FRAC * float(np.mean(pos_c)) if len(pos_c) > 0 else 1e-6
+        lc = np.log(V_crc_c + eps_c)
+        lr = np.log(V_ref_c + eps_c)
+        if use_mclr:
+            lc = lc - np.nanmedian(lc, axis=2, keepdims=True)
+            lr = lr - np.nanmedian(lr, axis=2, keepdims=True)
+        diffs_c = (lc - lr).reshape(6, -1)
+        obs_c = evaluate_diffs(diffs_c)
+        cal_c = null_signflip_calibration(diffs_c)
+        cal_rows.append({
+            "method": label,
+            "observed_bh": obs_c["bh_calls"],
+            "observed_lopo": obs_c["lopo_total"],
+            **cal_c,
+        })
+
     # Evaluate every completed external CCC tool on the exact same 6 paired patients
+    # Report BOTH native log(V + eps) AND mCLR(V) for strict apples-to-apples comparison
     for tool in TOOLS:
         npz_path = SCORES_DIR / tool / "native.npz"
         if not npz_path.exists():
@@ -276,40 +317,48 @@ def evaluate_all() -> None:
         if V.shape[:2] != (6, 2):
             raise ValueError(f"{tool}: unexpected V shape {V.shape}")
 
-        # 1. Sender -> Receiver x Pathway paired contrast: log(V_CRC + eps) - log(V_REF + eps)
-        V_crc = V[:, 0].reshape(6, -1)
-        V_ref = V[:, 1].reshape(6, -1)
         pos_vals = V[np.isfinite(V) & (V > 0)]
         eps = EPS_FRAC * float(np.mean(pos_vals)) if len(pos_vals) > 0 else 1e-6
-        diffs_pair = np.log(V_crc + eps) - np.log(V_ref + eps)
-        # Keep only entries valid in >= 4 paired patients (same as crc_wtx)
-        res_pair = evaluate_diffs(diffs_pair)
-        cal_pair = null_signflip_calibration(diffs_pair)
 
-        # 2. Pathway-level paired contrast (mean over finite sender x receiver pairs per patient)
-        with np.errstate(invalid="ignore"):
-            pw_crc = np.nanmean(V[:, 0], axis=(1, 2))  # [6, D]
-            pw_ref = np.nanmean(V[:, 1], axis=(1, 2))  # [6, D]
-        diffs_pw = np.log(pw_crc + eps) - np.log(pw_ref + eps)
-        res_pw = evaluate_diffs(diffs_pw)
+        for mode_tag, apply_mclr in [("native", False), ("mclr", True)]:
+            lc_pair = np.log(V[:, 0] + eps)  # [6, S, R, D]
+            lr_pair = np.log(V[:, 1] + eps)  # [6, S, R, D]
+            if apply_mclr:
+                lc_pair = lc_pair - np.nanmedian(lc_pair, axis=3, keepdims=True)
+                lr_pair = lr_pair - np.nanmedian(lr_pair, axis=3, keepdims=True)
+            diffs_pair = (lc_pair - lr_pair).reshape(6, -1)
+            res_pair = evaluate_diffs(diffs_pair)
+            cal_pair = null_signflip_calibration(diffs_pair)
 
-        summary_rows.append({
-            "method": f"{tool}_native",
-            "pw_tests": res_pw["tests"],
-            "pw_bh": res_pw["bh_calls"],
-            "pw_lopo": res_pw["lopo_total"],
-            "pair_tests": res_pair["tests"],
-            "pair_bh": res_pair["bh_calls"],
-            "pair_lopo_total": res_pair["lopo_total"],
-            "pair_lopo_pos": res_pair["lopo_pos"],
-            "pair_lopo_neg": res_pair["lopo_neg"],
-        })
-        cal_rows.append({
-            "method": f"{tool}_native",
-            "observed_bh": res_pair["bh_calls"],
-            "observed_lopo": res_pair["lopo_total"],
-            **cal_pair,
-        })
+            with np.errstate(invalid="ignore"):
+                pw_crc = np.nanmean(V[:, 0], axis=(1, 2))  # [6, D]
+                pw_ref = np.nanmean(V[:, 1], axis=(1, 2))  # [6, D]
+            lc_pw = np.log(pw_crc + eps)
+            lr_pw = np.log(pw_ref + eps)
+            if apply_mclr:
+                lc_pw = lc_pw - np.nanmedian(lc_pw, axis=1, keepdims=True)
+                lr_pw = lr_pw - np.nanmedian(lr_pw, axis=1, keepdims=True)
+            diffs_pw = lc_pw - lr_pw
+            res_pw = evaluate_diffs(diffs_pw)
+
+            mname = f"{tool}_{mode_tag}"
+            summary_rows.append({
+                "method": mname,
+                "pw_tests": res_pw["tests"],
+                "pw_bh": res_pw["bh_calls"],
+                "pw_lopo": res_pw["lopo_total"],
+                "pair_tests": res_pair["tests"],
+                "pair_bh": res_pair["bh_calls"],
+                "pair_lopo_total": res_pair["lopo_total"],
+                "pair_lopo_pos": res_pair["lopo_pos"],
+                "pair_lopo_neg": res_pair["lopo_neg"],
+            })
+            cal_rows.append({
+                "method": mname,
+                "observed_bh": res_pair["bh_calls"],
+                "observed_lopo": res_pair["lopo_total"],
+                **cal_pair,
+            })
 
     df_sum = pd.DataFrame(summary_rows)
     df_cal = pd.DataFrame(cal_rows)
