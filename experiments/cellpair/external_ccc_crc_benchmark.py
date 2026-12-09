@@ -223,6 +223,17 @@ def null_signflip_calibration(diffs: np.ndarray) -> dict:
     }
 
 
+def _md_table(df: pd.DataFrame) -> str:
+    if len(df) == 0:
+        return "_No entries._"
+    cols = list(df.columns)
+    lines = ["| " + " | ".join(cols) + " |", "| " + " | ".join(["---"] * len(cols)) + " |"]
+    for row in df.itertuples(index=False):
+        vals = [f"{v:.3f}" if isinstance(v, float) else str(v) for v in row]
+        lines.append("| " + " | ".join(vals) + " |")
+    return "\n".join(lines)
+
+
 def evaluate_all() -> None:
     """Compare SeedTopic, model_free, and all completed external CCC tools on crc_wtx."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -313,11 +324,11 @@ def evaluate_all() -> None:
         "",
         "## 1. Pathway & Sender -> Receiver Discovery Comparison",
         "",
-        df_sum.to_markdown(index=False),
+        _md_table(df_sum),
         "",
         "## 2. Exact Sign-Flip Null-Permutation Calibration (31 non-trivial flips, U = 6 patients)",
         "",
-        df_cal.to_markdown(index=False) if len(df_cal) else "_No external tool scores found yet._",
+        _md_table(df_cal) if len(df_cal) else "_No external tool scores found yet._",
         "",
     ]
     (OUT_DIR / "REPORT.md").write_text("\n".join(lines))
