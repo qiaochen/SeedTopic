@@ -325,25 +325,25 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(1.38), Inches(5.10), Inches(1.68),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="3A. Differential Signaling (seedtopic_mclr)",
+        title="3A. Differential Signaling — seedtopic_mclr  [Appendix, Slide 16]",
         body_lines=[
+            "•  Question: who talks to whom differently in disease?",
             "•  Median-centered log-ratio (mCLR) on patient-level θ.",
-            "•  Empirical Bayes moderated t-test across patients.",
-            "•  Strict BH q < 0.05 + Leave-One-Patient-Out (LOPO).",
+            "•  Patient EB moderated t-test + BH q < 0.05 + LOPO.",
         ],
-        title_rgb=TEAL, title_size=14, body_size=11.8
+        title_rgb=TEAL, title_size=13.2, body_size=11.6
     )
 
     add_rounded_box(
         s, Inches(7.64), Inches(3.22), Inches(5.10), Inches(1.68),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="3B. Condition-Specific Niches (Harmonics)",
+        title="3B. Communication Niches — Harmonics  [Appendix, Slide 16]",
         body_lines=[
-            "•  Pool incident edges → per-cell 2P profile [send, recv].",
-            "•  Power-sharpen (p = 3) & run Harmonics (control vs case).",
-            "•  Validate niches with strictly non-LR NicheNet v2 targets.",
+            "•  Question: where in tissue do disease signaling niches form?",
+            "•  Pool edges → 2P cell profile [send, recv], power-sharpen (p=3).",
+            "•  Harmonics (control vs case) + non-LR NicheNet validation.",
         ],
-        title_rgb=AMBER, title_size=14, body_size=11.8
+        title_rgb=AMBER, title_size=13.2, body_size=11.6
     )
 
     # Explicit explanation box for background topics (tested vs selected)
@@ -795,6 +795,86 @@ def slide_15_summary(prs: Presentation) -> None:
     ], top=6.12, height=0.84)
 
 
+# ---------------------------------------------------------------------------
+# Slide 16 (Appendix): Detailed Comparison of Branches 3A & 3B
+# ---------------------------------------------------------------------------
+def slide_16_appendix_3a_3b(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same SeedTopic edge posterior θ_ij answers two distinct biological questions (3A vs 3B)", 16)
+
+    # Left column: Branch 3A
+    add_rounded_box(
+        s, Inches(0.60), Inches(1.28), Inches(5.95), Inches(3.92),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Branch 3A — Differential Signaling (seedtopic_mclr)",
+        body_lines=[
+            "Question: Which pathways & sender → receiver pairs change in disease?",
+            "Unit of analysis: Patient × condition × (sender type → receiver type).",
+            "",
+            "1. Aggregate: mean θ_ij per patient, condition, and (sender, receiver).",
+            "2. Transform (mCLR): log(θ_p + ε) − median_q log(θ_q + ε) removes simplex closure bias and depth shifts across patients.",
+            "3. Test: patient-level EB moderated t-test (paired or unpaired) + BH q < 0.05 + Leave-One-Patient-Out (p < 0.05 dropping any patient).",
+            "Output: Patient-replicated calls (e.g., 53/53 LOPO pairs in CRC).",
+        ],
+        title_rgb=TEAL, title_size=14, body_size=11.5
+    )
+
+    # Right column: Branch 3B
+    add_rounded_box(
+        s, Inches(6.78), Inches(1.28), Inches(5.95), Inches(3.92),
+        fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
+        title="Branch 3B — Communication Niches (Harmonics)",
+        body_lines=[
+            "Question: Where in space do disease-specific signaling domains form?",
+            "Unit of analysis: Every individual cell i and its spatial neighborhood.",
+            "",
+            "1. Pool to cell: weight θ_ij by local LR rate, pool k outgoing + incoming edges → 2P-dim profile [send_1..P, recv_1..P] (sums to 1).",
+            "2. Power-sharpen (p = 3): v³ / Σ v³ sharpens dominant pathways so Jensen–Shannon distance cleanly separates signaling states.",
+            "3. Niche discovery: Harmonics fits Basic niches (B0/B1) on Control slices, then extracts Case-Specific Niches (R0–R4).",
+            "Output: Spatial domains validated by strictly non-LR NicheNet targets.",
+        ],
+        title_rgb=AMBER, title_size=14, body_size=11.5
+    )
+
+    # Bottom compact side-by-side summary table
+    tbl_shape = s.shapes.add_table(3, 4, Inches(0.60), Inches(5.38), Inches(12.13), Inches(1.52))
+    tbl = tbl_shape.table
+    widths = [Inches(2.35), Inches(2.65), Inches(3.73), Inches(3.40)]
+    for i, w in enumerate(widths):
+        tbl.columns[i].width = w
+
+    headers = ["Branch", "Granularity", "Input Transform on θ_ij", "Primary Output"]
+    rows = [
+        ["3A. seedtopic_mclr", "Patient × (sender→receiver)", "Median-centered log-ratio (mCLR)", "Differential calls (53/53 LOPO)"],
+        ["3B. Harmonics", "Single cell (2P send/recv)", "Rate-weighted + power-sharpened (p=3)", "Spatial niches (5/5 NicheNet p<0.005)"],
+    ]
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h
+        p.font.name = FONT
+        p.font.size = Pt(11.5)
+        p.font.bold = True
+        p.font.color.rgb = WHITE
+
+    for r_idx, row in enumerate(rows, start=1):
+        bg = WHITE if r_idx == 1 else BG_LIGHT
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val
+            p.font.name = FONT
+            p.font.size = Pt(11)
+            p.font.bold = (c_idx == 0)
+            p.font.color.rgb = TEAL if (r_idx == 1 and c_idx == 0) else (AMBER if (r_idx == 2 and c_idx == 0) else INK)
+
+
 def main() -> None:
     prs = new_prs()
     slide_01_title(prs)
@@ -812,6 +892,7 @@ def main() -> None:
     slide_13_multicohort(prs)
     slide_14_finest(prs)
     slide_15_summary(prs)
+    slide_16_appendix_3a_3b(prs)
     prs.save(str(OUT_PPTX))
     print(f"Saved self-contained PI PowerPoint deck ({len(prs.slides)} slides) -> {OUT_PPTX}")
 
