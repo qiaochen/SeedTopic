@@ -325,13 +325,10 @@ def run_seedtopic_matched(device: str) -> None:
     if device.startswith("cuda") and torch.cuda.is_available():
         torch.cuda.reset_peak_memory_stats()
 
+    L_dense = data["L"].toarray().astype(np.float32)
+    R_dense = data["R"].toarray().astype(np.float32)
     pairs = {"real": (data["src"], data["dst"])}
-    n_docs = int(
-        (
-            (np.asarray(data["L"].sum(1)).ravel()[data["src"]]
-             + np.asarray(data["R"].sum(1)).ravel()[data["dst"]]) > 0
-        ).sum()
-    )
+    n_docs = int(((L_dense.sum(1)[data["src"]] + R_dense.sum(1)[data["dst"]]) > 0).sum())
     n_train = min(n_docs, cs.MAX_TRAIN_DOCS)
     early_stop = n_train >= EARLY_STOP_MIN_DOCS
     assert early_stop is True, f"Expected early_stop=True for n_train={n_train}"
@@ -340,8 +337,8 @@ def run_seedtopic_matched(device: str) -> None:
     try:
         t_fit = time.time()
         sc_dict, st_info = et.seedtopic_pair_scores(
-            data["L"],
-            data["R"],
+            L_dense,
+            R_dense,
             pairs,
             data["gene_feats"],
             data["seeds"],
