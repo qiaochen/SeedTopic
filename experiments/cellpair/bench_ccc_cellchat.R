@@ -114,7 +114,9 @@ subset_scores <- function(task) {
     P <- cc@netP$prob
     for (p in intersect(cc@netP$pathways, program_names)) {
       sel <- out$d == p
-      out$value[sel] <- P[cbind(out$s[sel], out$r[sel], p)]
+      val <- P[cbind(out$s[sel], out$r[sel], p)]
+      val[is.na(val)] <- 0
+      out$value[sel] <- val
     }
   }
   out$u <- u; out$g <- g
