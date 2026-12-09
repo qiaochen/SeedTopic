@@ -308,10 +308,10 @@ def slide_03_architecture(prs: Presentation) -> None:
         body_lines=[
             "Negative Binomial (NB) topic model",
             "Pyro Stochastic Variational Inference (SVI)",
-            "P CellChatDB pathways (n_bg = 0)",
-            "Output:  θ_ij ∈ Δ^(P−1)",
+            "P CellChatDB pathways (B = 0 background)",
+            "Output:  θ_ij ∈ Δ^(P−1)  (P-simplex)",
         ],
-        title_rgb=NAVY, title_size=15, body_size=12.5
+        title_rgb=NAVY, title_size=15, body_size=12.2
     )
     add_arrow(s, Inches(7.12), Inches(2.15), Inches(0.42), Inches(0.42), TEAL)
     add_arrow(s, Inches(7.12), Inches(3.55), Inches(0.42), Inches(0.42), AMBER)
@@ -319,29 +319,29 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(1.42), Inches(5.10), Inches(1.55),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="3A. Differential CCC — mCLR  [Appendix, Slide 18]",
+        title="3A. Differential CCC — Median-CLR (mCLR)  [Slide 18]",
         body_lines=[
             "•  Who talks to whom differently in disease?",
             "•  Patient Empirical Bayes (EB) t-test + Benjamini–Hochberg (BH) q < 0.05 + Leave-One-Patient-Out (LOPO)",
         ],
-        title_rgb=TEAL, title_size=13.5, body_size=11.2
+        title_rgb=TEAL, title_size=13.0, body_size=11.0
     )
 
     add_rounded_box(
         s, Inches(7.64), Inches(3.15), Inches(5.10), Inches(1.55),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="3B. Spatial Niches — Harmonics  [Appendix, Slide 18]",
+        title="3B. Spatial Niches — Harmonics  [Slide 18]",
         body_lines=[
             "•  Where in tissue do disease signaling niches form?",
-            "•  2P cell profile (p = 3) → Harmonics → NicheNet v2 validation",
+            "•  2P [send; recv] profile (power = 3) → Harmonics → NicheNet v2",
         ],
-        title_rgb=AMBER, title_size=13.5, body_size=12
+        title_rgb=AMBER, title_size=13.0, body_size=11.6
     )
 
     add_rounded_box(
         s, Inches(0.55), Inches(5.05), Inches(12.19), Inches(1.70),
         fill_rgb=BG_LIGHT, border_rgb=BORDER,
-        title="Why n_background = 0 (Pure P Pathway Topics)?",
+        title="Why B = 0 Unseeded Background Topics (Pure P Pathway Topics)?",
         body_lines=[
             "•  Tested B ∈ {0, 1, 2, 4} unseeded background topics in simulation ablation (Tier 2b).",
             "•  Extra background topics absorbed genuine pathway mass on high-depth edges without improving precision.",
@@ -426,53 +426,53 @@ def slide_05_inference_losses(prs: Presentation) -> None:
     add_header(s, "Computational Walkthrough (2/3)", "SeedTopic variational inference, NB decoder, and exact training loss", 5)
 
     boxes = [
-        ("Input Edge", BG_LIGHT, NAVY, ["x_ij = [L_i ; R_j]", "Total count s_ij", "Prior π_ij"]),
-        ("Encoder (MLP)", BG_NAVY_TINT, NAVY, ["Multi-Layer Perceptron", "64-dim, Dropout 0.2", "→ (μ_ij, σ_ij)"]),
-        ("Latent Topic θ_ij", BG_TEAL_TINT, TEAL, ["log θ ~ N(μ, σ²)", "θ_ij = softmax(log θ)", "θ_ij ∈ Δ^(P−1)"]),
-        ("NB Decoder", BG_AMBER_TINT, AMBER, ["β = softmax(bg + β_seed)", "μ_ij = s_ij · (θ_ij β)", "x_ij ~ NB(μ_ij, r_g)"]),
+        ("Input Edge", BG_LIGHT, NAVY, ["x_ij = [L_i ; R_j]", "Total count s_ij", "Seed prior π_ij"]),
+        ("Encoder (MLP)", BG_NAVY_TINT, NAVY, ["Multi-Layer Perceptron", "64-dim, Dropout 0.2", "→ mean μ_ij, std σ_ij"]),
+        ("Latent Topic θ_ij", BG_TEAL_TINT, TEAL, ["log θ ~ N(μ_ij, σ_ij²)", "θ_ij = softmax(log θ)", "θ_ij ∈ Δ^(P−1)"]),
+        ("NB Decoder", BG_AMBER_TINT, AMBER, ["β = softmax(bg + β_seed)", "Mean λ_ij = s_ij · (θ_ij β)", "x_ij ~ NB(λ_ij, r_g)"]),
     ]
     xs = [0.60, 3.68, 6.76, 9.84]
     for i, (t, bg, col, lines) in enumerate(boxes):
         add_rounded_box(
             s, Inches(xs[i]), Inches(1.30), Inches(2.65), Inches(1.85),
             fill_rgb=bg, border_rgb=col, title=t, body_lines=lines,
-            title_rgb=col, title_size=13.5, body_size=11.5, align=PP_ALIGN.CENTER
+            title_rgb=col, title_size=13.5, body_size=11.3, align=PP_ALIGN.CENTER
         )
         if i < 3:
             add_arrow(s, Inches(xs[i] + 2.71), Inches(2.04), Inches(0.32), Inches(0.34), NAVY)
 
     losses = [
         ("1. NB Reconstruction (L_NB)", BG_NAVY_TINT, NAVY, [
-            "− E_q [ log NB(x_ij | μ_ij, r_g) ]",
-            "•  μ_ij,g = s_ij · Σ_p θ_ij,p β_p,g",
+            "− E_q [ log NB(x_ij | λ_ij, r_g) ]",
+            "•  λ_ij,g = s_ij · Σ_p θ_ij,p β_p,g  (β = topic–gene)",
             "•  Gene inverse dispersion r_g = 1/disp_g²",
         ]),
         ("2. Kullback–Leibler (L_KL)", BG_TEAL_TINT, TEAL, [
             "KL(q(log θ) ‖ N(0,I)) + KL(q(β,r) ‖ p(β,r))",
-            "•  Regularizes latent edge topics",
-            "•  Horseshoe prior enforces sparse β",
+            "•  q = variational posterior, p = prior",
+            "•  Horseshoe prior enforces sparse β_seed",
         ]),
         ("3. Seed Prior (α · L_prior)", BG_AMBER_TINT, AMBER, [
-            "α · CrossEntropy( μ_ij , π_ij )",
-            "•  base_alpha = 199, smoothing = 0.01",
-            "•  wt_fusion_top_seed = 1.0 (masked β)",
+            "α · CrossEntropy( softmax(μ_ij) , π_ij )",
+            "•  Prior weight α = 199, smoothing = 0.01",
+            "•  wt_fusion_top_seed = 1.0 (seed-masked β)",
         ]),
     ]
     for i, (t, bg, col, lines) in enumerate(losses):
         add_rounded_box(
             s, Inches(0.60 + i * 4.13), Inches(3.45), Inches(3.87), Inches(2.05),
             fill_rgb=bg, border_rgb=col, title=t, body_lines=lines,
-            title_rgb=col, title_size=13.2, body_size=11.8
+            title_rgb=col, title_size=13.0, body_size=11.3
         )
 
     add_rounded_box(
         s, Inches(0.60), Inches(5.78), Inches(12.13), Inches(1.05),
         fill_rgb=BG_LIGHT, border_rgb=BORDER,
         body_lines=[
-            "Total Loss:   L = L_NB + L_KL + α · L_prior   (Pyro Evidence Lower Bound [ELBO] + seed prior)",
-            "Training:   AdamW (lr = 0.01, batch = 8,192, 800 epochs, clip_norm = 5.0)  ·  Inference: single forward pass θ_ij = softmax(μ_ij)",
+            "Total Loss:   L = L_NB + L_KL + α · L_prior   (Pyro Evidence Lower Bound [ELBO] + seed prior; bg = baseline gene log-rate)",
+            "Training:   AdamW (learning rate = 0.01, batch = 8,192, 800 epochs, clip_norm = 5.0)  ·  Inference: θ_ij = softmax(μ_ij)",
         ],
-        body_size=12.2, align=PP_ALIGN.CENTER
+        body_size=11.6, align=PP_ALIGN.CENTER
     )
 
     add_notes(s, """
@@ -536,7 +536,7 @@ def slide_06_output_example(prs: Presentation) -> None:
         title="Output A — Differential CCC (seedtopic_mclr)",
         body_lines=[
             "•  Average θ per patient × condition × (sender, receiver)",
-            "•  Apply mCLR(p) = log(θ_p + ε) − median_q log(θ_q + ε)",
+            "•  mCLR(p) = log(θ_p + ε) − median_{p'} log(θ_{p'} + ε)   (ε = 10⁻⁶)",
             "→ Real Colorectal Cancer (CRC) call:  CAF → plasma [COLLAGEN]  (+0.77, 6/6 pts)",
         ],
         title_rgb=TEAL, title_size=14, body_size=11.8
@@ -587,8 +587,8 @@ def slide_07_modeling(prs: Presentation) -> None:
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
         title="B. Compositional invariance (mCLR)",
         body_lines=[
-            "•  mCLR(p) = log(θ_p + ε) − median_q log(θ_q + ε)",
-            "•  Removes simplex closure bias (Σ θ = 1)",
+            "•  mCLR(p) = log(θ_p + ε) − median_{p'} log(θ_{p'} + ε)  (ε = 10⁻⁶)",
+            "•  Removes simplex closure bias (Σ_p θ_p = 1)",
             "•  Removes patient-level depth shifts",
             "•  One universal estimator across all cohorts",
         ],
@@ -1122,7 +1122,7 @@ def slide_20_appendix_cost(prs: Presentation) -> None:
     for i, w in enumerate([Inches(2.35), Inches(2.60), Inches(2.50), Inches(2.40), Inches(2.38)]):
         tbl.columns[i].width = w
 
-    headers = ["Method", "Paired CRC (306k cells)\nRuntime · MaxRSS", "Xenium PF (1.11M cells)\nRuntime · MaxRSS", "FineST HD (3 slides)\nRuntime · MaxRSS", "HCC Visium (16k spots)\nRuntime · MaxRSS"]
+    headers = ["Method", "Paired CRC (306k cells)\nRuntime · Peak RAM (MaxRSS)", "Xenium PF (1.11M cells)\nRuntime · Peak RAM", "FineST HD (3 slides)\nRuntime · Peak RAM", "HCC Visium (16k spots)\nRuntime · Peak RAM"]
     rows = [
         ["SeedTopic\n(1 GPU, 16 CPUs)", "34.8 min · 43.0 GB\n(0.35 GB GPU)", "49.3 min · 11.7 GB", "~30 min · 1 GPU", "7.9 min · 11.7 GB"],
         ["Raw L×R\n(CPU)", "1.1 min · 4.3 GB", "< 2 min · < 8 GB", "< 1 min", "< 1 min"],
