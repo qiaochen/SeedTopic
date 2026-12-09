@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=ext_ccc_crc
-#SBATCH --partition=gpu
-#SBATCH --gres=gpu:1
+#SBATCH --partition=slice
 #SBATCH --cpus-per-task=24
 #SBATCH --mem=160G
 #SBATCH --time=08:00:00
