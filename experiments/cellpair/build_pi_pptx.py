@@ -955,17 +955,17 @@ How to present Slide 16:
 # ---------------------------------------------------------------------------
 def slide_17_multicohort_external(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "All-Dataset External CCC Benchmark (4 Cohorts × 6 Methods)", "SeedTopic ranks #1 against all 5 CCC baselines across CRC, Pulmonary Fibrosis, & Visium HD", 9)
-    s.shapes.add_picture(str(FIGS / "pi_fig8_multicohort_external.png"), Inches(0.35), Inches(1.24), width=Inches(12.63))
+    add_header(s, "All-Dataset External CCC Benchmark (4 Cohorts × 6 Methods)", "SeedTopic ranks #1 across CRC, Pulmonary Fibrosis, & Visium HD and stays calibrated on small-n HCC", 9)
+    s.shapes.add_picture(str(FIGS / "pi_fig8_multicohort_external.png"), Inches(0.35), Inches(1.22), width=Inches(12.63))
     add_figure_footer(
         s,
         read_lines=[
-            "Panels A–B: LOPO-validated Sender → Receiver call rate (% of pairs, BH q < 0.05; calibration: Slide 10).",
-            "Panel C: Pearson r vs measured 8 µm GT (gray = 16 µm, color = FineST 8 µm)  [Runtime & RAM: Slide 20].",
+            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; CRC null calibration: Slide 10; runtime/RAM: Slide 20).",
+            "Panel D: Visium HD super-resolution only (FineST 16 µm → 8 µm vs measured 8 µm GT; single-cell CosMx/Xenium & 55 µm Visium have no 8 µm GT).",
         ],
         takeaway_lines=[
-            "SeedTopic ranks #1 on all 3 high-power/GT cohorts: CRC 11.7%, PF 34.9%, Visium HD r = 0.919 (Spearman 0.763).",
-            "4th cohort (HCC, 4 R vs 3 NR): SeedTopic, LIANA+, CellChat v2, & COMMOT call 0 (CellPhoneDB null max = 44).",
+            "SeedTopic ranks #1 on all 3 powered/GT cohorts: CRC 11.7%, PF 34.9%, Visium HD r = 0.919 (+0.23, Spearman 0.763).",
+            "On small-n HCC (4 R vs 3 NR), SeedTopic stays conservative (0 false calls), while CellPhoneDB (null max 32) & Raw L×R (+77/0) inflate.",
         ],
     )
     add_notes(s, """

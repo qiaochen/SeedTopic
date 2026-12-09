@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate 3-panel cross-cohort external CCC comparison figure (pi_fig8_multicohort_external.png):
-  Panel A: Paired CRC (306k cells, WTX, n=6 paired) — LOPO call rate (%)
+"""Generate 4-panel (2x2) all-dataset external CCC comparison figure (pi_fig8_multicohort_external.png):
+  Panel A: Paired CRC (306k cells, CosMx WTX, n=6 paired) — LOPO call rate (%)
   Panel B: Pulmonary Fibrosis (1.11M cells, Xenium, n=35) — LOPO call rate (%)
-  Panel C: Visium HD FineST (100k spots, measured 8 um GT) — Pearson r vs 8 um GT
+  Panel C: HCC Anti-PD-1 (16k spots, Visium WTX, 4 R vs 3 NR) — LOPO call rate (%) & small-n calibration
+  Panel D: Visium HD FineST (100k spots, measured 8 um GT) — Pearson r vs measured 8 um GT
 """
 from __future__ import annotations
 
@@ -21,10 +22,10 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "font.size": 10.0,
-    "axes.titlesize": 11.2,
+    "font.size": 9.2,
+    "axes.titlesize": 10.6,
     "axes.titleweight": "bold",
-    "axes.labelsize": 10.0,
+    "axes.labelsize": 9.0,
     "axes.spines.top": False,
     "axes.spines.right": False,
     "figure.facecolor": "white",
@@ -41,7 +42,15 @@ C_SLATE = "#64748B"
 C_LIGHT = "#94A3B8"
 
 
-def _bar_rate(ax, df: pd.DataFrame, items: list[tuple[str, str, str]], title: str, xlabel: str) -> None:
+def _bar_rate(
+    ax,
+    df: pd.DataFrame,
+    items: list[tuple[str, str, str]],
+    title: str,
+    xlabel: str,
+    extra_notes: dict[str, str] | None = None,
+    xlim_mult: float = 1.56,
+) -> None:
     items = [it for it in items if it[0] in df.index][::-1]
     y = np.arange(len(items))
     rates, labels, cols, txts = [], [], [], []
@@ -52,65 +61,99 @@ def _bar_rate(ax, df: pd.DataFrame, items: list[tuple[str, str, str]], title: st
         rates.append(rate)
         labels.append(lbl)
         cols.append(col)
-        txts.append(f"{rate:.1f}% ({tot}/{tst})")
+        note = extra_notes.get(k, "") if extra_notes else ""
+        txts.append(f"{rate:.1f}% ({tot}/{tst}){note}")
     ax.barh(y, rates, height=0.62, color=cols, edgecolor="#334155", linewidth=0.5, zorder=3)
-    vmax = max(rates) if rates else 1.0
+    vmax = max(rates) if max(rates) > 0 else 1.0
     for yi, rt, txt in zip(y, rates, txts):
-        ax.text(rt + vmax * 0.025, yi, txt, va="center", fontsize=8.4,
-                fontweight="bold" if yi == len(items) - 1 else "normal", color="#1E293B")
+        is_st = labels[yi].startswith("SeedTopic")
+        ax.text(
+            rt + vmax * 0.025, yi, txt, va="center", fontsize=8.2,
+            fontweight="bold" if is_st else "normal",
+            color=C_NAVY if is_st else "#1E293B",
+        )
     ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=8.8)
-    ax.set_xlabel(xlabel, fontsize=9.2)
-    ax.set_xlim(0, vmax * 1.56)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.set_xlabel(xlabel, fontsize=8.8)
+    ax.set_xlim(0, vmax * xlim_mult)
     ax.grid(axis="x", linestyle="--", alpha=0.35, zorder=0)
-    ax.set_title(title, pad=8, loc="left")
+    ax.set_title(title, pad=6, loc="left")
 
 
 def main() -> None:
     df_crc = pd.read_csv(EXT_CRC / "comparison_summary.csv").set_index("method")
     df_pf = pd.read_csv(EXT_MULTI / "xenium_pf" / "comparison_summary.csv").set_index("method")
+    df_hcc = pd.read_csv(EXT_MULTI / "hcc_pd1" / "comparison_summary.csv").set_index("method")
+    df_hcc_cal = pd.read_csv(EXT_MULTI / "hcc_pd1" / "calibration_summary.csv").set_index("method")
     df_fn = pd.read_csv(EXT_MULTI / "finest_P2CRC" / "finest_external_summary.csv").set_index("method")
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14.4, 4.35), gridspec_kw={"width_ratios": [1.05, 1.05, 1.15]})
+    fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(13.6, 5.15))
 
     # Panel A: Paired CRC (matched 306k, mCLR-matched for all 6 methods)
     _bar_rate(
         ax1, df_crc,
         [
-            ("SeedTopic (mCLR, matched 306k)", "SeedTopic\n(mCLR)", C_NAVY),
-            ("liana_mclr", "LIANA+\n(mCLR)", C_AMBER),
-            ("cpdb_mclr", "CellPhoneDB\n(mCLR)", C_SLATE),
-            ("Raw LxR (native, matched 306k)", "Raw L×R\n(native)", C_CORAL),
-            ("cellchat_mclr", "CellChat v2\n(mCLR)", C_LIGHT),
-            ("commot_mclr", "COMMOT\n(mCLR)", C_TEAL),
+            ("SeedTopic (mCLR, matched 306k)", "SeedTopic (mCLR)", C_NAVY),
+            ("liana_mclr", "LIANA+ (mCLR)", C_AMBER),
+            ("cpdb_mclr", "CellPhoneDB (mCLR)", C_SLATE),
+            ("Raw LxR (native, matched 306k)", "Raw L×R (native)", C_CORAL),
+            ("cellchat_mclr", "CellChat v2 (mCLR)", C_LIGHT),
+            ("commot_mclr", "COMMOT (mCLR)", C_TEAL),
         ],
-        "A. Paired CRC (306k cells, WTX)\nMatched mCLR LOPO call rate",
-        "LOPO call rate (% of pairs)",
+        "A. Paired CRC (306k cells, CosMx WTX, n=6 paired) — LOPO Call Rate",
+        "LOPO-validated call rate (% of tested pairs, BH q < 0.05)",
+        xlim_mult=1.52,
     )
 
     # Panel B: Xenium PF (1.11M cells, 35 donors)
     _bar_rate(
         ax2, df_pf,
         [
-            ("SeedTopic (mCLR)", "SeedTopic\n(mCLR)", C_NAVY),
-            ("Raw LxR (model_free)", "Raw L×R\n(native)", C_CORAL),
-            ("cellchat_mclr", "CellChat v2\n(mCLR)", C_LIGHT),
-            ("commot_mclr", "COMMOT\n(mCLR)", C_TEAL),
-            ("cpdb_mclr", "CellPhoneDB\n(mCLR)", C_SLATE),
-            ("liana_mclr", "LIANA+\n(mCLR)", C_AMBER),
+            ("SeedTopic (mCLR)", "SeedTopic (mCLR)", C_NAVY),
+            ("Raw LxR (model_free)", "Raw L×R (native)", C_CORAL),
+            ("cellchat_mclr", "CellChat v2 (mCLR)", C_LIGHT),
+            ("commot_mclr", "COMMOT (mCLR)", C_TEAL),
+            ("cpdb_mclr", "CellPhoneDB (mCLR)", C_SLATE),
+            ("liana_mclr", "LIANA+ (mCLR)", C_AMBER),
         ],
-        "B. Pulmonary Fibrosis (1.11M cells)\n35-donor LOPO call rate",
-        "LOPO call rate (% of pairs)",
+        "B. Pulmonary Fibrosis (1.11M cells, Xenium, n=35) — LOPO Call Rate",
+        "LOPO-validated call rate (% of tested pairs, BH q < 0.05)",
+        xlim_mult=1.52,
     )
 
-    # Panel C: FineST Visium HD (16 um vs FineST 8 um -> measured 8 um GT)
+    # Panel C: HCC Anti-PD-1 (16k spots, Visium WTX, 4 R vs 3 NR — small-n stress test)
+    hcc_notes = {
+        "SeedTopic (mCLR)": "  [conservative; MHC-I/COL/MHC-II top 3 nom.]",
+        "liana_mclr": f"  [null max {int(df_hcc_cal.loc['liana_mclr', 'null_lopo_max'])}]",
+        "commot_mclr": f"  [null max {int(df_hcc_cal.loc['commot_mclr', 'null_lopo_max'])}]",
+        "cellchat_mclr": f"  [null max {int(df_hcc_cal.loc['cellchat_mclr', 'null_lopo_max'])}]",
+        "cpdb_mclr": f"  [null max {int(df_hcc_cal.loc['cpdb_mclr', 'null_lopo_max'])} — inflated!]",
+        "Raw LxR (model_free)": "  [+77 / 0 neg — depth bias!]",
+    }
+    _bar_rate(
+        ax3, df_hcc,
+        [
+            ("SeedTopic (mCLR)", "SeedTopic (mCLR)", C_NAVY),
+            ("liana_mclr", "LIANA+ (mCLR)", C_AMBER),
+            ("commot_mclr", "COMMOT (mCLR)", C_TEAL),
+            ("cellchat_mclr", "CellChat v2 (mCLR)", C_LIGHT),
+            ("cpdb_mclr", "CellPhoneDB (mCLR)", C_SLATE),
+            ("Raw LxR (model_free)", "Raw L×R (native)", C_CORAL),
+        ],
+        "C. HCC Anti-PD-1 (16k spots, Visium WTX, 4 R vs 3 NR) — Small-n Calibration",
+        "LOPO call rate (% of pairs) & 34-perm null max false calls",
+        extra_notes=hcc_notes,
+        xlim_mult=2.25,
+    )
+
+    # Panel D: FineST Visium HD (16 um vs FineST 8 um -> measured 8 um GT)
     fn_items = [
-        ("SeedTopic (theta)", "SeedTopic\n(θ)", C_NAVY),
-        ("commot_native", "COMMOT\n(native)", C_TEAL),
-        ("Raw LxR (model_free)", "Raw L×R\n(native)", C_CORAL),
-        ("cellchat_native", "CellChat v2\n(native)", C_LIGHT),
-        ("cpdb_native", "CellPhoneDB\n(native)", C_SLATE),
-        ("liana_native", "LIANA+\n(native)", C_AMBER),
+        ("SeedTopic (theta)", "SeedTopic (θ)", C_NAVY),
+        ("commot_native", "COMMOT (native)", C_TEAL),
+        ("Raw LxR (model_free)", "Raw L×R (native)", C_CORAL),
+        ("cellchat_native", "CellChat v2 (native)", C_LIGHT),
+        ("cpdb_native", "CellPhoneDB (native)", C_SLATE),
+        ("liana_native", "LIANA+ (native)", C_AMBER),
     ][::-1]
     y = np.arange(len(fn_items))
     h = 0.34
@@ -119,28 +162,30 @@ def main() -> None:
     cols = [c for _, _, c in fn_items]
     lbls = [l for _, l, _ in fn_items]
 
-    ax3.barh(y - h / 2, v16, height=h, color="#CBD5E1", edgecolor="#475569", linewidth=0.5, label="16 µm bins", zorder=3)
-    ax3.barh(y + h / 2, vfn, height=h, color=cols, edgecolor="#334155", linewidth=0.5, label="FineST 8 µm", zorder=3)
+    ax4.barh(y - h / 2, v16, height=h, color="#CBD5E1", edgecolor="#475569", linewidth=0.5, label="16 µm bins", zorder=3)
+    ax4.barh(y + h / 2, vfn, height=h, color=cols, edgecolor="#334155", linewidth=0.5, label="FineST 8 µm", zorder=3)
     for yi, a, b in zip(y, v16, vfn):
         delta = b - a
         sign = "+" if delta >= 0 else "−"
-        ax3.text(max(a, b) + 0.02, yi + h * 0.25, f"{b:.3f} ({sign}{abs(delta):.2f})",
-                 va="center", fontsize=8.2,
-                 fontweight="bold" if yi == len(fn_items) - 1 else "normal",
-                 color=C_CORAL if delta < 0 else "#1E293B")
-    ax3.set_yticks(y)
-    ax3.set_yticklabels(lbls, fontsize=8.8)
-    ax3.set_xlabel("Pearson r vs measured 8 µm GT", fontsize=9.2)
-    ax3.set_xlim(0, 1.32)
-    ax3.grid(axis="x", linestyle="--", alpha=0.35, zorder=0)
-    ax3.legend(frameon=False, loc="lower right", fontsize=8.4)
-    ax3.set_title("C. Visium HD FineST (100k spots)\nRecovery of measured 8 µm GT", pad=8, loc="left")
+        ax4.text(
+            max(a, b) + 0.02, yi + h * 0.25, f"{b:.3f} ({sign}{abs(delta):.2f})",
+            va="center", fontsize=8.2,
+            fontweight="bold" if yi == len(fn_items) - 1 else "normal",
+            color=C_CORAL if delta < 0 else (C_NAVY if yi == len(fn_items) - 1 else "#1E293B"),
+        )
+    ax4.set_yticks(y)
+    ax4.set_yticklabels(lbls, fontsize=8.5)
+    ax4.set_xlabel("Pearson r vs measured 8 µm GT (Visium HD only)", fontsize=8.8)
+    ax4.set_xlim(0, 1.30)
+    ax4.grid(axis="x", linestyle="--", alpha=0.35, zorder=0)
+    ax4.legend(frameon=False, loc="lower right", fontsize=8.2)
+    ax4.set_title("D. Visium HD FineST (100k spots) — Measured 8 µm GT Recovery", pad=6, loc="left")
 
-    fig.tight_layout(w_pad=1.6)
+    fig.tight_layout(h_pad=1.15, w_pad=1.6)
     out_path = OUT / "pi_fig8_multicohort_external.png"
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
-    print(f"Saved cross-cohort external CCC figure -> {out_path}")
+    print(f"Saved 4-panel all-dataset external CCC figure -> {out_path}")
 
 
 if __name__ == "__main__":
