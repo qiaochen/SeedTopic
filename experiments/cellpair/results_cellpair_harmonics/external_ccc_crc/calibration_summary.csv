@@ -1,0 +1,4 @@
+method,observed_bh,observed_lopo,n_flips,null_bh_mean,null_bh_median,null_bh_max,null_lopo_mean,null_lopo_median,null_lopo_max
+cellchat_native,0,0,31,0.0,0.0,0,0.0,0.0,0
+liana_native,89,87,31,0.22580645161290322,0.0,7,0.22580645161290322,0.0,7
+cpdb_native,0,0,31,0.0,0.0,0,0.0,0.0,0

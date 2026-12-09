@@ -26,7 +26,7 @@
 | **SeedTopic (`seedtopic_mclr`)** | NB topic model on directed cell pairs `[L_i ; R_j]` | Yes (`k = 6` kNN) | Canonical SeedTopic (unchanged) + CellChatDB v2 | `seededntm` | `seededntm` (canonical) |
 | **Raw L×R (`model_free`)** | Normalized cognate ligand × receptor product | Yes (`k = 6` kNN) | Model-free edge baseline (`condition_study.mf_edge_scores`) | `seededntm` | — |
 | **COMMOT (`commot_native`)** | Collective spatial optimal transport | Yes (`dis_thr = 22.23 µm`) | Cang et al., *Nature Methods* (2023) | `commot` | `commot` |
-| **CellChat v2 (`cellchat_native`)** | Contact-dependent spatial signaling (`netP`) | Yes (`contact.range = 22.23 µm`) | Jin et al., *Nature Protocols* (2025) | `cellchat` | `CellChat` v2 |
+| **CellChat v2 (`cellchat_native`)** | Contact-dependent spatial signaling (`netP`) | Yes (`contact.range = 22.23 µm`) | Jin et al., *Nature Protocols* (2025) | `cellchat` | `CellChat 2.2.0.9001` (R 4.3.3) |
 | **LIANA+ (`liana_native`)** | Consensus rank aggregate (`rank_aggregate`) | No (non-spatial) | Dimitrov et al., *Nature Cell Biology* (2024) | `cccbench` | `liana 1.10.0` |
 | **CellPhoneDB (`cpdb_native`)** | Permutation-based mean LR (`squidpy.gr.ligrec`) | No (non-spatial) | Efremova et al., *Nature Protocols* (2020); Palla et al., *Nat Methods* (2022) | `cccbench` | `squidpy 1.8.2` |
 
@@ -46,7 +46,7 @@ All tools consume the exact same exported cache (`bench_ccc_cache/real_crc_wtx/{
 | **LIANA+ (`liana_native`)** | `log1p(counts / lib * 1e4)` | `rank_aggregate`, `expr_prop=0.1`, `min_cells=10`, `n_perms=100`, `seed=0`, `-log10(magnitude_rank)` summed per pathway | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, 112s, 12 CPUs) |
 | **CellPhoneDB (`cpdb_native`)** | `counts / lib * 1e4` | `squidpy.gr.ligrec`, `n_perms=1000`, `threshold=0.01`, `alpha=0.05`, `min_cells=10`, `seed=0`, mean where `p < 0.05` summed per pathway | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, 129s, 12 CPUs) |
 | **COMMOT (`commot_native`)** | `log1p(counts / lib * 1e4)` | `spatial_communication` per slide, `dis_thr=22.23 µm`, `heteromeric=False`, `pathway_sum`, cluster-level transport per `(unit, group, s, r, d)` | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, running, 12 CPUs) |
-| **CellChat v2 (`cellchat_native`)** | `log1p(counts / lib * 1e4)` | `datatype="spatial"`, `do.DE=FALSE`, `min.cells=10`, `type="truncatedMean"`, `trim=0.1`, `distance.use=FALSE`, `interaction.range=250`, `contact.dependent=TRUE`, `contact.range=22.23 µm`, `nboot=100`, `thresh=0.05`, `netP$prob` (`NA -> 0`) | `ext_cellchat_crc` (`6032674`, `sd-rnd022`, running, 12 CPUs) |
+| **CellChat v2 (`cellchat_native`)** | `log1p(counts / lib * 1e4)` | `datatype="spatial"`, `do.DE=FALSE`, `min.cells=10`, `type="truncatedMean"`, `trim=0.1`, `distance.use=FALSE`, `interaction.range=250`, `contact.dependent=TRUE`, `contact.range=22.23 µm`, `nboot=100`, `thresh=0.05`, `netP$prob` (`NA -> 0`) | `ext_cellchat_crc` (`6032674`, `sd-rnd022`, **463.5s**, 12 CPUs) |
 
 ---
 

@@ -1,0 +1,6 @@
+method,pw_tests,pw_bh,pw_lopo,pair_tests,pair_bh,pair_lopo_total,pair_lopo_pos,pair_lopo_neg
+SeedTopic (mCLR),20,9,8,920,53,53,34,19
+Raw LxR (model_free),20,10,7,920,1,1,1,0
+cellchat_native,19,6,6,1466,0,0,0,0
+liana_native,19,9,8,2260,89,87,87,0
+cpdb_native,20,9,6,7034,0,0,0,0
