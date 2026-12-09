@@ -610,30 +610,42 @@ def slide_07_modeling(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 8: Cohorts & Benchmarks Table
+# Slide 8: Cohorts, Reference Sources & Brief Introduction
 # ---------------------------------------------------------------------------
 def slide_08_cohorts(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Validation Suite", "Evaluated across 4 real-tissue cohorts (1.78M cells, 49 patients, 3 platforms)", 8)
+    add_header(s, "Validation Suite & Data Sources", "4 public real-tissue spatial cohorts (1.78M cells, 49 patients, 3 platforms)", 8)
 
     rows, cols = 5, 5
-    tbl_shape = s.shapes.add_table(rows, cols, Inches(0.6), Inches(1.45), Inches(12.13), Inches(3.90))
+    tbl_shape = s.shapes.add_table(rows, cols, Inches(0.6), Inches(1.36), Inches(12.13), Inches(4.15))
     tbl = tbl_shape.table
 
-    col_widths = [Inches(2.05), Inches(2.25), Inches(2.15), Inches(2.68), Inches(3.00)]
+    col_widths = [Inches(2.10), Inches(2.25), Inches(1.85), Inches(3.23), Inches(2.70)]
     for i, w in enumerate(col_widths):
         tbl.columns[i].width = w
 
-    headers = ["Cohort", "Platform & Panel", "Scale", "Design", "Primary Validation"]
+    headers = ["Cohort & Source", "Platform & Panel", "Scale", "Brief Cohort Introduction", "Primary Validation"]
     data = [
-        ["Colorectal Cancer\n(CRC · crc_wtx)", "CosMx WTX\n(Whole Transcriptome)", "554,633 cells\n3.33M edges",
-         "7 patients (6 paired)\nCRC / Tubulovillous Adenoma (TVA) vs Normal Reference (REF)", "Patient-paired LOPO + independent\nNicheNet v2 downstream targets"],
-        ["Pulmonary Fibrosis\n(PF · xenium_pf)", "10x Xenium\n(Targeted panel)", "1,109,944 cells\n6.67M edges",
-         "35 patients (unpaired)\n26 Disease vs 9 Control", "Cross-patient LOPO + Condition-Specific\nNiche (CSN) replication (26/26 pts)"],
-        ["Hepatocellular Carcinoma\n(HCC · hcc_pd1)", "Visium / WTX\n(Whole Transcriptome)", "16,128 spots\n96.8k edges",
-         "7 patients (unpaired)\n4 Responder (R) vs 3 Non-Responder (NR)", "Responder pathway enrichment +\n4/4 Responder CSN discovery"],
-        ["CRC Super-Resolution\n(finest_P2CRC)", "Visium HD\n(16 µm, FineST 8 µm, Ground Truth [GT])", "100,000 spots\n600k edges",
-         "Paired resolution benchmark\n(13 shared pathways)", "Recovery of measured 8 µm GT\n(pair matrix, spatial map, Moran's I)"],
+        ["Colorectal Cancer (CRC)\nCrowell et al. (2025)\nbioRxiv · Zenodo 15574384",
+         "CosMx WTX\n(18,878 genes)",
+         "554,633 cells\n3.33M edges",
+         "7 patients (6 paired) with pathologist-annotated Normal Reference (REF), Tubulovillous Adenoma (TVA), and CRC domains.",
+         "Patient-paired LOPO +\nnon-LR NicheNet v2 targets"],
+        ["Pulmonary Fibrosis (PF)\nGSE250346\n(Vannan et al., 2025)",
+         "10x Xenium\n(343-gene panel)",
+         "1,109,944 cells\n6.67M edges",
+         "35 human lung donors (26 PF vs 9 Control) capturing fibrotic remodeling across 45+ annotated cell types.",
+         "Cross-patient LOPO +\n26/26 Condition-Specific Niche (CSN)"],
+        ["HCC Anti-PD-1\nGSE238264\n(Zhang et al., 2023)",
+         "10x Visium WTX\n(36,601 genes)",
+         "16,128 spots\n96.8k edges",
+         "7 Hepatocellular Carcinoma (HCC) patients treated with anti-PD-1 immunotherapy: 4 Responders (R) vs 3 Non-Responders (NR).",
+         "Responder pathway enrichment +\n4/4 Responder CSN discovery"],
+        ["CRC Super-Resolution\nGSE280318 · 10x Visium HD\n(P2CRC + FineST 8 µm)",
+         "Visium HD\n(16 µm, FineST 8 µm,\nmeasured 8 µm GT)",
+         "100,000 spots\n600k edges",
+         "Matched 16 µm bins, FineST super-resolved 8 µm sub-spots, and measured 8 µm Ground Truth (GT) on human CRC (13 shared pathways).",
+         "Recovery of measured 8 µm GT\n(pair matrix, spatial map, Moran's I)"],
     ]
 
     for c, h in enumerate(headers):
@@ -644,7 +656,7 @@ def slide_08_cohorts(prs: Presentation) -> None:
         p = cell.text_frame.paragraphs[0]
         p.text = h
         p.font.name = FONT
-        p.font.size = Pt(13)
+        p.font.size = Pt(12.2)
         p.font.bold = True
         p.font.color.rgb = WHITE
 
@@ -658,14 +670,14 @@ def slide_08_cohorts(prs: Presentation) -> None:
             p = cell.text_frame.paragraphs[0]
             p.text = val
             p.font.name = FONT
-            p.font.size = Pt(11.8)
+            p.font.size = Pt(10.8)
             p.font.bold = (c_idx == 0)
             p.font.color.rgb = NAVY if c_idx == 0 else INK
 
     add_takeaway_strip(s, [
-        "All 4 cohorts use identical canonical SeedTopic hyperparameters (NB likelihood, 64 hidden dims, 800 epochs, k = 6 spatial graph).",
-        "No dataset-specific tuning: same seedtopic_mclr estimator for differential CCC and same Harmonics sharp-p3 pipeline for niche discovery.",
-    ], top=5.68, height=1.18)
+        "Method & database references: CellChatDB v2 (Jin et al., Nat Protoc 2025), NicheNet v2 (Browaeys et al., Nat Methods 2020), Harmonics (Liu et al., bioRxiv 2026.10.12.758505), and FineST.",
+        "Identical canonical SeedTopic hyperparameters (NB likelihood, 64 hidden dims, 800 epochs, k = 6 spatial graph) and universal seedtopic_mclr estimator across all 4 cohorts.",
+    ], top=5.72, height=1.18)
 
 
 # ---------------------------------------------------------------------------
