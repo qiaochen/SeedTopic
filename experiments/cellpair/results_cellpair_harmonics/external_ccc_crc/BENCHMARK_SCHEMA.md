@@ -42,11 +42,11 @@ All tools consume the exact same exported cache (`bench_ccc_cache/real_crc_wtx/{
 
 | Method | Input Normalization (Authors' Default) | Key Hyperparameters / Running Config | Launcher / Slurm Job |
 |---|---|---|---|
-| **SeedTopic (`seedtopic_mclr`)** | Raw counts `[L_i ; R_j]` | `use_nb_obs=True`, `enc_hid_dim=64`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`, `idf_lev_seed_spec`, `n_background=0`, `early_stop=True` (`n_obs >= 50k`) | `submit_cellpair_harmonics.sbatch` (`6029006`, `sd-rnd099`, 57m) |
+| **SeedTopic (`seedtopic_mclr`)** | Raw counts `[L_i ; R_j]` | `use_nb_obs=True`, `enc_hid_dim=64`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`, `idf_lev_seed_spec`, `n_background=0`, `early_stop=True` (`n_obs >= 50k`) | `submit_cellpair_harmonics.sbatch` (`6029006`, `sd-rnd215`, **2,383s** fit+score / 57m full pipeline, MaxRSS **81.5 GB**; `xenium_pf` 6.67M edges: **2,960s**, MaxRSS **11.7 GB**) |
 | **LIANA+ (`liana_native`)** | `log1p(counts / lib * 1e4)` | `rank_aggregate`, `expr_prop=0.1`, `min_cells=10`, `n_perms=100`, `seed=0`, `-log10(magnitude_rank)` summed per pathway | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, 112s, 12 CPUs) |
 | **CellPhoneDB (`cpdb_native`)** | `counts / lib * 1e4` | `squidpy.gr.ligrec`, `n_perms=1000`, `threshold=0.01`, `alpha=0.05`, `min_cells=10`, `seed=0`, mean where `p < 0.05` summed per pathway | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, 129s, 12 CPUs) |
 | **COMMOT (`commot_native`)** | `log1p(counts / lib * 1e4)` | `spatial_communication` per slide, `dis_thr=22.23 µm`, `heteromeric=False`, `pathway_sum`, cluster-level transport per `(unit, group, s, r, d)` | `submit_external_ccc_crc.sbatch` (`6031851`, `sd-rnd069`, running, 12 CPUs) |
-| **CellChat v2 (`cellchat_native`)** | `log1p(counts / lib * 1e4)` | `datatype="spatial"`, `do.DE=FALSE`, `min.cells=10`, `type="truncatedMean"`, `trim=0.1`, `distance.use=FALSE`, `interaction.range=250`, `contact.dependent=TRUE`, `contact.range=22.23 µm`, `nboot=100`, `thresh=0.05`, `netP$prob` (`NA -> 0`) | `ext_cellchat_crc` (`6032674`, `sd-rnd022`, **463.5s**, 12 CPUs) |
+| **CellChat v2 (`cellchat_native`)** | `log1p(counts / lib * 1e4)` | `datatype="spatial"`, `do.DE=FALSE`, `min.cells=10`, `type="truncatedMean"`, `trim=0.1`, `distance.use=FALSE`, `interaction.range=250`, `contact.dependent=TRUE`, `contact.range=22.23 µm`, `nboot=100`, `thresh=0.05`, `netP$prob` (`NA -> 0`) | `ext_cellchat_crc` (`6032674`, `sd-rnd022`, **463.5s**, MaxRSS **14.7 GB**, 12 CPUs) |
 
 ---
 
