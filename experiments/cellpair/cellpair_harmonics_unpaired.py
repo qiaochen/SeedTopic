@@ -578,8 +578,8 @@ def run_report(tag: str, out_dir: Path):
                           "lopo_pos": int((lv & (g.logFC > 0)).sum()),
                           "lopo_neg": int((lv & (g.logFC < 0)).sum())})
         txt.append(ch._md(pd.DataFrame(srows)))
-        top_p = pairs[(pairs.estimator == "seedtopic_rate") & pairs.call & pairs.lopo_holds & (pairs.logFC > 0)]
-        txt.append("### Top 25 positive LOPO-validated seedtopic_rate sender -> receiver calls\n")
+        top_p = pairs[(pairs.estimator == "seedtopic_mclr") & pairs.call & pairs.lopo_holds & (pairs.logFC > 0)]
+        txt.append("### Top 25 positive LOPO-validated seedtopic_mclr sender -> receiver calls\n")
         txt.append(ch._md(top_p.sort_values("t_mod", ascending=False).head(25)[
             ["sender", "receiver", "program", "n_case", "n_ctrl", "logFC", "t_mod", "q", "lopo_worst_p"]]))
     else:
