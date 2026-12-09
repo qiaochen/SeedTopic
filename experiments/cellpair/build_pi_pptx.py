@@ -220,7 +220,7 @@ def slide_01_title(prs: Presentation) -> None:
     kpis = [
         ("1.78M Cells", "10.6M directed spatial cell pairs"),
         ("49 Patients", "Paired & unpaired multi-patient cohorts"),
-        ("3 Platforms", "CosMx WTX · Xenium · Visium HD"),
+        ("3 Platforms", "CosMx Whole Transcriptome (WTX) · Xenium · Visium HD"),
         ("1 Core Model", "Canonical SeedTopic, zero changes"),
     ]
     for i, (big, sub) in enumerate(kpis):
@@ -242,7 +242,7 @@ def slide_02_motivation(prs: Presentation) -> None:
 
     cards = [
         (
-            "1. Raw L×R scores are sparse & noisy",
+            "1. Raw Ligand–Receptor (L×R) scores are noisy",
             BG_NAVY_TINT, NAVY,
             [
                 "Individual ligand or receptor genes suffer severe dropout in spatial assays.",
@@ -265,7 +265,7 @@ def slide_02_motivation(prs: Presentation) -> None:
             [
                 "Treat each directed spatial edge (i → j) as a document of [L_i ; R_j] counts.",
                 "Canonical SeedTopic pools evidence across all genes in each pathway.",
-                "Produces denoised edge topics θ for both differential CCC and Harmonics niches.",
+                "Produces denoised edge topics θ for both differential Cell–Cell Communication (CCC) and Harmonics niches.",
             ],
         ),
     ]
@@ -294,7 +294,7 @@ def slide_03_architecture(prs: Presentation) -> None:
         fill_rgb=BG_LIGHT, border_rgb=NAVY,
         title="1. Directed Spatial Pairs",
         body_lines=[
-            "Build k = 6 spatial kNN graph per tissue slice.",
+            "Build k = 6 spatial k-Nearest-Neighbor (kNN) graph per slice.",
             "",
             "For each edge (i → j), construct a raw-count document:",
             "  x_ij = [ L_i ; R_j ]",
@@ -310,14 +310,13 @@ def slide_03_architecture(prs: Presentation) -> None:
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
         title="2. Canonical SeedTopic",
         body_lines=[
-            "Unchanged Negative Binomial topic model (Pyro SVI).",
+            "Unchanged Negative Binomial (NB) topic model via Pyro Stochastic Variational Inference (SVI).",
             "",
             "P pathway topics seeded from CellChatDB (L_p sender, R_p receiver); n_background = 0.",
             "",
-            "Outputs per-edge topic probabilities:",
-            "  θ_ij ∈ Δ^(P−1)",
+            "Outputs per-edge topic probabilities:  θ_ij ∈ Δ^(P−1)",
         ],
-        title_rgb=NAVY, title_size=14, body_size=11.8
+        title_rgb=NAVY, title_size=14, body_size=11.6
     )
     add_arrow(s, Inches(7.12), Inches(2.20), Inches(0.42), Inches(0.42), TEAL)
     add_arrow(s, Inches(7.12), Inches(3.65), Inches(0.42), Inches(0.42), AMBER)
@@ -329,9 +328,9 @@ def slide_03_architecture(prs: Presentation) -> None:
         body_lines=[
             "•  Question: who talks to whom differently in disease?",
             "•  Median-centered log-ratio (mCLR) on patient-level θ.",
-            "•  Patient EB moderated t-test + BH q < 0.05 + LOPO.",
+            "•  Empirical Bayes (EB) t-test + Benjamini–Hochberg (BH) q < 0.05 + Leave-One-Patient-Out (LOPO).",
         ],
-        title_rgb=TEAL, title_size=13.2, body_size=11.6
+        title_rgb=TEAL, title_size=13.0, body_size=11.3
     )
 
     add_rounded_box(
@@ -371,9 +370,9 @@ def slide_04_input_example(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(0.6), Inches(1.30), Inches(6.0), Inches(2.55),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
-        title="Example Spatial Edge: CAF (i) → Epithelial (j)  [d = 18 µm]",
+        title="Example Spatial Edge: Cancer-Associated Fibroblast (CAF i) → Epithelial (j)",
         body_lines=[
-            "Sender CAF i ligands L_i (raw counts, 501 units in WTX):",
+            "Sender CAF i ligands L_i (raw counts, 501 units in WTX, d = 18 µm):",
             "   COL1A1=4, COL1A2=3, FN1=2, MIF=1, CEACAM5=0, ...",
             "",
             "Receiver Epithelial j receptors R_j (raw counts, 451 units):",
@@ -381,7 +380,7 @@ def slide_04_input_example(prs: Presentation) -> None:
             "",
             "Concatenated edge document:  x_ij = [ L_i ; R_j ] ∈ N^952",
         ],
-        title_rgb=NAVY, title_size=13.5, body_size=11.8
+        title_rgb=NAVY, title_size=12.8, body_size=11.8
     )
 
     # Top-right: Pathway Seed Mask (CellChatDB)
@@ -404,13 +403,13 @@ def slide_04_input_example(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(0.6), Inches(4.12), Inches(12.13), Inches(1.52),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="Per-Edge Pathway Prior π_ij (idf_lev_seed_spec, temperature = 0.8, floor = 0.8)",
+        title="Per-Edge Pathway Prior π_ij — Inverse Document Frequency (IDF) Leverage (temperature = 0.8, floor = 0.8)",
         body_lines=[
             "1. Compute IDF-weighted, leverage-adjusted enrichment score of x_ij on each pathway's seed genes (L_p ∪ R_p).",
             "2. Softmax with temperature τ = 0.8 to form soft prior target π_ij ∈ Δ^(P−1) for this edge:",
             "   Example π_ij:   COLLAGEN = 0.54  |  FN1 = 0.22  |  MIF = 0.06  |  CEACAM = 0.01  |  other 16 pathways = 0.17",
         ],
-        title_rgb=AMBER, title_size=13.5, body_size=12
+        title_rgb=AMBER, title_size=13.2, body_size=12
     )
 
     add_takeaway_strip(s, [
@@ -429,7 +428,7 @@ def slide_05_inference_losses(prs: Presentation) -> None:
     # Top row: Visual VAE architecture flow (4 boxes + 3 arrows)
     boxes = [
         ("Input Edge", BG_LIGHT, NAVY, ["x_ij = [L_i ; R_j]", "Total count s_ij", "Prior π_ij"]),
-        ("Encoder MLP", BG_NAVY_TINT, NAVY, ["64-dim hidden", "Dropout 0.2", "→ (μ_ij, σ_ij)"]),
+        ("Encoder (MLP)", BG_NAVY_TINT, NAVY, ["Multi-Layer Perceptron", "64-dim, Dropout 0.2", "→ (μ_ij, σ_ij)"]),
         ("Latent Topic θ_ij", BG_TEAL_TINT, TEAL, ["log θ ~ N(μ, σ²)", "θ_ij = softmax(log θ)", "θ_ij ∈ Δ^(P−1)"]),
         ("NB Decoder", BG_AMBER_TINT, AMBER, ["β = softmax(bg + β_seed)", "μ_ij = s_ij · (θ_ij β)", "x_ij ~ NB(μ_ij, r_g)"]),
     ]
@@ -456,7 +455,7 @@ def slide_05_inference_losses(prs: Presentation) -> None:
             ],
         ),
         (
-            "2. Variational KL Divergence (L_KL)",
+            "2. Kullback–Leibler (KL) Divergence",
             BG_TEAL_TINT, TEAL,
             [
                 "KL( q(log θ_ij | x_ij) ‖ N(0, I) ) + KL( q(β, r) ‖ p(β, r) )",
@@ -483,7 +482,7 @@ def slide_05_inference_losses(prs: Presentation) -> None:
 
     # Bottom optimization strip
     add_takeaway_strip(s, [
-        "Total Objective:  L = L_NB + L_KL + α · L_prior   (Pyro TraceMeanField_ELBO + seed regularizer).",
+        "Total Objective:  L = L_NB + L_KL + α · L_prior   (Pyro Evidence Lower Bound [ELBO] + pathway seed regularizer).",
         "Fitting & Inference:  AdamW (lr = 0.01, betas = (0.90, 0.999), clip_norm = 5.0), batch_size = 8,192, 800 epochs (early_stop when n_obs ≥ 50k). At inference, posterior mean θ_ij = softmax(μ_ij) is computed in a single forward pass for all edges.",
     ], top=5.82, height=1.14)
 
@@ -627,13 +626,13 @@ def slide_08_cohorts(prs: Presentation) -> None:
 
     headers = ["Cohort", "Platform & Panel", "Scale", "Design", "Primary Validation"]
     data = [
-        ["Paired CRC\n(crc_wtx)", "CosMx WTX\n(Whole Transcriptome)", "554,633 cells\n3.33M edges",
-         "7 patients (6 paired)\nCRC / TVA vs REF", "Patient-paired LOPO + independent\nNicheNet v2 downstream targets"],
-        ["Pulmonary Fibrosis\n(xenium_pf)", "10x Xenium\n(Targeted panel)", "1,109,944 cells\n6.67M edges",
-         "35 patients (unpaired)\n26 Disease vs 9 Control", "Cross-patient LOPO + Harmonics\n26/26 patient CSN replication"],
-        ["HCC Anti-PD-1\n(hcc_pd1)", "Visium / WTX\n(Whole Transcriptome)", "16,128 spots\n96.8k edges",
-         "7 patients (unpaired)\n4 Responder vs 3 NR", "Responder pathway enrichment +\n4/4 Responder CSN discovery"],
-        ["CRC Super-Res\n(finest_P2CRC)", "Visium HD\n(16 µm, FineST 8 µm, GT)", "100,000 spots\n600k edges",
+        ["Colorectal Cancer\n(CRC · crc_wtx)", "CosMx WTX\n(Whole Transcriptome)", "554,633 cells\n3.33M edges",
+         "7 patients (6 paired)\nCRC / Tubulovillous Adenoma (TVA) vs Normal Reference (REF)", "Patient-paired LOPO + independent\nNicheNet v2 downstream targets"],
+        ["Pulmonary Fibrosis\n(PF · xenium_pf)", "10x Xenium\n(Targeted panel)", "1,109,944 cells\n6.67M edges",
+         "35 patients (unpaired)\n26 Disease vs 9 Control", "Cross-patient LOPO + Condition-Specific\nNiche (CSN) replication (26/26 pts)"],
+        ["Hepatocellular Carcinoma\n(HCC · hcc_pd1)", "Visium / WTX\n(Whole Transcriptome)", "16,128 spots\n96.8k edges",
+         "7 patients (unpaired)\n4 Responder (R) vs 3 Non-Responder (NR)", "Responder pathway enrichment +\n4/4 Responder CSN discovery"],
+        ["CRC Super-Resolution\n(finest_P2CRC)", "Visium HD\n(16 µm, FineST 8 µm, Ground Truth [GT])", "100,000 spots\n600k edges",
          "Paired resolution benchmark\n(13 shared pathways)", "Recovery of measured 8 µm GT\n(pair matrix, spatial map, Moran's I)"],
     ]
 
@@ -702,7 +701,7 @@ def slide_10_crc_harmonics(prs: Presentation) -> None:
 # ---------------------------------------------------------------------------
 def slide_11_crc_umap(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Embedding Space (UMAP)", "SeedTopic communication profiles separate normal tissue from 5 distinct CRC program lobes", 11)
+    add_header(s, "Paired CRC · Uniform Manifold Approximation & Projection (UMAP)", "SeedTopic communication profiles separate normal tissue from 5 distinct CRC program lobes", 11)
     s.shapes.add_picture(str(FIGS / "pi_fig6_crc_umap.png"), Inches(0.45), Inches(1.25), width=Inches(12.4))
     add_takeaway_strip(s, [
         "UMAP computed directly on power-sharpened SeedTopic per-cell communication profiles (24,000 stratified REF & CRC cells).",
@@ -851,9 +850,9 @@ def slide_16_summary(prs: Presentation) -> None:
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
         title="Reviewer-Readiness Checks & Decisions",
         body_lines=[
-            "•  Null-permutation FDR calibration (low effort): permute patient labels on cached tables to verify ~0 false calls.",
+            "•  Null-permutation False Discovery Rate (FDR) calibration (low effort): permute patient labels on cached tables to verify ~0 false calls.",
             "",
-            "•  External CCC baselines (in progress): head-to-head comparison vs COMMOT, CellChat v2, LIANA+, and CellPhoneDB on paired CRC.",
+            "•  External CCC baselines (running now): head-to-head comparison vs COMMOT, CellChat v2, LIANA+, and CellPhoneDB on paired CRC.",
             "",
             "•  Transparent caveats: note small-panel median shift on Xenium (P = 8) and small-n power on HCC (4 R vs 3 NR; raw L×R has 0 NicheNet support).",
             "",
