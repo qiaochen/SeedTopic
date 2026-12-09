@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a presentation-ready, uncluttered 18-slide PI PowerPoint deck (.pptx).
+"""Build a presentation-ready, uncluttered 19-slide PI PowerPoint deck (.pptx).
 
 Design principles:
   - Scannable on-slide text: short phrases, generous whitespace, zero walls of prose.
@@ -212,8 +212,8 @@ def slide_01_title(prs: Presentation) -> None:
     p2.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
 
     kpis = [
-        ("1.78M Cells", "10.6M directed spatial cell pairs"),
-        ("49 Patients", "Paired & unpaired human cohorts"),
+        ("1.78M Cells", "10.7M directed spatial cell pairs"),
+        ("50 Donors", "49 multi-patient + 1 Visium HD"),
         ("3 Platforms", "CosMx Whole Transcriptome (WTX) · Xenium · Visium HD"),
         ("1 Core Model", "Canonical SeedTopic, unchanged"),
     ]
@@ -322,9 +322,9 @@ def slide_03_architecture(prs: Presentation) -> None:
         title="3A. Differential CCC — mCLR  [Appendix, Slide 18]",
         body_lines=[
             "•  Who talks to whom differently in disease?",
-            "•  Patient Empirical Bayes (EB) t-test + BH q < 0.05 + LOPO",
+            "•  Patient Empirical Bayes (EB) t-test + Benjamini–Hochberg (BH) q < 0.05 + Leave-One-Patient-Out (LOPO)",
         ],
-        title_rgb=TEAL, title_size=13.5, body_size=12
+        title_rgb=TEAL, title_size=13.5, body_size=11.2
     )
 
     add_rounded_box(
@@ -373,13 +373,13 @@ def slide_04_input_example(prs: Presentation) -> None:
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
         title="Example Edge: Cancer-Associated Fibroblast (CAF i) → Epithelial (j)",
         body_lines=[
-            "Sender CAF i ligands L_i (501 units in WTX, d = 18 µm):",
+            "Sender CAF i ligands L_i (501 units in WTX, edge dist = 18 µm):",
             "   COL1A1 = 4,  COL1A2 = 3,  FN1 = 2,  MIF = 1, ...",
             "",
             "Receiver Epithelial j receptors R_j (451 units):",
             "   ITGB1 = 3,  CD44 = 2,  SDC1 = 1,  CD74 = 0, ...",
             "",
-            "Document:  x_ij = [ L_i ; R_j ] ∈ N^952",
+            "Document:  x_ij = [ L_i ; R_j ] ∈ ℕ⁹⁵²  (raw counts)",
         ],
         title_rgb=NAVY, title_size=13, body_size=12
     )
@@ -495,7 +495,7 @@ def slide_06_output_example(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(0.60), Inches(1.35), Inches(4.65), Inches(4.55),
         fill_rgb=BG_LIGHT, border_rgb=NAVY,
-        title="Edge Posterior θ_ij  (CAF i → Epi j)",
+        title="Edge Posterior θ_ij  (CAF i → Epithelial j)",
         body_lines=["Denoised pathway probabilities (sum = 1.00):"],
         title_rgb=NAVY, title_size=14, body_size=12
     )
@@ -537,9 +537,9 @@ def slide_06_output_example(prs: Presentation) -> None:
         body_lines=[
             "•  Average θ per patient × condition × (sender, receiver)",
             "•  Apply mCLR(p) = log(θ_p + ε) − median_q log(θ_q + ε)",
-            "→ Real CRC call:  CAF → plasma [COLLAGEN]  (+0.77, 6/6 pts)",
+            "→ Real Colorectal Cancer (CRC) call:  CAF → plasma [COLLAGEN]  (+0.77, 6/6 pts)",
         ],
-        title_rgb=TEAL, title_size=14, body_size=12.2
+        title_rgb=TEAL, title_size=14, body_size=11.8
     )
 
     add_rounded_box(
@@ -548,10 +548,10 @@ def slide_06_output_example(prs: Presentation) -> None:
         title="Output B — Spatial Niches (Harmonics)",
         body_lines=[
             "•  Pool cell i's outgoing & incoming edges → 2P profile [send ; recv]",
-            "•  Power-sharpen (p = 3) → Harmonics (REF vs CRC)",
+            "•  Power-sharpen (p = 3) → Harmonics (Normal Reference [REF] vs CRC)",
             "→ Real CRC niche:  R4 (COLLAGEN CAF stroma, NicheNet p = 0.0022)",
         ],
-        title_rgb=AMBER, title_size=14, body_size=12.2
+        title_rgb=AMBER, title_size=14, body_size=11.8
     )
 
     add_notes(s, """
@@ -577,7 +577,7 @@ def slide_07_modeling(prs: Presentation) -> None:
             "•  Jointly models all [L_i ; R_j] counts per edge",
             "•  Shares strength across correlated pathway genes",
             "•  Eliminates single-gene dropout noise",
-            "•  2.1–2.9× higher spatial coherence (Moran's I)",
+            "•  2.1–2.9× higher spatial coherence (Moran's I; Slide 16)",
         ],
         title_rgb=NAVY, title_size=16, body_size=14
     )
@@ -615,7 +615,7 @@ Why SeedTopic + mCLR works across diverse cohorts:
 # ---------------------------------------------------------------------------
 def slide_08_cohorts(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Validation Suite & Data Sources", "Four public real-tissue cohorts (1.78M cells, 49 patients, 3 platforms)", 8)
+    add_header(s, "Validation Suite & Data Sources", "Four public real-tissue cohorts (1.78M cells, 50 donors, 3 platforms)", 8)
 
     tbl_shape = s.shapes.add_table(5, 5, Inches(0.55), Inches(1.35), Inches(12.23), Inches(4.10))
     tbl = tbl_shape.table
@@ -698,12 +698,12 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panel A (y-axis): count of (sender→receiver, pathway) pairs passing BH q < 0.05 & LOPO.",
+            "Panel A (y-axis): (sender→receiver, pathway) calls passing BH q < 0.05 & LOPO (joint 19-sample fit).",
             "Panel B (x-axis): log fold-change (logFC) in CRC vs REF; all 10 bars consistent in 6/6 patients.",
         ],
         takeaway_lines=[
-            "CRC vs REF: 53/920 LOPO calls (+34 up, −19 down) vs 1 for raw L×R.",
-            "TVA vs REF: 30/2,260 LOPO calls vs 0; highlights tumor MIF/MK & CAF COLLAGEN.",
+            "Joint 19-sample fit: 53/920 CRC calls (vs 1 raw L×R) & 30/2,260 TVA calls (vs 0 raw L×R).",
+            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (matched 12-sample benchmark: Slide 10).",
         ],
     )
     add_notes(s, """
@@ -728,8 +728,8 @@ def slide_10_external_ccc(prs: Presentation) -> None:
             "Panel B (y-axis): observed Sender → Receiver LOPO calls vs max false calls across 31 null flips  [Cost: Slide 19].",
         ],
         takeaway_lines=[
-            "Exact matched 306k-cell benchmark: SeedTopic (11.74%, 101/860) beats LIANA+ (1.97%), CPDB (0.28%), COMMOT & CellChat v2 (0%).",
-            "Null calibration: SeedTopic has 0/31 null false calls (and recovers 46/53 full-cohort calls with 100% sign match).",
+            "Matched 306k-cell cache: SeedTopic (11.74%, 101/860) beats LIANA+ (1.97%), CellPhoneDB (0.28%), COMMOT & CellChat v2 (0%).",
+            "0/31 null false calls; recovers 46/53 (86.8%) joint-fit calls (Slide 9) with 100% sign match.",
         ],
     )
     add_notes(s, """
@@ -762,7 +762,7 @@ def slide_11_crc_harmonics(prs: Presentation) -> None:
             "Panel B (y-axis): NicheNet v2 target enrichment (−log10 p); '5/5' = 5 of 5 niches beat p < 0.01.",
         ],
         takeaway_lines=[
-            "5/5 (100%) SeedTopic niches validated by non-LR downstream targets (all p < 0.005).",
+            "5/5 (100%) SeedTopic niches validated by non-LR NicheNet targets (strictly excluding all L & R genes; p < 0.005).",
             "Cell-type-only Harmonics validates only 2/6 niches and misses the FN1 interface (R3).",
         ],
     )
@@ -846,8 +846,8 @@ def slide_14_multicohort(prs: Presentation) -> None:
             "26/26 pts (PF) & 4/4 R (HCC) = Harmonics niche replicated in 100% of diseased/responder patients.",
         ],
         takeaway_lines=[
-            "Pulmonary Fibrosis (35 pts): COLLAGEN, MHC-II, CCL, CXCL UP; 600 LOPO cell-type pairs.",
-            "HCC Anti-PD-1 (7 pts): MHC-I, MHC-II, COLLAGEN top UP; 4/4 Responder niche (cell-type: 0).",
+            "Pulmonary Fibrosis (35 pts): COLLAGEN, MHC-II, CCL, CXCL UP (BH q < 0.05 & LOPO); 600 pairs.",
+            "HCC Anti-PD-1 (4 R vs 3 NR): MHC-I/MHC-II/COLLAGEN top 3 UP (p = 0.013–0.040); 4/4 R niche (cell-type: 0).",
         ],
     )
     add_notes(s, """
@@ -935,7 +935,7 @@ def slide_16_finest(prs: Presentation) -> None:
         s,
         read_lines=[
             "Panel A (y-axis): Pearson r across 1,898 (sender→receiver, pathway) entries vs measured 8 µm GT.",
-            "Panel B (y-axis): mean Pearson r across 100k spots (left) & spatial Moran's I on 8 µm GT (right).",
+            "Panel B (y-axis): mean Pearson r across 100k spots (left) & spatial autocorrelation Moran's I (right).",
         ],
         takeaway_lines=[
             "FineST 8 µm boosts SeedTopic (0.687 → 0.919) while hurting raw L×R (0.827 → 0.769).",
@@ -955,48 +955,53 @@ How to present Slide 16:
 # ---------------------------------------------------------------------------
 def slide_17_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Publishability & Next Steps", "Submission readiness: ready for main SeedTopic paper; key checks completed", 17)
+    add_header(s, "Conclusions & Submission Readiness", "All 6-method benchmarks, null checks, & multi-cohort validations are complete", 17)
 
     add_rounded_box(
         s, Inches(0.6), Inches(1.42), Inches(5.95), Inches(4.30),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
-        title="Publication-Grade Strengths (Completed)",
+        title="Established Evidence (All Complete)",
         body_lines=[
             "•  Unchanged canonical SeedTopic + universal mCLR",
-            "•  Beats CellChat v2, CellPhoneDB, & LIANA+ (mCLR)",
-            "•  0/31 false calls in exact sign-flip null test",
-            "•  5/5 CRC niches validated by non-LR NicheNet v2",
-            "•  1.78M cells, 49 patients, FineST synergy (r = 0.919)",
+            "•  Beats all 5 CCC baselines on matched 306k CRC (11.74% vs 0–1.97%)",
+            "•  0/31 false calls in exact sign-flip null test; 4.0× faster than COMMOT",
+            "•  5/5 CRC niches validated by non-LR NicheNet v2 (all p < 0.005)",
+            "•  1.78M cells, 50 donors, 3 platforms; FineST synergy (r = 0.919)",
         ],
-        title_rgb=NAVY, title_size=15, body_size=13.5
+        title_rgb=NAVY, title_size=15, body_size=13
     )
 
     add_rounded_box(
         s, Inches(6.78), Inches(1.42), Inches(5.95), Inches(4.30),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="Final Items & PI Decisions",
+        title="Scope Caveats & PI Decision",
         body_lines=[
-            "•  COMMOT spatial OT (Job 6031851) finishing now",
-            "•  Note small-panel (P = 8 Xenium) & small-n (HCC) caveats",
-            "•  Decide paper home: flagship CCC section in main SeedTopic manuscript vs standalone CCC paper",
+            "•  Small panels (P = 8 Xenium) can show minor mCLR median shift",
+            "•  Small cohort n (HCC 4 R vs 3 NR) limits pair-level BH power",
+            "•  Relies on curated LR databases (CellChatDB v2)",
+            "•  PI Decision: flagship CCC section in main SeedTopic manuscript vs standalone CCC paper",
         ],
-        title_rgb=TEAL, title_size=15, body_size=13.5
+        title_rgb=TEAL, title_size=15, body_size=13
     )
 
     add_rounded_box(
         s, Inches(0.6), Inches(6.00), Inches(12.13), Inches(0.88),
         fill_rgb=BG_LIGHT, border_rgb=BORDER,
-        body_lines=["Recommendation:  Ship as the flagship CCC application section in the main SeedTopic paper once COMMOT slots into Slide 10."],
+        body_lines=["Recommendation:  Submission-ready now as the flagship spatial CCC Results section in the main SeedTopic manuscript."],
         body_size=13, align=PP_ALIGN.CENTER
     )
 
     add_notes(s, """
 PI discussion points for Slide 17:
-- As a major Results section in the main SeedTopic manuscript (Nature Methods / Nature Communications / Genome Biology), this is essentially submission-ready: unchanged core model, patient-level statistics, 31-flip null FDR calibration (0/31 false calls), external baselines (CellChat v2, LIANA+, CellPhoneDB; COMMOT finishing now), independent non-LR NicheNet validation (5/5), and FineST super-resolution synergy.
+- Every benchmark and validation is now 100% complete — no pending jobs:
+  * Identical 306,478-cell paired CRC benchmark across all 6 methods: SeedTopic (mCLR) achieves 11.74% (101/860, 0/31 null) vs LIANA+ mCLR 1.97% (47/2,389), CellPhoneDB mCLR 0.28% (22/7,916), Raw LxR 0.12% (1/860), CellChat v2 0%, and COMMOT 0%.
+  * Scalability: 4.0x faster (34.8 min vs 2h 18.6 min) and 2.6x lower RAM (43.0 GB vs 111.2 GB, 0.35 GB GPU) than COMMOT on identical 306k cells; scales to 6.67M edges (Xenium PF) in 49.3 min with 11.7 GB RAM.
+  * Independent biological validation: 5/5 CRC niches validated by strictly non-LR NicheNet v2 targets (all p < 0.005); strictly improves Harmonics across all 3 multi-patient cohorts; lifts FineST 8 um Visium HD recovery to r = 0.919 while raw LxR degrades.
 - Transparent caveats to state proactively in Discussion/Limitations:
   1. Small targeted panels (P = 8 pathways in Xenium PF) can experience minor median shift under mCLR when half the panel surges simultaneously (SPP1 = -0.04).
-  2. Small sample size on HCC anti-PD-1 (4 R vs 3 NR) limits BH power at the pair level, though MHC-I/MHC-II/COLLAGEN rank top 3 nominally and Harmonics recovers a 4/4 Responder niche.
-- Ask PI: confirm whether to position this as the final flagship application section of the main SeedTopic paper (recommended) or expand further into a standalone CCC methods paper.
+  2. Small sample size on HCC anti-PD-1 (4 R vs 3 NR) limits BH power at the pair level, though MHC-I/MHC-II/COLLAGEN rank top 3 nominally (p = 0.013-0.040) and Harmonics recovers a 4/4 Responder niche.
+  3. Pathway topics rely on curated ligand-receptor databases (CellChatDB v2) and do not discover unannotated novel receptors de novo.
+- Ask PI: confirm positioning as the final flagship application section of the main SeedTopic paper (recommended — ready to write up immediately) vs expanding into a standalone CCC methods paper.
 """)
 
 
@@ -1029,7 +1034,7 @@ def slide_18_appendix_3a_3b(prs: Presentation) -> None:
             "Question: Where do disease signaling domains form?",
             "Unit: Single cell i and its spatial neighborhood",
             "1. Pool k outgoing & incoming edges → 2P profile",
-            "2. Power-sharpen (p = 3) for JSD separation",
+            "2. Power-sharpen (p = 3) for Jensen–Shannon Divergence (JSD)",
             "3. Harmonics (Control vs Case) → NicheNet targets",
         ],
         title_rgb=AMBER, title_size=14, body_size=12.2
@@ -1042,7 +1047,7 @@ def slide_18_appendix_3a_3b(prs: Presentation) -> None:
 
     headers = ["Branch", "Granularity", "Transform on θ_ij", "Primary Output"]
     rows = [
-        ["3A. seedtopic_mclr", "Patient × (sender→receiver)", "Median-centered log-ratio (mCLR)", "Differential calls (53/53 LOPO)"],
+        ["3A. seedtopic_mclr", "Patient × (sender→receiver)", "Median-centered log-ratio (mCLR)", "53/920 joint · 101/860 matched (100% LOPO)"],
         ["3B. Harmonics", "Single cell (2P send/recv)", "Rate-weighted + power-sharpened (p=3)", "Spatial niches (5/5 NicheNet p<0.005)"],
     ]
     for c, h in enumerate(headers):
@@ -1098,7 +1103,7 @@ def slide_19_appendix_cost(prs: Presentation) -> None:
         ["LIANA+ (matched 306k)", "306,478 cells (non-spatial)\n(exact Slide 10 cache)", "12 CPUs", "1.9 min (112 s)", "< 16 GB RAM"],
         ["CellPhoneDB (matched 306k)", "306,478 cells (non-spatial)\n(exact Slide 10 cache)", "12 CPUs", "2.2 min (129 s)", "< 16 GB RAM"],
         ["CellChat v2 (matched 306k)", "306,478 cells (spatial 22.2 µm)\n(exact Slide 10 cache)", "12 CPUs", "7.7 min (464 s)", "14.7 GB RAM"],
-        ["COMMOT (matched 306k)", "306,478 cells (spatial OT 22.2 µm)\n(exact Slide 10 cache)", "12 CPUs", "2h 18.6 min (8,315 s)", "111.2 GB RAM"],
+        ["COMMOT (matched 306k)", "306,478 cells (spatial Optimal Transport,\n22.2 µm; exact Slide 10 cache)", "12 CPUs", "2h 18.6 min (8,315 s)", "111.2 GB RAM"],
         ["SeedTopic (atlas scale:\nxenium_pf / hcc_pd1)", "PF: 1.11M cells · 6.67M edges\nHCC: 16k spots · 96.8k edges", "1 GPU (16 CPUs)", "PF: 49.3 min (187 ep)\nHCC: 7.9 min (224 ep)", "PF: 11.7 GB RAM\nHCC: 11.7 GB RAM"],
     ]
 
