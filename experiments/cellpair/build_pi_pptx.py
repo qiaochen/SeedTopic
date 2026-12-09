@@ -577,7 +577,7 @@ def slide_07_modeling(prs: Presentation) -> None:
             "•  Jointly models all [L_i ; R_j] counts per edge",
             "•  Shares strength across correlated pathway genes",
             "•  Eliminates single-gene dropout noise",
-            "•  2.1–2.9× higher spatial coherence (Moran's I; Slide 16)",
+            "•  2.1–2.9× higher spatial coherence (Moran's I; Slide 11)",
         ],
         title_rgb=NAVY, title_size=16, body_size=14
     )
@@ -693,7 +693,7 @@ All 4 cohorts use the exact same canonical SeedTopic hyperparameters without per
 # ---------------------------------------------------------------------------
 def slide_09_crc_pairs(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC (n = 6 patients, WTX)", "SeedTopic detects 53× more patient-replicated cell-pair calls than raw L×R", 9)
+    add_header(s, "Paired CRC · Differential Cell-Pair Biology", "SeedTopic detects 53× more patient-replicated cell-pair calls than raw L×R", 12)
     s.shapes.add_picture(str(FIGS / "pi_fig1_crc_pairs.png"), Inches(0.65), Inches(1.18), width=Inches(12.0))
     add_figure_footer(
         s,
@@ -703,7 +703,7 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
         ],
         takeaway_lines=[
             "Joint 19-sample fit: 53/920 CRC calls (vs 1 raw L×R) & 30/2,260 TVA calls (vs 0 raw L×R).",
-            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (matched 12-sample benchmark: Slide 10).",
+            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (matched 12-sample benchmark: Slides 9–10).",
         ],
     )
     add_notes(s, """
@@ -729,7 +729,7 @@ def slide_10_external_ccc(prs: Presentation) -> None:
         ],
         takeaway_lines=[
             "Matched 306k-cell cache: SeedTopic (11.74%, 101/860) beats LIANA+ (1.97%), CellPhoneDB (0.28%), COMMOT & CellChat v2 (0%).",
-            "0/31 null false calls; recovers 46/53 (86.8%) joint-fit calls (Slide 9) with 100% sign match.",
+            "0/31 null false calls; recovers 46/53 (86.8%) joint-fit calls (Slide 12) with 100% sign match.",
         ],
     )
     add_notes(s, """
@@ -753,7 +753,7 @@ How to present Slide 10 (and explain the exact apples-to-apples benchmark protoc
 # ---------------------------------------------------------------------------
 def slide_11_crc_harmonics(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches pass independent NicheNet v2 validation", 11)
+    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches pass independent NicheNet v2 validation", 13)
     s.shapes.add_picture(str(FIGS / "pi_fig2_crc_harmonics.png"), Inches(0.65), Inches(1.18), width=Inches(12.0))
     add_figure_footer(
         s,
@@ -782,7 +782,7 @@ How to present Slide 11:
 # ---------------------------------------------------------------------------
 def slide_12_crc_umap(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Uniform Manifold Approximation & Projection (UMAP)", "SeedTopic profiles separate normal tissue from 5 distinct CRC program lobes", 12)
+    add_header(s, "Paired CRC · Uniform Manifold Approximation & Projection (UMAP)", "SeedTopic profiles separate normal tissue from 5 distinct CRC program lobes", 14)
     s.shapes.add_picture(str(FIGS / "pi_fig6_crc_umap.png"), Inches(0.45), Inches(1.20), width=Inches(12.4))
     add_figure_footer(
         s,
@@ -809,7 +809,7 @@ How to present Slide 12:
 # ---------------------------------------------------------------------------
 def slide_13_crc_spatial(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve tumor core, FN1 interface, and CAF stroma", 13)
+    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve tumor core, FN1 interface, and CAF stroma", 15)
     s.shapes.add_picture(str(FIGS / "pi_fig3_crc_spatial.png"), Inches(0.80), Inches(1.16), width=Inches(11.7))
     add_figure_footer(
         s,
@@ -837,7 +837,7 @@ How to present Slide 13:
 # ---------------------------------------------------------------------------
 def slide_14_multicohort(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Cross-Cohort Generalization", "Same pipeline generalizes to Pulmonary Fibrosis (1.11M cells) & HCC Anti-PD-1", 14)
+    add_header(s, "Cross-Cohort Biological Generalization", "Same pipeline generalizes to Pulmonary Fibrosis (1.11M cells) & HCC Anti-PD-1", 16)
     s.shapes.add_picture(str(FIGS / "pi_fig4_multicohort.png"), Inches(0.65), Inches(1.18), width=Inches(12.0))
     add_figure_footer(
         s,
@@ -864,7 +864,7 @@ How to present Slide 14:
 # ---------------------------------------------------------------------------
 def slide_15_harmonics_gain(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Comparison vs Standard Harmonics", "SeedTopic communication profiles strictly improve Harmonics across all 3 cohorts", 15)
+    add_header(s, "Comparison vs Standard Harmonics", "SeedTopic communication profiles strictly improve Harmonics across all 3 cohorts", 17)
 
     tbl_shape = s.shapes.add_table(4, 4, Inches(0.60), Inches(1.42), Inches(12.13), Inches(3.85))
     tbl = tbl_shape.table
@@ -929,7 +929,7 @@ How to frame the Harmonics comparison for your PI and reviewers:
 # ---------------------------------------------------------------------------
 def slide_16_finest(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 16)
+    add_header(s, "Benchmark Deep Dive · Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 11)
     s.shapes.add_picture(str(FIGS / "pi_fig5_finest.png"), Inches(0.65), Inches(1.18), width=Inches(12.0))
     add_figure_footer(
         s,
@@ -955,17 +955,17 @@ How to present Slide 16:
 # ---------------------------------------------------------------------------
 def slide_17_multicohort_external(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Cross-Cohort External CCC Benchmark", "SeedTopic ranks #1 against all 5 CCC baselines across CRC, Pulmonary Fibrosis, & Visium HD", 17)
+    add_header(s, "All-Dataset External CCC Benchmark (4 Cohorts × 6 Methods)", "SeedTopic ranks #1 against all 5 CCC baselines across CRC, Pulmonary Fibrosis, & Visium HD", 9)
     s.shapes.add_picture(str(FIGS / "pi_fig8_multicohort_external.png"), Inches(0.35), Inches(1.24), width=Inches(12.63))
     add_figure_footer(
         s,
         read_lines=[
-            "Panels A–B (x-axis): LOPO-validated Sender → Receiver call rate (% of tested pairs, BH q < 0.05).",
-            "Panel C (x-axis): Pearson r vs measured 8 µm GT (gray = 16 µm bins, color = FineST 8 µm, Δ in parentheses).",
+            "Panels A–B: LOPO-validated Sender → Receiver call rate (% of pairs, BH q < 0.05; calibration: Slide 10).",
+            "Panel C: Pearson r vs measured 8 µm GT (gray = 16 µm, color = FineST 8 µm)  [Runtime & RAM: Slide 20].",
         ],
         takeaway_lines=[
             "SeedTopic ranks #1 on all 3 high-power/GT cohorts: CRC 11.7%, PF 34.9%, Visium HD r = 0.919 (Spearman 0.763).",
-            "On small-n HCC (4 R vs 3 NR): SeedTopic, LIANA+, CellChat v2, & COMMOT conservatively call 0 (CPDB null max = 44).",
+            "4th cohort (HCC, 4 R vs 3 NR): SeedTopic, LIANA+, CellChat v2, & COMMOT call 0 (CellPhoneDB null max = 44).",
         ],
     )
     add_notes(s, """
@@ -1115,7 +1115,7 @@ Provides a clean side-by-side reference if the PI asks how the same SeedTopic ed
 # ---------------------------------------------------------------------------
 def slide_20_appendix_cost(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Computational Cost (Ref: Slides 10 & 17)", "Across all 4 cohorts, SeedTopic is 1.4–4.0× faster & 2.6–7.0× leaner than COMMOT", 20)
+    add_header(s, "Appendix · Computational Cost (Ref: Slides 9 & 10)", "Across all 4 cohorts, SeedTopic is 1.4–4.0× faster & 2.6–7.0× leaner than COMMOT", 20)
 
     tbl_shape = s.shapes.add_table(7, 5, Inches(0.55), Inches(1.30), Inches(12.23), Inches(4.40))
     tbl = tbl_shape.table
@@ -1179,6 +1179,7 @@ Strict apples-to-apples computational cost across ALL 4 cohorts (measured via Sl
 
 def main() -> None:
     prs = new_prs()
+    # Part I: Motivation, Architecture, Walkthrough & Validation Suite (Slides 1-8)
     slide_01_title(prs)
     slide_02_motivation(prs)
     slide_03_architecture(prs)
@@ -1187,18 +1188,21 @@ def main() -> None:
     slide_06_output_example(prs)
     slide_07_modeling(prs)
     slide_08_cohorts(prs)
-    slide_09_crc_pairs(prs)
-    slide_10_external_ccc(prs)
-    slide_11_crc_harmonics(prs)
-    slide_12_crc_umap(prs)
-    slide_13_crc_spatial(prs)
-    slide_14_multicohort(prs)
-    slide_15_harmonics_gain(prs)
-    slide_16_finest(prs)
-    slide_17_multicohort_external(prs)
-    slide_18_summary(prs)
-    slide_19_appendix_3a_3b(prs)
-    slide_20_appendix_cost(prs)
+    # Part II: Unified All-Dataset 6-Method Benchmarks & Calibration (Slides 9-11)
+    slide_17_multicohort_external(prs)  # Slide 9:  All 4 datasets x 6 methods unified comparison
+    slide_10_external_ccc(prs)          # Slide 10: Paired CRC 6-method native/mCLR + 31-flip null calibration
+    slide_16_finest(prs)                # Slide 11: Visium HD FineST spot-level recovery & Moran's I deep dive
+    # Part III: Biological Discovery & Spatial Niche Validation (Slides 12-17)
+    slide_09_crc_pairs(prs)             # Slide 12: Paired CRC differential cell-pair biology (CRC & TVA)
+    slide_11_crc_harmonics(prs)         # Slide 13: Paired CRC Harmonics niches + NicheNet v2 validation
+    slide_12_crc_umap(prs)              # Slide 14: Paired CRC 3-panel UMAP program landscape
+    slide_13_crc_spatial(prs)           # Slide 15: Paired CRC spatial tissue architecture
+    slide_14_multicohort(prs)           # Slide 16: Cross-cohort biology (Pulmonary Fibrosis & HCC Anti-PD-1)
+    slide_15_harmonics_gain(prs)        # Slide 17: Improving Standard Harmonics across all 3 cohorts
+    # Part IV: Conclusions & Appendices (Slides 18-20)
+    slide_18_summary(prs)               # Slide 18: Conclusions & PI Decision
+    slide_19_appendix_3a_3b(prs)        # Slide 19: Appendix A — Branches 3A vs 3B
+    slide_20_appendix_cost(prs)         # Slide 20: Appendix B — 4-Cohort Runtime & Peak Memory Cost
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 
