@@ -138,6 +138,7 @@ def export_crc_wtx() -> Path:
         "coords": coords[idx],
         "obs": pd.DataFrame({
             "cell_type": [type_names[i] for i in ct_sub],
+            "cell_type_index": ct_sub,
             "unit": unit_sub,
             "group": group_sub,
             "slide": slide_sub,

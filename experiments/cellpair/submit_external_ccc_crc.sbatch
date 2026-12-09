@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=ext_ccc_crc
-#SBATCH --partition=cpu
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=24
-#SBATCH --mem=128G
+#SBATCH --mem=160G
 #SBATCH --time=08:00:00
 #SBATCH --output=experiments/cellpair/slurm_ext_ccc_crc_%j.out
 #SBATCH --error=experiments/cellpair/slurm_ext_ccc_crc_%j.err
@@ -13,7 +14,7 @@ REPO="/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic"
 cd "${REPO}"
 eval "$(micromamba shell hook -s bash)"
 
-echo "=== Step 1: Export paired crc_wtx cache ($(date)) ==="
+echo "=== Step 1: Export paired crc_wtx cache ($(date)) on $(hostname) ==="
 micromamba activate seededntm
 python experiments/cellpair/external_ccc_crc_benchmark.py --export
 
@@ -28,7 +29,10 @@ python experiments/cellpair/bench_ccc_tools.py --run real_crc_wtx --tool commot 
 
 echo "=== Step 4: CellChat v2 spatial (cellchat env, $(date)) ==="
 micromamba activate cellchat
-Rscript experiments/cellpair/bench_ccc_cellchat.R real_crc_wtx 12
+Rscript experiments/cellpair/bench_ccc_cellchat.R \
+  experiments/cellpair/bench_ccc_cache/real_crc_wtx \
+  experiments/cellpair/bench_ccc_scores \
+  12
 micromamba activate cccbench
 python experiments/cellpair/bench_ccc_tools.py --run real_crc_wtx --tool cellchat --jobs 1
 
