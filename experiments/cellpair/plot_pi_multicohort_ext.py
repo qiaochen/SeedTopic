@@ -100,7 +100,7 @@ def main() -> None:
             ("cellchat_mclr", "CellChat v2 (mCLR)", C_LIGHT),
             ("commot_mclr", "COMMOT (mCLR)", C_TEAL),
         ],
-        "A. Paired CRC (306k cells, CosMx WTX, n=6 paired) — LOPO Call Rate",
+        "A. Paired CRC (306k cells, CosMx WTX, n=6 paired)  [higher is better →]",
         "LOPO-validated call rate (% of tested pairs, BH q < 0.05)",
         xlim_mult=1.52,
     )
@@ -116,17 +116,17 @@ def main() -> None:
             ("cpdb_mclr", "CellPhoneDB (mCLR)", C_SLATE),
             ("liana_mclr", "LIANA+ (mCLR)", C_AMBER),
         ],
-        "B. Pulmonary Fibrosis (1.11M cells, Xenium, n=35) — LOPO Call Rate",
+        "B. Pulmonary Fibrosis (1.11M cells, Xenium, n=35)  [higher is better →]",
         "LOPO-validated call rate (% of tested pairs, BH q < 0.05)",
         xlim_mult=1.52,
     )
 
     # Panel C: HCC Anti-PD-1 (16k spots, Visium WTX, 4 R vs 3 NR — small-n stress test)
     hcc_notes = {
-        "SeedTopic (mCLR)": "  [conservative; MHC-I/COL/MHC-II top 3 nom.]",
-        "liana_mclr": f"  [null max {int(df_hcc_cal.loc['liana_mclr', 'null_lopo_max'])}]",
-        "commot_mclr": f"  [null max {int(df_hcc_cal.loc['commot_mclr', 'null_lopo_max'])}]",
-        "cellchat_mclr": f"  [null max {int(df_hcc_cal.loc['cellchat_mclr', 'null_lopo_max'])}]",
+        "SeedTopic (mCLR)": "  [calibrated; MHC-I/COL/MHC-II top 3 nom.]",
+        "liana_mclr": f"  [calibrated; null max {int(df_hcc_cal.loc['liana_mclr', 'null_lopo_max'])}]",
+        "commot_mclr": f"  [calibrated; null max {int(df_hcc_cal.loc['commot_mclr', 'null_lopo_max'])}]",
+        "cellchat_mclr": f"  [calibrated; null max {int(df_hcc_cal.loc['cellchat_mclr', 'null_lopo_max'])}]",
         "cpdb_mclr": f"  [null max {int(df_hcc_cal.loc['cpdb_mclr', 'null_lopo_max'])} — inflated!]",
         "Raw LxR (model_free)": "  [+77 / 0 neg — depth bias!]",
     }
@@ -140,10 +140,16 @@ def main() -> None:
             ("cpdb_mclr", "CellPhoneDB (mCLR)", C_SLATE),
             ("Raw LxR (model_free)", "Raw L×R (native)", C_CORAL),
         ],
-        "C. HCC Anti-PD-1 (16k spots, Visium WTX, 4 R vs 3 NR) — Small-n Calibration",
-        "LOPO call rate (% of pairs) & 34-perm null max false calls",
+        "C. HCC Anti-PD-1 (4 R vs 3 NR, Small-n Null Stress)  [← lower is better]",
+        "Spurious call rate (% of pairs; 0% = well-calibrated, lower is better)",
         extra_notes=hcc_notes,
         xlim_mult=2.25,
+    )
+    ax3.text(
+        0.985, 0.34, "← Lower is better\n(0% = calibrated;\ntall bar = inflated)",
+        transform=ax3.transAxes, ha="right", va="bottom", fontsize=8.0, fontweight="bold",
+        color=C_TEAL,
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="#F0FDFA", edgecolor=C_TEAL, linewidth=0.9),
     )
 
     # Panel D: FineST Visium HD (16 um vs FineST 8 um -> measured 8 um GT)
@@ -179,7 +185,7 @@ def main() -> None:
     ax4.set_xlim(0, 1.30)
     ax4.grid(axis="x", linestyle="--", alpha=0.35, zorder=0)
     ax4.legend(frameon=False, loc="lower right", fontsize=8.2)
-    ax4.set_title("D. Visium HD FineST (100k spots) — Measured 8 µm GT Recovery", pad=6, loc="left")
+    ax4.set_title("D. Visium HD FineST (100k spots, 8 µm GT)  [higher is better →]", pad=6, loc="left")
 
     fig.tight_layout(h_pad=1.15, w_pad=1.6)
     out_path = OUT / "pi_fig8_multicohort_external.png"
