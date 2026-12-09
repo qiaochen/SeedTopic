@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Build a clean, visual, PI-ready PowerPoint deck (.pptx) for SeedTopic Cell-Pair CCC.
+"""Build a clean, self-contained, visual 15-slide PI PowerPoint deck (.pptx).
+
+Includes:
+  - Concrete input example ([L_i ; R_j] + pathway seed priors)
+  - Exact SeedTopic inference, fitting, and loss formulation (NB ELBO + KL + seed prior)
+  - Background topic design & ablation note (n_background = 0 vs B in {1, 2, 4})
+  - Concrete output example (edge theta -> seedtopic_mclr & Harmonics)
+  - 3-panel UMAP (ground-truth condition, cell lineage, SeedTopic inferred program regions)
+  - All 4 real-tissue cohorts + publishability & reviewer-readiness slide
 
 Output:
     experiments/cellpair/results_cellpair_harmonics/SeedTopic_CellPair_CCC_PI_Deck.pptx
@@ -23,12 +31,14 @@ TEAL = RGBColor(0x0F, 0x76, 0x6E)
 BLUE = RGBColor(0x25, 0x63, 0xEB)
 CORAL = RGBColor(0xD9, 0x4F, 0x3D)
 AMBER = RGBColor(0xD9, 0x77, 0x06)
+PURPLE = RGBColor(0x7C, 0x3A, 0xED)
 INK = RGBColor(0x1E, 0x29, 0x3B)
 MUTED = RGBColor(0x64, 0x74, 0x8B)
 BG_LIGHT = RGBColor(0xF8, 0xFA, 0xFC)
 BG_NAVY_TINT = RGBColor(0xEF, 0xF4, 0xFA)
 BG_TEAL_TINT = RGBColor(0xED, 0xF7, 0xF6)
 BG_AMBER_TINT = RGBColor(0xFE, 0xF7, 0xEC)
+BG_CORAL_TINT = RGBColor(0xFD, 0xF2, 0xF2)
 BORDER = RGBColor(0xCB, 0xD5, 0xE1)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 
@@ -47,14 +57,12 @@ def add_blank_slide(prs: Presentation):
 
 
 def add_header(slide, kicker: str, title: str, page_num: int) -> None:
-    # Subtle top accent bar
     bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.08))
     bar.fill.solid()
     bar.fill.fore_color.rgb = NAVY
     bar.line.fill.background()
 
-    # Kicker
-    tb_k = slide.shapes.add_textbox(Inches(0.6), Inches(0.24), Inches(10.0), Inches(0.28))
+    tb_k = slide.shapes.add_textbox(Inches(0.6), Inches(0.22), Inches(10.0), Inches(0.26))
     p = tb_k.text_frame.paragraphs[0]
     p.text = kicker.upper()
     p.font.name = FONT
@@ -62,32 +70,29 @@ def add_header(slide, kicker: str, title: str, page_num: int) -> None:
     p.font.bold = True
     p.font.color.rgb = TEAL
 
-    # Action title
-    tb_t = slide.shapes.add_textbox(Inches(0.6), Inches(0.48), Inches(11.9), Inches(0.55))
+    tb_t = slide.shapes.add_textbox(Inches(0.6), Inches(0.46), Inches(12.1), Inches(0.55))
     tf = tb_t.text_frame
     tf.word_wrap = True
     p = tf.paragraphs[0]
     p.text = title
     p.font.name = FONT
-    p.font.size = Pt(24)
+    p.font.size = Pt(23)
     p.font.bold = True
     p.font.color.rgb = NAVY
 
-    # Thin divider
-    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.08), Inches(12.13), Inches(0.015))
+    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.06), Inches(12.13), Inches(0.015))
     line.fill.solid()
     line.fill.fore_color.rgb = BORDER
     line.line.fill.background()
 
-    # Footer
-    tb_f = slide.shapes.add_textbox(Inches(0.6), Inches(7.12), Inches(10.5), Inches(0.26))
+    tb_f = slide.shapes.add_textbox(Inches(0.6), Inches(7.14), Inches(10.5), Inches(0.24))
     pf = tb_f.text_frame.paragraphs[0]
     pf.text = "SeedTopic Cell–Cell Communication  |  Spatial Transcriptomics"
     pf.font.name = FONT
     pf.font.size = Pt(9.5)
     pf.font.color.rgb = MUTED
 
-    tb_p = slide.shapes.add_textbox(Inches(12.0), Inches(7.12), Inches(0.73), Inches(0.26))
+    tb_p = slide.shapes.add_textbox(Inches(12.0), Inches(7.14), Inches(0.73), Inches(0.24))
     pp = tb_p.text_frame.paragraphs[0]
     pp.text = str(page_num)
     pp.alignment = PP_ALIGN.RIGHT
@@ -114,10 +119,10 @@ def add_rounded_box(
 
     tf = box.text_frame
     tf.word_wrap = True
-    tf.margin_left = Inches(0.18)
-    tf.margin_right = Inches(0.18)
-    tf.margin_top = Inches(0.14)
-    tf.margin_bottom = Inches(0.12)
+    tf.margin_left = Inches(0.16)
+    tf.margin_right = Inches(0.16)
+    tf.margin_top = Inches(0.12)
+    tf.margin_bottom = Inches(0.10)
     tf.vertical_anchor = MSO_ANCHOR.TOP
 
     first = True
@@ -129,7 +134,7 @@ def add_rounded_box(
         p.font.size = Pt(title_size)
         p.font.bold = True
         p.font.color.rgb = title_rgb
-        p.space_after = Pt(6)
+        p.space_after = Pt(5)
         first = False
 
     for line in (body_lines or []):
@@ -140,7 +145,7 @@ def add_rounded_box(
         p.font.name = FONT
         p.font.size = Pt(body_size)
         p.font.color.rgb = INK
-        p.space_after = Pt(4)
+        p.space_after = Pt(3.5)
     return box
 
 
@@ -152,9 +157,9 @@ def add_arrow(slide, left, top, width, height, color=NAVY):
     return arr
 
 
-def add_takeaway_strip(slide, bullets: list[str], top=5.78) -> None:
+def add_takeaway_strip(slide, bullets: list[str], top=5.82, height=1.14) -> None:
     box = slide.shapes.add_shape(
-        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(top), Inches(12.13), Inches(1.18)
+        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.6), Inches(top), Inches(12.13), Inches(height)
     )
     box.adjustments[0] = 0.08
     box.fill.solid()
@@ -164,18 +169,18 @@ def add_takeaway_strip(slide, bullets: list[str], top=5.78) -> None:
 
     tf = box.text_frame
     tf.word_wrap = True
-    tf.margin_left = Inches(0.22)
-    tf.margin_right = Inches(0.22)
-    tf.margin_top = Inches(0.12)
-    tf.margin_bottom = Inches(0.10)
+    tf.margin_left = Inches(0.20)
+    tf.margin_right = Inches(0.20)
+    tf.margin_top = Inches(0.10)
+    tf.margin_bottom = Inches(0.08)
 
     for i, b in enumerate(bullets):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.text = f"•  {b}"
         p.font.name = FONT
-        p.font.size = Pt(12.5)
+        p.font.size = Pt(12)
         p.font.color.rgb = INK
-        p.space_after = Pt(4)
+        p.space_after = Pt(3.5)
 
 
 # ---------------------------------------------------------------------------
@@ -183,19 +188,16 @@ def add_takeaway_strip(slide, bullets: list[str], top=5.78) -> None:
 # ---------------------------------------------------------------------------
 def slide_01_title(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    # Navy hero band
     band = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(4.65))
     band.fill.solid()
     band.fill.fore_color.rgb = NAVY
     band.line.fill.background()
 
-    # Teal accent line
     acc = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.85), Inches(1.15), Inches(1.1), Inches(0.08))
     acc.fill.solid()
     acc.fill.fore_color.rgb = TEAL
     acc.line.fill.background()
 
-    # Title
     tb = s.shapes.add_textbox(Inches(0.85), Inches(1.42), Inches(11.6), Inches(1.75))
     tf = tb.text_frame
     tf.word_wrap = True
@@ -206,17 +208,15 @@ def slide_01_title(prs: Presentation) -> None:
     p.font.bold = True
     p.font.color.rgb = WHITE
 
-    # Subtitle
     tb2 = s.shapes.add_textbox(Inches(0.85), Inches(3.25), Inches(11.0), Inches(0.95))
     tf2 = tb2.text_frame
     tf2.word_wrap = True
     p2 = tf2.paragraphs[0]
-    p2.text = "Patient-replicated differential signaling, condition-specific communication niches,\nand Visium HD super-resolution validation"
+    p2.text = "Self-contained computational framework, patient-replicated differential signaling,\nHarmonics communication niches, and Visium HD super-resolution validation"
     p2.font.name = FONT
     p2.font.size = Pt(18)
     p2.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
 
-    # 4 KPI cards at bottom
     kpis = [
         ("1.78M Cells", "10.6M directed spatial cell pairs"),
         ("49 Patients", "Paired & unpaired multi-patient cohorts"),
@@ -255,7 +255,7 @@ def slide_02_motivation(prs: Presentation) -> None:
             BG_TEAL_TINT, TEAL,
             [
                 "Spatial clustering by cell type alone groups structurally similar regions.",
-                "Identical cell types can run distinct signaling programs (e.g., MIF vs CEACAM vs FN1).",
+                "Identical cell types can run distinct signaling programs (MIF vs CEACAM vs FN1).",
                 "Result: communication-driven tumor–stroma interfaces are missed.",
             ],
         ),
@@ -271,27 +271,26 @@ def slide_02_motivation(prs: Presentation) -> None:
     ]
     for i, (title, bg, col, lines) in enumerate(cards):
         add_rounded_box(
-            s, Inches(0.6 + i * 4.15), Inches(1.55), Inches(3.85), Inches(4.55),
+            s, Inches(0.6 + i * 4.15), Inches(1.50), Inches(3.85), Inches(4.45),
             fill_rgb=bg, border_rgb=col,
             title=title, body_lines=[f"•  {x}" for x in lines],
-            title_rgb=col, title_size=16, body_size=13.5
+            title_rgb=col, title_size=16, body_size=13.2
         )
 
     add_takeaway_strip(s, [
         "Core idea: reuse canonical SeedTopic unchanged — only the input document changes from a single cell to a directed spatial cell pair [L_i ; R_j].",
-    ], top=6.32)
+    ], top=6.18, height=0.78)
 
 
 # ---------------------------------------------------------------------------
-# Slide 3: Method Architecture Diagram (Native Vector Shapes)
+# Slide 3: End-to-End Architecture + Background Topic Design Note
 # ---------------------------------------------------------------------------
 def slide_03_architecture(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Framework", "End-to-end pipeline: Spatial Graph → SeedTopic → Differential CCC & Harmonics", 3)
+    add_header(s, "Framework Overview", "End-to-end pipeline: Spatial Graph → SeedTopic → Differential CCC & Harmonics", 3)
 
-    # Row of 3 main blocks + split into 2 outputs
     add_rounded_box(
-        s, Inches(0.55), Inches(1.75), Inches(2.55), Inches(3.25),
+        s, Inches(0.55), Inches(1.45), Inches(2.55), Inches(3.35),
         fill_rgb=BG_LIGHT, border_rgb=NAVY,
         title="1. Directed Spatial Pairs",
         body_lines=[
@@ -300,32 +299,31 @@ def slide_03_architecture(prs: Presentation) -> None:
             "For each edge (i → j), construct a raw-count document:",
             "  x_ij = [ L_i ; R_j ]",
             "",
-            "Sender ligands + receiver receptors.",
+            "Sender ligands (|L|) + receiver receptors (|R|).",
         ],
-        title_rgb=NAVY, title_size=14.5, body_size=12
+        title_rgb=NAVY, title_size=14, body_size=11.8
     )
-    add_arrow(s, Inches(3.20), Inches(3.15), Inches(0.45), Inches(0.45), NAVY)
+    add_arrow(s, Inches(3.20), Inches(2.90), Inches(0.42), Inches(0.42), NAVY)
 
     add_rounded_box(
-        s, Inches(3.75), Inches(1.75), Inches(3.25), Inches(3.25),
+        s, Inches(3.72), Inches(1.45), Inches(3.30), Inches(3.35),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
         title="2. Canonical SeedTopic",
         body_lines=[
-            "Unchanged Negative Binomial topic model.",
+            "Unchanged Negative Binomial topic model (Pyro SVI).",
             "",
-            "Pathway priors from CellChatDB (L_p for sender, R_p for receiver) + 2 background topics.",
+            "P pathway topics seeded from CellChatDB (L_p sender, R_p receiver); n_background = 0.",
             "",
             "Outputs per-edge topic probabilities:",
-            "  θ_ij ∈ Δ^(P+1)",
+            "  θ_ij ∈ Δ^(P−1)",
         ],
-        title_rgb=NAVY, title_size=14.5, body_size=12
+        title_rgb=NAVY, title_size=14, body_size=11.8
     )
-    add_arrow(s, Inches(7.10), Inches(2.45), Inches(0.45), Inches(0.45), TEAL)
-    add_arrow(s, Inches(7.10), Inches(3.85), Inches(0.45), Inches(0.45), AMBER)
+    add_arrow(s, Inches(7.12), Inches(2.20), Inches(0.42), Inches(0.42), TEAL)
+    add_arrow(s, Inches(7.12), Inches(3.65), Inches(0.42), Inches(0.42), AMBER)
 
-    # Output A: Differential CCC
     add_rounded_box(
-        s, Inches(7.65), Inches(1.50), Inches(5.10), Inches(1.75),
+        s, Inches(7.64), Inches(1.38), Inches(5.10), Inches(1.68),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
         title="3A. Differential Signaling (seedtopic_mclr)",
         body_lines=[
@@ -333,37 +331,252 @@ def slide_03_architecture(prs: Presentation) -> None:
             "•  Empirical Bayes moderated t-test across patients.",
             "•  Strict BH q < 0.05 + Leave-One-Patient-Out (LOPO).",
         ],
-        title_rgb=TEAL, title_size=14.5, body_size=12
+        title_rgb=TEAL, title_size=14, body_size=11.8
     )
 
-    # Output B: Harmonics Niches
     add_rounded_box(
-        s, Inches(7.65), Inches(3.50), Inches(5.10), Inches(1.75),
+        s, Inches(7.64), Inches(3.22), Inches(5.10), Inches(1.68),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
         title="3B. Condition-Specific Niches (Harmonics)",
         body_lines=[
-            "•  Pool incident edges → per-cell signaling profile (send + recv).",
+            "•  Pool incident edges → per-cell 2P profile [send, recv].",
             "•  Power-sharpen (p = 3) & run Harmonics (control vs case).",
             "•  Validate niches with strictly non-LR NicheNet v2 targets.",
         ],
-        title_rgb=AMBER, title_size=14.5, body_size=12
+        title_rgb=AMBER, title_size=14, body_size=11.8
+    )
+
+    # Explicit explanation box for background topics (tested vs selected)
+    add_rounded_box(
+        s, Inches(0.55), Inches(5.12), Inches(12.19), Inches(1.82),
+        fill_rgb=BG_LIGHT, border_rgb=BORDER,
+        title="Design Note — Why n_background = 0 (Pure P Pathway Topics) Rather Than Extra Unseeded Background Topics?",
+        body_lines=[
+            "•  What background topics do: unseeded topics (B ∈ {1, 2, 4}) span all [L ; R] genes without pathway masks to absorb ambient/non-specific counts.",
+            "•  What we tested: in our simulation ablation (Tier 2b), we evaluated B ∈ {0, 1, 2, 4} background topics; adding unseeded topics required custom prior weighting and absorbed genuine pathway signal on high-depth edges without improving patient-level precision.",
+            "•  Canonical choice (B = 0): keeps SeedTopic 100% unchanged, preserves direct θ ∈ Δ^(P−1) pathway interpretability, and relies on mCLR across pathways to remove global depth and ambient shifts cleanly.",
+        ],
+        title_rgb=NAVY, title_size=12.8, body_size=11.3
+    )
+
+
+# ---------------------------------------------------------------------------
+# Slide 4: Concrete Input Example (x_{i->j} & Pathway Seed Priors)
+# ---------------------------------------------------------------------------
+def slide_04_input_example(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Computational Walkthrough (1/3)", "Concrete input: building a directional cell-pair document x_ij and seed prior π_ij", 4)
+
+    # Top-left: Concrete edge raw counts
+    add_rounded_box(
+        s, Inches(0.6), Inches(1.30), Inches(6.0), Inches(2.55),
+        fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
+        title="Example Spatial Edge: CAF (i) → Epithelial (j)  [d = 18 µm]",
+        body_lines=[
+            "Sender CAF i ligands L_i (raw counts, 501 units in WTX):",
+            "   COL1A1=4, COL1A2=3, FN1=2, MIF=1, CEACAM5=0, ...",
+            "",
+            "Receiver Epithelial j receptors R_j (raw counts, 451 units):",
+            "   ITGB1=3, CD44=2, SDC1=1, CD74=0, CXCR4=0, ...",
+            "",
+            "Concatenated edge document:  x_ij = [ L_i ; R_j ] ∈ N^952",
+        ],
+        title_rgb=NAVY, title_size=13.5, body_size=11.8
+    )
+
+    # Top-right: Pathway Seed Mask (CellChatDB)
+    add_rounded_box(
+        s, Inches(6.85), Inches(1.30), Inches(5.88), Inches(2.55),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Pathway Seed Dictionary (P = 20 CellChatDB Pathways)",
+        body_lines=[
+            "Each pathway topic p has a binary mask over sender L_p and receiver R_p:",
+            "•  COLLAGEN:  L = {COL1A1, COL1A2, COL4A1, ...}  |  R = {ITGB1, CD44, SDC1, ...}",
+            "•  FN1:       L = {FN1}                          |  R = {ITGB1, ITGAV, CD44, ...}",
+            "•  MIF:       L = {MIF}                          |  R = {CD74, CXCR4, CD44}",
+            "•  CEACAM:    L = {CEACAM5, CEACAM6, ...}        |  R = {CEACAM1, CEACAM6, ...}",
+            "Strict separation: L_COL1A1 and R_COL1A1 are distinct columns.",
+        ],
+        title_rgb=TEAL, title_size=13.5, body_size=11.5
+    )
+
+    # Bottom: Concrete IDF-Leverage Prior vector pi_ij
+    add_rounded_box(
+        s, Inches(0.6), Inches(4.12), Inches(12.13), Inches(1.52),
+        fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
+        title="Per-Edge Pathway Prior π_ij (idf_lev_seed_spec, temperature = 0.8, floor = 0.8)",
+        body_lines=[
+            "1. Compute IDF-weighted, leverage-adjusted enrichment score of x_ij on each pathway's seed genes (L_p ∪ R_p).",
+            "2. Softmax with temperature τ = 0.8 to form soft prior target π_ij ∈ Δ^(P−1) for this edge:",
+            "   Example π_ij:   COLLAGEN = 0.54  |  FN1 = 0.22  |  MIF = 0.06  |  CEACAM = 0.01  |  other 16 pathways = 0.17",
+        ],
+        title_rgb=AMBER, title_size=13.5, body_size=12
     )
 
     add_takeaway_strip(s, [
-        "One universal differential estimator (seedtopic_mclr) across all cohorts — no per-dataset tuning or switching.",
-        "Independent validation: NicheNet v2 downstream target genes strictly exclude all ligand and receptor genes used by SeedTopic.",
-    ], top=5.65)
+        "Every directed edge (i → j) is a sparse count vector of length |L| + |R|; all 3.33M edges in crc_wtx (or 6.67M in xenium_pf) are scored uniformly.",
+        "Directionality is built into the feature space: swapping sender and receiver yields a distinct document [L_j ; R_i].",
+    ], top=5.82, height=1.14)
 
 
 # ---------------------------------------------------------------------------
-# Slide 4: Why SeedTopic + mCLR Works (Visual Schematic)
+# Slide 5: SeedTopic Inference, Fitting & Exact Losses (Self-Contained)
 # ---------------------------------------------------------------------------
-def slide_04_modeling(prs: Presentation) -> None:
+def slide_05_inference_losses(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Statistical Design", "Two properties make cell-pair topic modeling robust across patients", 4)
+    add_header(s, "Computational Walkthrough (2/3)", "SeedTopic variational inference, NB decoder, and exact training objective", 5)
+
+    # Top row: Visual VAE architecture flow (4 boxes + 3 arrows)
+    boxes = [
+        ("Input Edge", BG_LIGHT, NAVY, ["x_ij = [L_i ; R_j]", "Total count s_ij", "Prior π_ij"]),
+        ("Encoder MLP", BG_NAVY_TINT, NAVY, ["64-dim hidden", "Dropout 0.2", "→ (μ_ij, σ_ij)"]),
+        ("Latent Topic θ_ij", BG_TEAL_TINT, TEAL, ["log θ ~ N(μ, σ²)", "θ_ij = softmax(log θ)", "θ_ij ∈ Δ^(P−1)"]),
+        ("NB Decoder", BG_AMBER_TINT, AMBER, ["β = softmax(bg + β_seed)", "μ_ij = s_ij · (θ_ij β)", "x_ij ~ NB(μ_ij, r_g)"]),
+    ]
+    xs = [0.60, 3.68, 6.76, 9.84]
+    for i, (t, bg, col, lines) in enumerate(boxes):
+        add_rounded_box(
+            s, Inches(xs[i]), Inches(1.28), Inches(2.65), Inches(1.85),
+            fill_rgb=bg, border_rgb=col, title=t, body_lines=lines,
+            title_rgb=col, title_size=13.5, body_size=11.5, align=PP_ALIGN.CENTER
+        )
+        if i < 3:
+            add_arrow(s, Inches(xs[i] + 2.71), Inches(2.02), Inches(0.32), Inches(0.34), NAVY)
+
+    # Middle row: 3 Loss Term Boxes
+    losses = [
+        (
+            "1. NB Reconstruction Loss (L_NB)",
+            BG_NAVY_TINT, NAVY,
+            [
+                "− E_q [ log NB(x_ij | μ_ij, r_g) ]",
+                "•  Mean μ_ij,g = s_ij · Σ_p θ_ij,p β_p,g",
+                "•  Gene-specific inverse dispersion r_g = 1 / disp_g²",
+                "•  Handles overdispersed spatial counts directly",
+            ],
+        ),
+        (
+            "2. Variational KL Divergence (L_KL)",
+            BG_TEAL_TINT, TEAL,
+            [
+                "KL( q(log θ_ij | x_ij) ‖ N(0, I) ) + KL( q(β, r) ‖ p(β, r) )",
+                "•  Regularizes latent edge topic posterior",
+                "•  Hierarchical Horseshoe prior on β enforces sparse, pathway-specific gene loadings",
+            ],
+        ),
+        (
+            "3. Seed Prior Loss (α · L_prior)",
+            BG_AMBER_TINT, AMBER,
+            [
+                "α · CrossEntropy( μ_ij , π_ij )   [base_alpha = 199]",
+                "•  Anchors each topic p to its CellChatDB pathway prior π_ij (label smoothing = 0.01)",
+                "•  wt_fusion_top_seed = 1.0 restricts decoder β to seeded L/R genes",
+            ],
+        ),
+    ]
+    for i, (t, bg, col, lines) in enumerate(losses):
+        add_rounded_box(
+            s, Inches(0.60 + i * 4.13), Inches(3.38), Inches(3.87), Inches(2.26),
+            fill_rgb=bg, border_rgb=col, title=t, body_lines=lines,
+            title_rgb=col, title_size=13, body_size=11.3
+        )
+
+    # Bottom optimization strip
+    add_takeaway_strip(s, [
+        "Total Objective:  L = L_NB + L_KL + α · L_prior   (Pyro TraceMeanField_ELBO + seed regularizer).",
+        "Fitting & Inference:  AdamW (lr = 0.01, betas = (0.90, 0.999), clip_norm = 5.0), batch_size = 8,192, 800 epochs (early_stop when n_obs ≥ 50k). At inference, posterior mean θ_ij = softmax(μ_ij) is computed in a single forward pass for all edges.",
+    ], top=5.82, height=1.14)
+
+
+# ---------------------------------------------------------------------------
+# Slide 6: Concrete Output Example (theta -> mCLR & Harmonics)
+# ---------------------------------------------------------------------------
+def slide_06_output_example(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Computational Walkthrough (3/3)", "Concrete output: from edge posterior θ_ij to patient calls & tissue niches", 6)
+
+    # Left panel: Concrete edge output vector theta_{i->j} with visual horizontal bars
+    add_rounded_box(
+        s, Inches(0.60), Inches(1.30), Inches(4.65), Inches(4.32),
+        fill_rgb=BG_LIGHT, border_rgb=NAVY,
+        title="Inferred Edge Posterior θ_ij (CAF i → Epi j)",
+        body_lines=["Denoised pathway probabilities (sum = 1.00):"],
+        title_rgb=NAVY, title_size=13.8, body_size=11.5
+    )
+    bars = [
+        ("COLLAGEN", 0.62, TEAL),
+        ("FN1", 0.18, AMBER),
+        ("MIF", 0.06, CORAL),
+        ("ADGRG", 0.05, BLUE),
+        ("Other 16", 0.09, MUTED),
+    ]
+    for idx, (lbl, val, col) in enumerate(bars):
+        y = Inches(2.12 + idx * 0.62)
+        tb_l = s.shapes.add_textbox(Inches(0.78), y, Inches(1.15), Inches(0.36))
+        p = tb_l.text_frame.paragraphs[0]
+        p.text = lbl
+        p.font.name = FONT
+        p.font.size = Pt(11.5)
+        p.font.bold = True
+        p.font.color.rgb = INK
+
+        # Bar track + fill
+        bar_w = Inches(2.45 * val / 0.65)
+        rect = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.98), y + Inches(0.05), bar_w, Inches(0.28))
+        rect.fill.solid()
+        rect.fill.fore_color.rgb = col
+        rect.line.fill.background()
+
+        tb_v = s.shapes.add_textbox(Inches(2.05) + bar_w, y, Inches(0.75), Inches(0.36))
+        pv = tb_v.text_frame.paragraphs[0]
+        pv.text = f"{val:.2f}"
+        pv.font.name = FONT
+        pv.font.size = Pt(11.5)
+        pv.font.bold = True
+        pv.font.color.rgb = col
+
+    # Right top: Branch A — seedtopic_mclr
+    add_rounded_box(
+        s, Inches(5.55), Inches(1.30), Inches(7.18), Inches(2.06),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Output A — Differential CCC (seedtopic_mclr)",
+        body_lines=[
+            "1. Aggregate mean θ per patient × condition × (sender, receiver) pair.",
+            "2. Median-center across pathways:  mCLR(p) = log(θ_p + ε) − median_q log(θ_q + ε).",
+            "3. Patient-level EB moderated t-test + BH q < 0.05 + Leave-One-Patient-Out.",
+            "→ Real CRC call:  CAF → plasma [COLLAGEN]  logFC = +0.77, q < 0.05, 6/6 pts.",
+        ],
+        title_rgb=TEAL, title_size=13.8, body_size=11.6
+    )
+
+    # Right bottom: Branch B — Harmonics Communication Niches
+    add_rounded_box(
+        s, Inches(5.55), Inches(3.56), Inches(7.18), Inches(2.06),
+        fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
+        title="Output B — Condition-Specific Niches (Harmonics)",
+        body_lines=[
+            "1. Pool each cell's k outgoing + k incoming edges → 2P-dim vector [send_i ; recv_i].",
+            "2. Weight by edge LR rate, row-normalize, and power-sharpen (p = 3).",
+            "3. Run Harmonics (Control = REF vs Case = CRC) to discover basic & disease niches.",
+            "→ Real CRC niche:  R4 (COLLAGEN CAF stroma, 5/6 pts, NicheNet p = 0.0022).",
+        ],
+        title_rgb=AMBER, title_size=13.8, body_size=11.6
+    )
+
+    add_takeaway_strip(s, [
+        "One forward pass of SeedTopic produces edge posteriors θ_ij that drive BOTH patient-level differential testing and spatial niche discovery.",
+    ], top=5.86, height=0.95)
+
+
+# ---------------------------------------------------------------------------
+# Slide 7: Why SeedTopic + mCLR Works
+# ---------------------------------------------------------------------------
+def slide_07_modeling(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Statistical Design", "Two properties make cell-pair topic modeling robust across patients", 7)
 
     add_rounded_box(
-        s, Inches(0.6), Inches(1.55), Inches(5.85), Inches(3.85),
+        s, Inches(0.6), Inches(1.50), Inches(5.85), Inches(3.90),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
         title="A. Pathway-level denoising via NB topic inference",
         body_lines=[
@@ -371,14 +584,14 @@ def slide_04_modeling(prs: Presentation) -> None:
             "",
             "SeedTopic models the full [L_i ; R_j] count vector jointly with Negative Binomial likelihood and pathway seed priors:",
             "•  Shares strength across correlated L/R genes within a pathway",
-            "•  Absorbs non-specific ambient signal into background topics",
+            "•  Denoises dropout at the individual edge and spot level",
             "•  Preserves spatial continuity (2.1–2.9× higher Moran's I)",
         ],
-        title_rgb=NAVY, title_size=15.5, body_size=13
+        title_rgb=NAVY, title_size=15, body_size=12.8
     )
 
     add_rounded_box(
-        s, Inches(6.88), Inches(1.55), Inches(5.85), Inches(3.85),
+        s, Inches(6.88), Inches(1.50), Inches(5.85), Inches(3.90),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
         title="B. Compositional invariance via median-CLR (mCLR)",
         body_lines=[
@@ -389,23 +602,23 @@ def slide_04_modeling(prs: Presentation) -> None:
             "•  Removes both simplex closure bias and sequencing-depth shift",
             "•  Identifies true pathway enrichment consistently across all 3 cohorts",
         ],
-        title_rgb=TEAL, title_size=15.5, body_size=13
+        title_rgb=TEAL, title_size=15, body_size=12.8
     )
 
     add_takeaway_strip(s, [
         "Patient-level inference: all p-values, BH q-values, and LOPO checks treat patients (not cells) as the unit of replication.",
-    ], top=5.75)
+    ], top=5.75, height=0.95)
 
 
 # ---------------------------------------------------------------------------
-# Slide 5: Cohorts & Benchmarks Table
+# Slide 8: Cohorts & Benchmarks Table
 # ---------------------------------------------------------------------------
-def slide_05_cohorts(prs: Presentation) -> None:
+def slide_08_cohorts(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Validation Suite", "Evaluated across 4 real-tissue cohorts (1.78M cells, 49 patients, 3 platforms)", 5)
+    add_header(s, "Validation Suite", "Evaluated across 4 real-tissue cohorts (1.78M cells, 49 patients, 3 platforms)", 8)
 
     rows, cols = 5, 5
-    tbl_shape = s.shapes.add_table(rows, cols, Inches(0.6), Inches(1.50), Inches(12.13), Inches(3.85))
+    tbl_shape = s.shapes.add_table(rows, cols, Inches(0.6), Inches(1.45), Inches(12.13), Inches(3.90))
     tbl = tbl_shape.table
 
     col_widths = [Inches(2.05), Inches(2.25), Inches(2.15), Inches(2.68), Inches(3.00)]
@@ -453,95 +666,98 @@ def slide_05_cohorts(prs: Presentation) -> None:
     add_takeaway_strip(s, [
         "All 4 cohorts use identical canonical SeedTopic hyperparameters (NB likelihood, 64 hidden dims, 800 epochs, k = 6 spatial graph).",
         "No dataset-specific tuning: same seedtopic_mclr estimator for differential CCC and same Harmonics sharp-p3 pipeline for niche discovery.",
-    ], top=5.68)
+    ], top=5.68, height=1.18)
 
 
 # ---------------------------------------------------------------------------
-# Slide 6: Paired CRC — Differential Sender -> Receiver CCC
+# Slide 9: Paired CRC — Differential Sender -> Receiver CCC
 # ---------------------------------------------------------------------------
-def slide_06_crc_pairs(prs: Presentation) -> None:
+def slide_09_crc_pairs(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC (n = 6 patients, WTX)", "SeedTopic recovers 53× more patient-replicated cell-pair interactions than raw L×R", 6)
-
+    add_header(s, "Paired CRC (n = 6 patients, WTX)", "SeedTopic recovers 53× more patient-replicated cell-pair interactions than raw L×R", 9)
     s.shapes.add_picture(str(FIGS / "pi_fig1_crc_pairs.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
-
     add_takeaway_strip(s, [
         "CRC vs REF: 53/53 (100%) LOPO-validated sender→receiver calls (34 up, 19 down) vs only 1 for raw L×R.",
         "TVA vs REF (precancerous adenoma): 30/30 (100%) LOPO-validated calls vs 0 for raw L×R.",
         "Top biology: proliferating tumor MIF/MK/PTN signaling + CAF→plasma/fibroblast COLLAGEN & ADGRG remodeling (6/6 patients consistent).",
-    ], top=5.78)
+    ], top=5.78, height=1.18)
 
 
 # ---------------------------------------------------------------------------
-# Slide 7: Paired CRC — Harmonics Niches + NicheNet Validation
+# Slide 10: Paired CRC — Harmonics Niches + NicheNet Validation
 # ---------------------------------------------------------------------------
-def slide_07_crc_harmonics(prs: Presentation) -> None:
+def slide_10_crc_harmonics(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches are independently validated by NicheNet targets", 7)
-
+    add_header(s, "Paired CRC · Communication Niches", "All 5 SeedTopic + Harmonics niches are independently validated by NicheNet targets", 10)
     s.shapes.add_picture(str(FIGS / "pi_fig2_crc_harmonics.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
-
     add_takeaway_strip(s, [
         "SeedTopic + Harmonics identifies 5 patient-replicated CRC niches (R0–R4, 4–6/6 patients): MIF tumor, MIF-high core, CEACAM epithelial, FN1 interface, COLLAGEN CAF stroma.",
         "5/5 (100%) niches pass independent NicheNet v2 downstream target enrichment at p < 0.005 (strictly non-LR target genes).",
         "Outperforms cell-type-only clustering (2/6 at p < 0.01; misses the FN1 interface and fails on CEACAM/COLLAGEN) and raw L×R (1/2, 0/8).",
-    ], top=5.78)
+    ], top=5.78, height=1.18)
 
 
 # ---------------------------------------------------------------------------
-# Slide 8: Paired CRC — Spatial Tissue Organization
+# Slide 11: Paired CRC — UMAP of Ground Truth vs SeedTopic Program Regions
 # ---------------------------------------------------------------------------
-def slide_08_crc_spatial(prs: Presentation) -> None:
+def slide_11_crc_umap(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve coherent tumor core, FN1 interface, and CAF stroma", 8)
+    add_header(s, "Paired CRC · Embedding Space (UMAP)", "SeedTopic communication profiles separate normal tissue from 5 distinct CRC program lobes", 11)
+    s.shapes.add_picture(str(FIGS / "pi_fig6_crc_umap.png"), Inches(0.45), Inches(1.25), width=Inches(12.4))
+    add_takeaway_strip(s, [
+        "UMAP computed directly on power-sharpened SeedTopic per-cell communication profiles (24,000 stratified REF & CRC cells).",
+        "Normal reference (REF) forms a compact central baseline core (B0/B1), while CRC cells radiate into distinct program lobes (R0–R4).",
+        "Within the same epithelial lineage (Panel B), SeedTopic cleanly resolves MIF tumor (R0/R1), CEACAM epithelium (R2), and FN1 interface (R3).",
+    ], top=5.78, height=1.18)
 
+
+# ---------------------------------------------------------------------------
+# Slide 12: Paired CRC — Spatial Tissue Organization
+# ---------------------------------------------------------------------------
+def slide_12_crc_spatial(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Paired CRC · Spatial Architecture", "Communication niches resolve coherent tumor core, FN1 interface, and CAF stroma", 12)
     s.shapes.add_picture(str(FIGS / "pi_fig3_crc_spatial.png"), Inches(0.80), Inches(1.20), width=Inches(11.7))
-
     add_takeaway_strip(s, [
         "Paired normal mucosa (REF) maps cleanly to shared baseline niches (B0/B1) with minimal false CRC niche calls.",
         "Tumor tissue (CRC) self-organizes into spatially contiguous MIF tumor core (R1), CEACAM epithelium (R2), COLLAGEN CAF stroma (R4), and an FN1 interface (R3) at the tumor–stroma border.",
-    ], top=5.82)
+    ], top=5.82, height=1.14)
 
 
 # ---------------------------------------------------------------------------
-# Slide 9: Cross-Cohort Generalization (Xenium PF + HCC PD-1)
+# Slide 13: Cross-Cohort Generalization (Xenium PF + HCC PD-1)
 # ---------------------------------------------------------------------------
-def slide_09_multicohort(prs: Presentation) -> None:
+def slide_13_multicohort(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Cross-Cohort Generalization", "Same pipeline generalizes to Xenium pulmonary fibrosis (1.11M cells) and HCC anti-PD-1", 9)
-
+    add_header(s, "Cross-Cohort Generalization", "Same pipeline generalizes to Xenium pulmonary fibrosis (1.11M cells) and HCC anti-PD-1", 13)
     s.shapes.add_picture(str(FIGS / "pi_fig4_multicohort.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
-
     add_takeaway_strip(s, [
         "Xenium Pulmonary Fibrosis (35 pts): COLLAGEN, MHC-II, CCL, CXCL are LOPO-validated UP; 600 LOPO-validated cell-type pairs; Harmonics recovers a 26/26 patient-replicated fibrotic COLLAGEN niche.",
         "HCC Anti-PD-1 (4 R vs 3 NR): MHC-I, MHC-II, and COLLAGEN are the top upregulated pathways in Responders; Harmonics discovers a 4/4 Responder-replicated MHC-I/MK/APP niche (cell-type-only finds 0).",
-    ], top=5.82)
+    ], top=5.82, height=1.14)
 
 
 # ---------------------------------------------------------------------------
-# Slide 10: FineST Visium HD Super-Resolution Benchmark
+# Slide 14: FineST Visium HD Super-Resolution Benchmark
 # ---------------------------------------------------------------------------
-def slide_10_finest(prs: Presentation) -> None:
+def slide_14_finest(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 10)
-
+    add_header(s, "Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 14)
     s.shapes.add_picture(str(FIGS / "pi_fig5_finest.png"), Inches(0.65), Inches(1.22), width=Inches(12.0))
-
     add_takeaway_strip(s, [
         "Sender → Receiver recovery vs measured 8 µm GT (1,898 entries): FineST boosts SeedTopic from r = 0.687 → 0.919, whereas raw L×R drops from 0.827 → 0.769.",
         "Spot-level spatial maps (100k spots): SeedTopic preserves r = 0.444 across 13 pathways (COLLAGEN r = 0.815), while raw L×R collapses to r = 0.020.",
         "Spatial coherence (Moran's I): SeedTopic is 2.1–2.9× more spatially coherent than raw L×R across all 3 resolutions.",
-    ], top=5.78)
+    ], top=5.78, height=1.18)
 
 
 # ---------------------------------------------------------------------------
-# Slide 11: Publishability & Next Steps for PI
+# Slide 15: Publishability & Next Steps for PI
 # ---------------------------------------------------------------------------
-def slide_11_summary(prs: Presentation) -> None:
+def slide_15_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 11)
+    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 15)
 
-    # Left column: Ready for Publication
     add_rounded_box(
         s, Inches(0.6), Inches(1.38), Inches(5.95), Inches(4.55),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
@@ -558,7 +774,6 @@ def slide_11_summary(prs: Presentation) -> None:
         title_rgb=NAVY, title_size=14.5, body_size=12.2
     )
 
-    # Right column: Reviewer Pushback & Actionable Closures
     add_rounded_box(
         s, Inches(6.78), Inches(1.38), Inches(5.95), Inches(4.55),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
@@ -566,7 +781,7 @@ def slide_11_summary(prs: Presentation) -> None:
         body_lines=[
             "•  Null-permutation FDR calibration (low effort): permute patient labels on cached tables to verify ~0 false calls.",
             "",
-            "•  External CCC baselines (high priority): compare against 1–2 standard tools (COMMOT / CellChat v2) on CRC & FineST.",
+            "•  External CCC baselines (in progress): head-to-head comparison vs COMMOT, CellChat v2, LIANA+, and CellPhoneDB on paired CRC.",
             "",
             "•  Transparent caveats: note small-panel median shift on Xenium (P = 8) and small-n power on HCC (4 R vs 3 NR; raw L×R has 0 NicheNet support).",
             "",
@@ -576,8 +791,8 @@ def slide_11_summary(prs: Presentation) -> None:
     )
 
     add_takeaway_strip(s, [
-        "Recommendation: include as the flagship CCC application section in the main SeedTopic manuscript after running the fast null-permutation check and 1–2 external baselines.",
-    ], top=6.12)
+        "Recommendation: include as the flagship CCC application section in the main SeedTopic manuscript alongside the COMMOT / CellChat v2 / LIANA+ external baseline benchmark.",
+    ], top=6.12, height=0.84)
 
 
 def main() -> None:
@@ -585,16 +800,20 @@ def main() -> None:
     slide_01_title(prs)
     slide_02_motivation(prs)
     slide_03_architecture(prs)
-    slide_04_modeling(prs)
-    slide_05_cohorts(prs)
-    slide_06_crc_pairs(prs)
-    slide_07_crc_harmonics(prs)
-    slide_08_crc_spatial(prs)
-    slide_09_multicohort(prs)
-    slide_10_finest(prs)
-    slide_11_summary(prs)
+    slide_04_input_example(prs)
+    slide_05_inference_losses(prs)
+    slide_06_output_example(prs)
+    slide_07_modeling(prs)
+    slide_08_cohorts(prs)
+    slide_09_crc_pairs(prs)
+    slide_10_crc_harmonics(prs)
+    slide_11_crc_umap(prs)
+    slide_12_crc_spatial(prs)
+    slide_13_multicohort(prs)
+    slide_14_finest(prs)
+    slide_15_summary(prs)
     prs.save(str(OUT_PPTX))
-    print(f"Saved PI PowerPoint deck ({len(prs.slides)} slides) -> {OUT_PPTX}")
+    print(f"Saved self-contained PI PowerPoint deck ({len(prs.slides)} slides) -> {OUT_PPTX}")
 
 
 if __name__ == "__main__":
