@@ -535,41 +535,49 @@ def slide_10_finest(prs: Presentation) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Slide 11: Summary & Next Steps
+# Slide 11: Publishability & Next Steps for PI
 # ---------------------------------------------------------------------------
 def slide_11_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Summary", "Key takeaways & next steps for the manuscript", 11)
+    add_header(s, "Publishability & Next Steps", "Submission readiness: strong for main SeedTopic paper; targeted checks for reviewers", 11)
 
-    takeaways = [
-        ("1. Unified Model", "Canonical SeedTopic extends directly to directional cell pairs [L_i ; R_j] with zero core model changes."),
-        ("2. Higher Discovery Power", "Universal seedtopic_mclr recovers 53/53 (CRC) and 30/30 (TVA) LOPO-validated cell-pair interactions vs 1 and 0 for raw L×R."),
-        ("3. Validated Communication Niches", "SeedTopic + Harmonics discovers 5/5 NicheNet-validated CRC niches (p < 0.005), 26/26 PF patient niches, and 4/4 HCC Responder niches."),
-        ("4. Super-Resolution Synergy", "On Visium HD + FineST, SeedTopic lifts pair-matrix recovery to r = 0.919 and spatial recovery to r = 0.444 (raw L×R: 0.020)."),
-    ]
-    for i, (head, txt) in enumerate(takeaways):
-        top = Inches(1.42 + i * 1.12)
-        add_rounded_box(
-            s, Inches(0.6), top, Inches(7.75), Inches(0.96),
-            fill_rgb=BG_LIGHT if i % 2 == 0 else BG_NAVY_TINT,
-            border_rgb=BORDER,
-            title=head, body_lines=[txt],
-            title_rgb=NAVY, title_size=13.5, body_size=12
-        )
-
+    # Left column: Ready for Publication
     add_rounded_box(
-        s, Inches(8.65), Inches(1.42), Inches(4.08), Inches(4.32),
-        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="Discussion / Next Steps",
+        s, Inches(0.6), Inches(1.38), Inches(5.95), Inches(4.55),
+        fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
+        title="Publication-Grade Strengths (Ready Now)",
         body_lines=[
-            "•  Confirm main-figure lineup for the CCC section of the SeedTopic manuscript.",
+            "•  Zero core model changes: canonical SeedTopic on [L_i ; R_j] pairs + one universal estimator (seedtopic_mclr).",
             "",
-            "•  Decide whether to feature FineST 8 µm super-resolution as a dedicated main figure or supplementary benchmark.",
+            "•  Patient-level statistics (no pseudoreplication): 53/53 (CRC) & 30/30 (TVA) LOPO pairs vs 1 & 0 for raw L×R.",
             "",
-            "•  Optional: add external CCC baseline comparison (e.g., COMMOT / CellChat v2) on the paired CRC cohort.",
+            "•  Independent validation: 5/5 CRC Harmonics niches pass non-LR NicheNet v2 targets (p < 0.005) vs 2/6 cell-type only.",
+            "",
+            "•  Scale & super-res synergy: 1.78M cells, 49 patients, 3 platforms; FineST boosts SeedTopic to r = 0.919 (raw L×R drops).",
         ],
-        title_rgb=TEAL, title_size=15, body_size=12.5
+        title_rgb=NAVY, title_size=14.5, body_size=12.2
     )
+
+    # Right column: Reviewer Pushback & Actionable Closures
+    add_rounded_box(
+        s, Inches(6.78), Inches(1.38), Inches(5.95), Inches(4.55),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Reviewer-Readiness Checks & Decisions",
+        body_lines=[
+            "•  Null-permutation FDR calibration (low effort): permute patient labels on cached tables to verify ~0 false calls.",
+            "",
+            "•  External CCC baselines (high priority): compare against 1–2 standard tools (COMMOT / CellChat v2) on CRC & FineST.",
+            "",
+            "•  Transparent caveats: note small-panel median shift on Xenium (P = 8) and small-n power on HCC (4 R vs 3 NR; raw L×R has 0 NicheNet support).",
+            "",
+            "•  Positioning decision: ship as final application section of main SeedTopic paper (ready now) vs expand for standalone CCC paper.",
+        ],
+        title_rgb=TEAL, title_size=14.5, body_size=12.2
+    )
+
+    add_takeaway_strip(s, [
+        "Recommendation: include as the flagship CCC application section in the main SeedTopic manuscript after running the fast null-permutation check and 1–2 external baselines.",
+    ], top=6.12)
 
 
 def main() -> None:
