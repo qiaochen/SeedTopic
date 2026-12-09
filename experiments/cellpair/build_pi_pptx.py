@@ -319,7 +319,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(1.42), Inches(5.10), Inches(1.55),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="3A. Differential CCC — mCLR  [Appendix, Slide 19]",
+        title="3A. Differential CCC — mCLR  [Appendix, Slide 18]",
         body_lines=[
             "•  Who talks to whom differently in disease?",
             "•  Patient Empirical Bayes (EB) t-test + Benjamini–Hochberg (BH) q < 0.05 + Leave-One-Patient-Out (LOPO)",
@@ -330,7 +330,7 @@ def slide_03_architecture(prs: Presentation) -> None:
     add_rounded_box(
         s, Inches(7.64), Inches(3.15), Inches(5.10), Inches(1.55),
         fill_rgb=BG_AMBER_TINT, border_rgb=AMBER,
-        title="3B. Spatial Niches — Harmonics  [Appendix, Slide 19]",
+        title="3B. Spatial Niches — Harmonics  [Appendix, Slide 18]",
         body_lines=[
             "•  Where in tissue do disease signaling niches form?",
             "•  2P cell profile (p = 3) → Harmonics → NicheNet v2 validation",
@@ -703,11 +703,11 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
         ],
         takeaway_lines=[
             "Joint 19-sample fit: 53/920 CRC calls (vs 1 raw L×R) & 30/2,260 TVA calls (vs 0 raw L×R).",
-            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (matched 12-sample benchmark: Slides 9–10).",
+            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (full 19-sample joint fit; 12-sample matched cache = 101/860 on Slides 9 & 20).",
         ],
     )
     add_notes(s, """
-How to present Slide 9:
+How to present Slide 11:
 - Panel A compares the number of sender -> receiver x pathway interactions that are statistically significant across the 6 paired CRC patients (BH q < 0.05) AND survive Leave-One-Patient-Out (LOPO: still p < 0.05 with the same sign when dropping any single patient).
 - In CRC vs REF (920 spatial contact pairs tested), SeedTopic (mCLR) detects 53 LOPO-validated pairs (34 upregulated in tumor, 19 downregulated), whereas raw LxR detects only 1. In precancerous TVA vs REF (2,260 tests), SeedTopic detects 30 vs 0 for raw LxR.
 - Panel B shows the top 10 upregulated interactions in CRC vs REF (x-axis = logFC under mCLR). Every single one of these top 10 interactions is consistent in all 6 out of 6 patients, capturing classic CRC biology: proliferating/fetal tumor MIF signaling and CAF -> plasma/fibroblast COLLAGEN remodeling.
@@ -733,7 +733,7 @@ def slide_10_external_ccc(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 10 (and explain the exact apples-to-apples benchmark protocol):
+How to present Appendix Slide 20 (and explain the exact apples-to-apples benchmark protocol):
 - Strict Matched Benchmark Protocol: ALL 6 methods (SeedTopic, Raw LxR, COMMOT, CellChat v2, LIANA+, CellPhoneDB) receive the EXACT SAME exported 12-sample cache: 306,478 cells, 1,824,338 directed k=6 spatial edges, raw counts, coordinates, and 20 CellChatDB v2 pathways across the 6 paired CRC patients (REF + CRC only, zero TVA cells).
   * Cluster-level tools (CellChat v2, LIANA+, CellPhoneDB) run per patient x domain to output V[u, g, s, r, p] directly.
   * Cell-pair spatial tools (SeedTopic, COMMOT, Raw LxR) score individual spatial edges / transport first and aggregate to (sender -> receiver, pathway) per patient x domain.
@@ -767,7 +767,7 @@ def slide_11_crc_harmonics(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 11:
+How to present Slide 12:
 - Panel A lists the 5 CRC-specific communication niches (R0-R4) discovered by running Harmonics on power-sharpened (p=3) SeedTopic per-cell profiles. X-axis is the percentage of all CRC cells assigned to each niche; parentheses show cross-patient replication (e.g., 6/6 pts means all 6 CRC patients contain >=1% cells in R0).
 - Panel B is our strongest independent, non-circular biological validation: each dot is ONE discovered niche; y-axis is -log10(p) from a paired patient-level test of NicheNet v2 downstream target genes (strictly excluding all ligand and receptor genes used by SeedTopic). The red dashed line is p = 0.01 (-log10 p = 2.0).
 - Fractions at top of Panel B:
@@ -796,7 +796,7 @@ def slide_12_crc_umap(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 12:
+How to present Slide 13:
 - All three panels show the EXACT same 2D UMAP embedding computed directly on SeedTopic's power-sharpened per-cell directional communication profiles (24,000 stratified REF and CRC cells).
 - Panel A (Ground-Truth Condition): Normal reference tissue (gray) sits in the central core, while CRC tumor cells (coral) branch outward into distinct peripheral lobes.
 - Panel B (Ground-Truth Cell Lineage): Epithelial cells (blue) form the upper-right arc, CAFs/fibroblasts (teal) occupy the bottom lobe, and immune cells (amber) sit on the lower-left.
@@ -823,7 +823,7 @@ def slide_13_crc_spatial(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 13:
+How to present Slide 14:
 - Real spatial coordinates from paired patient B-1970164-01-04 (left: Normal Reference REF, 2,616 cells; right: Colorectal Tumor CRC, 6,182 cells in a zoomed ~1mm x 1mm FOV).
 - Every cell is colored by its SeedTopic + Harmonics niche label.
 - Notice two striking spatial features:
@@ -851,7 +851,7 @@ def slide_14_multicohort(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 14:
+How to present Slide 15:
 - Both panels use the exact same universal SeedTopic mCLR estimator with zero dataset-specific tuning.
 - Panel A (Xenium Pulmonary Fibrosis, 35 patients, 1.11M cells, 8 targeted pathways): X-axis is logFC (Disease vs Control). Stars denote BH q < 0.05 AND LOPO across all 35 patients. COLLAGEN (+0.43), MHC-II (+0.25), CCL (+0.09), and CXCL (+0.07) are all strongly upregulated; at the sender->receiver level, SeedTopic detects 600 LOPO-validated pairs (vs 386 raw LxR), and Harmonics discovers a fibrotic COLLAGEN niche replicated in 26/26 (100%) disease patients.
   (Note for Q&A: SPP1 is slightly negative [-0.04] under mCLR because with only P=8 targeted pathways where 4 major pathways surge, median-centering shifts weakly changing pathways slightly below zero.)
@@ -929,7 +929,7 @@ How to frame the Harmonics comparison for your PI and reviewers:
 # ---------------------------------------------------------------------------
 def slide_16_finest(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Benchmark Deep Dive · Visium HD Super-Resolution (FineST)", "SeedTopic leverages FineST 8 µm imputation (r = 0.919) while raw L×R degrades", 10)
+    add_header(s, "Benchmark Deep Dive · Visium HD Super-Resolution (FineST)", "22× higher spot-level map recovery (r = 0.444 vs 0.020) & 2.8× higher Moran's I", 10)
     s.shapes.add_picture(str(FIGS / "pi_fig5_finest.png"), Inches(0.65), Inches(1.18), width=Inches(12.0))
     add_figure_footer(
         s,
@@ -943,7 +943,7 @@ def slide_16_finest(prs: Presentation) -> None:
         ],
     )
     add_notes(s, """
-How to present Slide 16:
+How to present Slide 10:
 - Benchmark on 10x Visium HD human colon cancer (P2CRC, 100,000 spots, 13 shared pathways), comparing 16 um bins and FineST 8 um super-resolved sub-spots against measured 8 um Ground Truth (GT).
 - Panel A: Y-axis is Pearson correlation r across all 1,898 (sender -> receiver, pathway) matrix entries against measured 8 um GT. Moving from 16 um to FineST 8 um imputation lifts SeedTopic (theta) from r = 0.687 to r = 0.919 (and SeedTopic rate from 0.753 to 0.845), whereas raw LxR actually DEGRADES from 0.827 down to 0.769 because imputation noise gets amplified by raw gene-gene multiplication.
 - Panel B: At the individual spot level across 100,000 spots, SeedTopic recovers measured 8 um spatial maps with mean Pearson r = 0.444 (COLLAGEN r = 0.815, EGF r = 0.578, MIF r = 0.403), while raw LxR collapses to r = 0.020. On measured 8 um GT, SeedTopic's mean spatial coherence (Moran's I = 0.692) is 2.8x higher than raw LxR (0.249).
@@ -1019,7 +1019,7 @@ def slide_18_summary(prs: Presentation) -> None:
     )
 
     add_notes(s, """
-PI discussion points for Slide 18:
+PI discussion points for Slide 17:
 - Every benchmark across ALL 4 cohorts and ALL 6 CCC methods is now 100% complete:
   * Paired CRC (306k cells): SeedTopic 11.74% (101/860, 0/31 null) vs 0-1.97% for external tools.
   * Pulmonary Fibrosis (1.11M cells, 35 donors): SeedTopic 34.88% (600/1,720; 5/8 pw LOPO) vs 3.9-22.8% for external tools.
