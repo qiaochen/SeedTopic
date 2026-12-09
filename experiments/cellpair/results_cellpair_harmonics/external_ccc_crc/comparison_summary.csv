@@ -1,6 +1,11 @@
 method,pw_tests,pw_bh,pw_lopo,pair_tests,pair_bh,pair_lopo_total,pair_lopo_pos,pair_lopo_neg
-SeedTopic (mCLR),20,9,8,920,53,53,34,19
-Raw LxR (model_free),20,10,7,920,1,1,1,0
+"SeedTopic (mCLR, matched 306k)",20,12,10,860,101,101,62,39
+"Raw LxR (native, matched 306k)",20,10,7,860,1,1,1,0
+"Raw LxR (mCLR, matched 306k)",20,12,6,860,0,0,0,0
+"SeedTopic (mCLR, full 19-sample)",20,9,8,920,53,53,34,19
+Raw LxR (full 19-sample),20,10,7,920,1,1,1,0
+commot_native,20,0,0,7744,0,0,0,0
+commot_mclr,20,1,1,7885,0,0,0,0
 cellchat_native,19,6,6,1466,0,0,0,0
 cellchat_mclr,20,6,4,1557,0,0,0,0
 liana_native,19,9,8,2260,89,87,87,0

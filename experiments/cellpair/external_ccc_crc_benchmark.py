@@ -249,7 +249,56 @@ def evaluate_all() -> None:
     summary_rows = []
     cal_rows = []
 
-    for est, label in [("seedtopic_mclr", "SeedTopic (mCLR)"), ("model_free", "Raw LxR (model_free)")]:
+    # 0a. Load strict apples-to-apples matched 12-sample (306,478-cell) SeedTopic & Raw LxR if available
+    st_m_path = SCORES_DIR / "seedtopic_matched" / "metrics.json"
+    mf_m_path = SCORES_DIR / "model_free_matched" / "metrics.json"
+    if st_m_path.exists():
+        st_m = json.loads(st_m_path.read_text())
+        rm = st_m["mclr"]
+        summary_rows.append({
+            "method": "SeedTopic (mCLR, matched 306k)",
+            "pw_tests": rm["pw_tests"],
+            "pw_bh": rm["pw_bh"],
+            "pw_lopo": rm["pw_lopo"],
+            "pair_tests": rm["pair_tests"],
+            "pair_bh": rm["pair_bh"],
+            "pair_lopo_total": rm["pair_lopo_total"],
+            "pair_lopo_pos": rm["pair_lopo_pos"],
+            "pair_lopo_neg": rm["pair_lopo_neg"],
+        })
+        cal_rows.append({
+            "method": "SeedTopic (mCLR, matched 306k)",
+            "observed_bh": rm["pair_bh"],
+            "observed_lopo": rm["pair_lopo_total"],
+            **rm["calibration"],
+        })
+    if mf_m_path.exists():
+        mf_m = json.loads(mf_m_path.read_text())
+        for mode_tag, label in [
+            ("native", "Raw LxR (native, matched 306k)"),
+            ("mclr", "Raw LxR (mCLR, matched 306k)"),
+        ]:
+            rm = mf_m[mode_tag]
+            summary_rows.append({
+                "method": label,
+                "pw_tests": rm["pw_tests"],
+                "pw_bh": rm["pw_bh"],
+                "pw_lopo": rm["pw_lopo"],
+                "pair_tests": rm["pair_tests"],
+                "pair_bh": rm["pair_bh"],
+                "pair_lopo_total": rm["pair_lopo_total"],
+                "pair_lopo_pos": rm["pair_lopo_pos"],
+                "pair_lopo_neg": rm["pair_lopo_neg"],
+            })
+            cal_rows.append({
+                "method": label,
+                "observed_bh": rm["pair_bh"],
+                "observed_lopo": rm["pair_lopo_total"],
+                **rm["calibration"],
+            })
+
+    # 0b. Also include full 19-sample (REF+TVA+CRC, 554k cells) SeedTopic & model_free for cross-reference
+    for est, label in [("seedtopic_mclr", "SeedTopic (mCLR, full 19-sample)"), ("model_free", "Raw LxR (full 19-sample)")]:
         sub_p = st_pairs[(st_pairs["contrast"] == "CRC_vs_REF") & (st_pairs["estimator"] == est)]
         sub_w = st_pw[(st_pw["contrast"] == "CRC_vs_REF") & (st_pw["estimator"] == est)]
         lv_p = sub_p["call"] & sub_p["lopo_holds"]
