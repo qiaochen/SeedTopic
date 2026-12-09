@@ -52,6 +52,7 @@ MIN_PAIR_EDGES = 50
 MIN_PATIENTS = 6
 EPS_FRAC = 0.05
 FDR_CALL = 0.05
+EARLY_STOP_MIN_DOCS = 50_000
 
 logging.basicConfig(
     level=logging.INFO,
@@ -327,17 +328,12 @@ def run_seedtopic_matched(device: str) -> None:
     pairs = {"real": (data["src"], data["dst"])}
     n_docs = int(
         (
-            np.asarray(data["L"].sum(1)).ravel()[data["src"]]
-            + np.asarray(data["R"].sum(1)).ravel()[data["dst"]]
-        ) > 0
-    ).sum() if False else int(
-        (
             (np.asarray(data["L"].sum(1)).ravel()[data["src"]]
              + np.asarray(data["R"].sum(1)).ravel()[data["dst"]]) > 0
         ).sum()
     )
     n_train = min(n_docs, cs.MAX_TRAIN_DOCS)
-    early_stop = n_train >= scs.EARLY_STOP_MIN_DOCS
+    early_stop = n_train >= EARLY_STOP_MIN_DOCS
     assert early_stop is True, f"Expected early_stop=True for n_train={n_train}"
 
     work = Path(tempfile.mkdtemp(prefix="seedtopic_matched_crc_"))
