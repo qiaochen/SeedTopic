@@ -211,3 +211,87 @@ def build_niche_profiles(
     prof = prof ** power
     prof /= np.maximum(prof.sum(axis=1, keepdims=True), 1e-12)
     return prof
+
+
+def run_harmonics(
+    features: np.ndarray | None,
+    cell_type: np.ndarray,
+    coords: np.ndarray,
+    sample: np.ndarray,
+    condition: np.ndarray,
+    ctrl: str,
+    case: str,
+    threshold: float = 0.1,
+    min_slice_cells: int = 200,
+    min_cell_per_niche: int = 20,
+    harmonics_env: str = "harmonics",
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Run Harmonics condition-specific niche discovery (raw cell types or SeedTopic 2P profiles).
+
+    Pass `features=None` for Raw Harmonics (cell-type composition only), or `features=niche_profiles`
+    from `build_niche_profiles(...)` for SeedTopic + Harmonics. If `Harmonics` is not installed in
+    the current Python environment, automatically bridges via `micromamba run -n <harmonics_env>`.
+    """
+    import subprocess
+
+    mode = "celltype_only" if features is None else "seedtopic_profiles"
+    try:
+        import Harmonics  # noqa: F401
+        import cellpair_harmonics_unpaired as chu
+
+        return chu._fit_harmonics_unpaired(
+            features,
+            np.asarray(cell_type, dtype=str),
+            np.asarray(coords, dtype=np.float64),
+            np.asarray(sample, dtype=str),
+            np.asarray(condition, dtype=str),
+            ctrl,
+            case,
+            mode=mode,
+            threshold=threshold,
+            min_slice_cells=min_slice_cells,
+            min_cell_per_niche=min_cell_per_niche,
+        )
+    except ImportError:
+        pass
+
+    repo_root = Path(__file__).resolve().parent
+    work_dir = Path(tempfile.mkdtemp(prefix="seedtopic_harmonics_"))
+    try:
+        in_npz = work_dir / "in.npz"
+        out_npz = work_dir / "out.npz"
+        out_json = work_dir / "diag.json"
+        save_kw = {
+            "has_feat": np.array([features is not None]),
+            "cell_type": np.asarray(cell_type, dtype=str),
+            "coords": np.asarray(coords, dtype=np.float64),
+            "sample": np.asarray(sample, dtype=str),
+            "condition": np.asarray(condition, dtype=str),
+        }
+        if features is not None:
+            save_kw["features"] = np.asarray(features, dtype=np.float32)
+        np.savez(in_npz, **save_kw)
+
+        helper = (
+            f"import json, sys, numpy as np\n"
+            f"sys.path.insert(0, {str(repo_root)!r})\n"
+            f"sys.path.insert(0, {str(repo_root / 'experiments' / 'cellpair')!r})\n"
+            f"import cellpair_harmonics_unpaired as chu\n"
+            f"z = np.load({str(in_npz)!r}, allow_pickle=False)\n"
+            f"feat = z['features'] if bool(z['has_feat'][0]) else None\n"
+            f"labs, diag = chu._fit_harmonics_unpaired("
+            f"feat, z['cell_type'], z['coords'], z['sample'], z['condition'], "
+            f"{ctrl!r}, {case!r}, mode={mode!r}, threshold={float(threshold)!r}, "
+            f"min_slice_cells={int(min_slice_cells)}, min_cell_per_niche={int(min_cell_per_niche)})\n"
+            f"np.savez({str(out_npz)!r}, labels=np.asarray(labs, dtype=str))\n"
+            f"open({str(out_json)!r}, 'w').write(json.dumps(diag))\n"
+        )
+        cmd = f'eval "$(micromamba shell hook -s bash)" && micromamba activate {harmonics_env} && python -c {helper!r}'
+        res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
+        if res.returncode != 0:
+            raise RuntimeError(f"Harmonics subprocess failed:\n{res.stderr[-1500:]}")
+        labels = np.load(out_npz)["labels"].astype(object)
+        diag = json.loads(out_json.read_text())
+        return labels, diag
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
