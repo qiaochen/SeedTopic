@@ -1331,10 +1331,85 @@ def slide_21_appendix_metrics(prs: Presentation) -> None:
     )
 
     add_notes(s, """
-Appendix Slide 21 (referenced from Slides 8, 9, and 10):
+Appendix Slide 23 (referenced from Slides 8, 9, and 10):
 - Summarizes the exact mathematical and statistical definitions of all 4 evaluation protocols across the 4 real-tissue cohorts.
 - Particularly important for reviewer/PI questions on Slide 10 (Visium HD FineST): clarify that there are no synthetic CCC ground-truth labels; instead, each method M is evaluated for self-consistency against its OWN output on the actual measured 8 um Visium HD ground-truth expression grid.
 - All code implementing these exact metrics is tracked in experiments/cellpair/{external_ccc_crc_benchmark.py,external_ccc_multicohort.py,finest_cellpair_study.py,nichenet_targets.py}.
+""")
+
+
+# ---------------------------------------------------------------------------
+# Slide 24 (Appendix E): Definition of K (Topics/Pathways), S (Cell Types), & Top-20 Rationale
+# ---------------------------------------------------------------------------
+def slide_24_appendix_k_selection(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(
+        s,
+        "Appendix · Definition of K (Pathway Topics), S (Cell Types) & Top-20 Selection",
+        "Deterministic CellChatDB v2 eligibility rule (lr_db.pathway_seeds) applied identically across all 6 CCC methods",
+        24,
+    )
+
+    tbl_shape = s.shapes.add_table(6, 5, Inches(0.50), Inches(1.30), Inches(12.33), Inches(2.90))
+    tbl = tbl_shape.table
+    for i, w in enumerate([Inches(2.35), Inches(2.85), Inches(1.50), Inches(1.50), Inches(4.13)]):
+        tbl.columns[i].width = w
+
+    headers = ["Dataset", "Gene Panel", "K (Topics)", "S (Types)", "Selection Rule (lr_db.pathway_seeds)"]
+    rows = [
+        ["Paired CRC (crc_wtx)", "CosMx WTX (18,878 genes)", "20", "20", "Top 20 eligible CellChatDB v2 pathways by total LR UMIs"],
+        ["HCC Anti-PD-1 (hcc_pd1)", "10x Visium WTX (36,601 genes)", "20", "7", "Top 20 eligible CellChatDB v2 pathways by total LR UMIs"],
+        ["Pulmonary Fibrosis (xenium_pf)", "10x Xenium (343-gene panel)", "8", "47", "All 8 eligible pathways present in the 343-gene panel"],
+        ["Visium HD FineST (finest_P2CRC)", "Shared 16 µm / FineST / 8 µm GT", "13", "22", "All 13 eligible pathways shared across all 3 grids"],
+        ["Ground-Truth Sim (sim_gt)", "Synthetic NB (78 LR + 300 bg)", "16", "6", "All 16 synthetic pathways (8 shared receptors, ~10%)"],
+    ]
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid(); cell.fill.fore_color.rgb = NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h; p.font.name = FONT; p.font.size = Pt(11.0); p.font.bold = True; p.font.color.rgb = WHITE
+    for r_idx, row in enumerate(rows, start=1):
+        bg = BG_LIGHT if r_idx % 2 == 1 else WHITE
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid(); cell.fill.fore_color.rgb = bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val; p.font.name = FONT; p.font.size = Pt(10.2)
+            p.font.bold = (c_idx in (0, 2))
+            p.font.color.rgb = NAVY if c_idx in (0, 2) else INK
+
+    add_rounded_box(
+        s, Inches(0.50), Inches(4.42), Inches(6.05), Inches(2.55),
+        fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
+        title="Why Top-20 Is Sound for Benchmarking",
+        body_lines=[
+            "•  Definitions: K = pathway topics per edge (θ_ij ∈ Δ^{K-1}); S = cell types (S×S×K tensor).",
+            "•  Eligibility: ≥1 ligand, ≥1 receptor, ≥3 LR units (prevents seed collapse).",
+            "•  Long-tailed expression: top-20 pathways capture dominant measurable LR UMIs; avoids noise-dominated near-zero topics.",
+            "•  Fairness & mCLR stability: identical K pathways for all 6 tools; K=20 gives a stable median reference.",
+        ],
+        title_rgb=NAVY, title_size=12.5, body_size=10.5,
+    )
+
+    add_rounded_box(
+        s, Inches(6.78), Inches(4.42), Inches(6.05), Inches(2.55),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Scope Caveat & User Extensibility",
+        body_lines=[
+            "•  Caveat: ranking by tissue-wide UMI sum can omit rare, localized low-abundance pathways (e.g., niche cytokines, PD-1/PD-L1) ranked >20.",
+            "•  Not a model limit: SeedTopic scales to larger K (e.g., K=40–50) with the same architecture.",
+            "•  Practical usage: users can pass custom/curated pathway seeds or raise n_topics as long as each pathway has ≥3 measured LR units.",
+        ],
+        title_rgb=TEAL, title_size=12.5, body_size=10.5,
+    )
+
+    add_notes(s, """
+Appendix Slide 24 (Supplementary — Definition of K, S, and Top-20 Pathway Selection):
+- K denotes the number of SeedTopic signaling pathway topics fitted per directed edge (theta_ij in the K-simplex); S denotes the number of annotated cell types (yielding up to S x S x K sender-receiver-pathway combinations).
+- Eligibility rule (experiments/cellpair/lr_db.py::pathway_seeds): each CellChatDB v2 pathway must have >=1 measured ligand, >=1 measured receptor, and >=3 total LR units (mandatory anti-collapse check). Eligible pathways are ranked by total measured LR expression, taking top n_topics=20 on whole-transcriptome platforms (CosMx WTX CRC, Visium WTX HCC) or all eligible pathways on smaller panels (K=8 on 343-gene Xenium PF; K=13 on FineST shared grids).
+- Soundness & caveat: Top-20 is well-motivated for unsupervised whole-transcriptome benchmarking (concentrates signal, avoids near-zero topic collapse, ensures identical K across all 6 external methods, and stabilizes the mCLR median). However, reviewers may note that tissue-wide expression ranking can exclude rare, spatially localized pathways (e.g., niche-specific cytokines or immune checkpoints). In practice, K is not a hard limit—users can increase n_topics or append curated pathways of interest provided they pass the >=3 LR unit check.
 """)
 
 
@@ -1368,6 +1443,7 @@ def main() -> None:
     slide_20_appendix_cost(prs)         # Slide 21: Appendix B — 4-Cohort Runtime & Peak Memory Cost
     slide_10_external_ccc(prs)          # Slide 22: Appendix C — Paired CRC native vs mCLR & 31-flip null
     slide_21_appendix_metrics(prs)      # Slide 23: Appendix D — Evaluation Metrics & Protocols
+    slide_24_appendix_k_selection(prs)  # Slide 24: Appendix E — K (Topics), S (Types) & Top-20 Rationale
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 
