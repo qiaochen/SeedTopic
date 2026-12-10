@@ -20,6 +20,7 @@ REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
 [ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
 REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
 cd "${REPO_ROOT}"
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
 nvidia-smi -L
 
 run_and_save_nb() {
@@ -94,7 +95,13 @@ PY
     fi
 }
 
-run_and_save_nb demo/demo_celltyping_modes.ipynb
-run_and_save_nb demo/demo_spatial_ccc.ipynb
+if [ "$#" -gt 0 ]; then
+    for nb in "$@"; do
+        run_and_save_nb "$nb"
+    done
+else
+    run_and_save_nb demo/demo_celltyping_modes.ipynb
+    run_and_save_nb demo/demo_spatial_ccc.ipynb
+fi
 
-echo "=== BOTH DEMO NOTEBOOKS EXECUTED, VERIFIED, AND SAVED WITH RICH OUTPUTS ==="
+echo "=== DEMO NOTEBOOK(S) EXECUTED, VERIFIED, AND SAVED WITH RICH OUTPUTS ==="
