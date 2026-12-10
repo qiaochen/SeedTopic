@@ -38,6 +38,11 @@ part of the benchmark.
 
 Revision log:
   2026-12-10  stage 1 launched with the pre-registered criteria of summarize_sim_gt.py.
+  2026-12-10  Pillar 1 futile after seed 0 (6 of 30 runs); seeds 1-4 of Pillar 1 skipped.
+              P1.depth_fdp: seedtopic_mclr 4 and seedtopic_rate 3 false pathway calls in
+              depth_shift (FDP 1) -> 5-seed mean >= 0.20 > 0.10. P1.closure_fdp: closure_trap
+              FDP 0.80 (mclr, 10 calls for 2 true) and 0.87 (rate) -> mean >= 0.16 > 0.10.
+              Pillars 2 and 3 continue.
 
 Usage:
   python experiments/cellpair/run_sim_gt_benchmark.py --stage prepare --scenario null --seed 0
