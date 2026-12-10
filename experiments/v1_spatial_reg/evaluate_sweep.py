@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """Evaluate spatial regularization sweep results on visium_NPC."""
 
+from experiments._env_paths import get_path as _get_env_path
 import json
 import sys
 from pathlib import Path
@@ -20,7 +21,7 @@ BASELINE = {"f1": 0.547, "AUPRC": 0.584, "ARI": 0.692, "AMI": 0.485}
 
 def load_seedtopic_output(outdir):
     """Load df_topic.csv from SeedTopic output and extract proportions."""
-    seeds_path = "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt"
+    seeds_path = f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt'
     with open(seeds_path) as f:
         marker_genes = json.load(f)
     idx_to_name = {v["topic_index"]: k for k, v in marker_genes.items()}

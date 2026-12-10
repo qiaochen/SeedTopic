@@ -11,7 +11,7 @@
 
 set -euo pipefail
 
-PYTHON="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd/seededntm/bin/python3.11"
+PYTHON="${MICROMAMBA_ENVS_DIR:-${MAMBA_ROOT_PREFIX:-$HOME/micromamba}/envs}/chatdna-prd/seededntm/bin/python3.11"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 

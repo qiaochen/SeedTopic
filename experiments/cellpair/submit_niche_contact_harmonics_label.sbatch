@@ -10,7 +10,10 @@
 #   L=$(sbatch --parsable experiments/cellpair/submit_niche_contact_harmonics_label.sbatch)
 #   sbatch --dependency=afterok:$L experiments/cellpair/submit_niche_contact_harmonics_run.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 eval "$(micromamba shell hook -s bash)"
 echo "=== Harmonics labels: clean start ($(date)) git=$(git rev-parse HEAD 2>/dev/null || echo NA) ==="

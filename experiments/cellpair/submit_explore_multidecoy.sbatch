@@ -12,7 +12,10 @@
 # 1 / 2 / 4-draw denominators with negative controls (explore_multidecoy.py).
 #   sbatch experiments/cellpair/submit_explore_multidecoy.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/results_explore_split
 SAVE=$OUT/scores

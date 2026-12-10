@@ -12,7 +12,10 @@
 # capped at 120 epochs (plumbing, memory and time only; validation runs are canonical).
 #   sbatch experiments/cellpair/submit_multidecoy_contact_smoke.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/_smoke_multidecoy_contact
 export OMP_NUM_THREADS=6 OPENBLAS_NUM_THREADS=6 MKL_NUM_THREADS=6

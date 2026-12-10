@@ -17,9 +17,10 @@ Usage:
 
 Environment:
     Requires the seededntm conda env with infer_seededntm installed.
-    Default: /illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd/seededntm/bin/infer_seededntm
+    Default: ${MICROMAMBA_ENVS_DIR}/seededntm/bin/infer_seededntm
 """
 
+from experiments._env_paths import get_path as _get_env_path
 import argparse
 import json
 import logging
@@ -54,8 +55,7 @@ EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
 CONFIGS_PATH = EXPERIMENTS_DIR / "configs" / "datasets.json"
 
 SEEDEDNTM_BIN = Path(
-    "/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs"
-    "/chatdna-prd/seededntm/bin/infer_seededntm"
+    f'{_get_env_path("MICROMAMBA_ENVS_DIR", str(Path.home() / "micromamba/envs"))}/chatdna-prd/seededntm/bin/infer_seededntm'
 )
 
 

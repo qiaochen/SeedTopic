@@ -494,7 +494,8 @@ def run_stamp(dataset_name, device="cuda"):
     Results are evaluated via Hungarian matching since topics are unnamed.
     """
     try:
-        SCTM_PATH = "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/scTM"
+        from experiments._env_paths import get_path as _get_env_path
+        SCTM_PATH = _get_env_path("SCTM_PATH", str(PROJECT_ROOT.parent / "scTM"))
         if SCTM_PATH not in sys.path:
             sys.path.insert(0, SCTM_PATH)
         import unittest.mock as _mock

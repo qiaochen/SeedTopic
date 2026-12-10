@@ -14,7 +14,10 @@
 #   STEP=robust sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch    (reuse scores)
 #   STEP=state sbatch --export=ALL experiments/cellpair/submit_tniche_followup.sbatch     (after robust)
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/results_tniche_followup
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8

@@ -12,7 +12,10 @@
 # contact_16, contact_64, null, comp; comp seed 31 as post-hoc diagnosis. At most 4 in parallel.
 #   sbatch experiments/cellpair/submit_explore_tile_full.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/results_explore_split
 SAVE=$OUT/scores

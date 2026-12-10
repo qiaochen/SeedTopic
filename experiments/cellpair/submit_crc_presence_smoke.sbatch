@@ -10,7 +10,10 @@
 # Plumbing smoke of crc_presence_study.py: smoke seed, 30 epochs, contact_16 (null and recvonly_16 done in job 6011639), separate
 # output root (never read by the summariser), then the summariser and futility check on it.
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/_smoke_crc_presence
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8

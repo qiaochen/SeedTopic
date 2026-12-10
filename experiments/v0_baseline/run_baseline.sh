@@ -26,7 +26,7 @@ echo "========================================"
 cd "$PROJECT_DIR"
 
 # Use the seededntm environment python
-PYTHON="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd/seededntm/bin/python"
+PYTHON="${MICROMAMBA_ENVS_DIR:-${MAMBA_ROOT_PREFIX:-$HOME/micromamba}/envs}/chatdna-prd/seededntm/bin/python"
 
 # Verify environment
 echo "Python: $PYTHON"

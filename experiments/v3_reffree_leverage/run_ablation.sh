@@ -1,67 +1,84 @@
 #!/bin/bash
-# Ablation: TF-IDF vs raw counts, PCA vs CountSketch
-#
-# Tests the full 2x2 matrix:
-#   TF-IDF + PCA (existing baseline)
-#   TF-IDF + CountSketch
-#   Raw counts + PCA (ablate TF-IDF)
-#   Raw counts + CountSketch (ablate both)
-#
-# For each: none (no weights) + seed_specificity + pseudo_sig
-# Runs 4 datasets in parallel.
-#
-# Usage (on compute node):
-#   cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
-#   bash experiments/v3_reffree_leverage/run_ablation.sh
+# Run the data-first Silver ablation grid manually on a compute node.
+# Parallel seed derivation (CPU) + sequential GPU benchmarks.
+# Usage: bash run_ablation.sh
+set -eo pipefail
 
-set +e
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+PROJECT_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+SCRIPT_DIR="${PROJECT_ROOT}/experiments/v3_reffree_leverage"
+RESULTS_DIR="${SCRIPT_DIR}/ablation_results"
+N_WORKERS=6
 
+mkdir -p "${RESULTS_DIR}"
+
+echo "============================================================"
+echo "Silver Seed Pipeline: Data-First Ablation Grid"
+echo "  Node: $(hostname)"
+echo "  Date: $(date)"
+echo "  GPU: ${CUDA_VISIBLE_DEVICES:-none}"
+echo "  Workers: ${N_WORKERS}"
+echo "============================================================"
+
+set +u
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate seededntm
+set -u
 
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+cd "${PROJECT_ROOT}"
 
-echo "=== Ablation: TF-IDF vs Raw, PCA vs Sketch ==="
-echo "Date: $(date)"
-echo "Host: $(hostname)"
-echo ""
-
-# Run all 4 datasets in parallel
-python experiments/v3_reffree_leverage/run_reffree_test.py \
-    --dataset visiumHD_CRC_I \
-    --methods none seed_specificity pseudo_sig \
-    --dim-red sketch raw_pca raw_sketch \
-    2>&1 | tee experiments/v3_reffree_leverage/log_ablation_crc1.txt &
-PID1=$!
-
-python experiments/v3_reffree_leverage/run_reffree_test.py \
-    --dataset visiumHD_CRC_II \
-    --methods none seed_specificity pseudo_sig \
-    --dim-red sketch raw_pca raw_sketch \
-    2>&1 | tee experiments/v3_reffree_leverage/log_ablation_crc2.txt &
-PID2=$!
-
-python experiments/v3_reffree_leverage/run_reffree_test.py \
-    --dataset visium_NPC \
-    --methods none seed_specificity pseudo_sig \
-    --dim-red raw_pca raw_sketch \
-    2>&1 | tee experiments/v3_reffree_leverage/log_ablation_npc.txt &
-PID3=$!
-
-python experiments/v3_reffree_leverage/run_reffree_test.py \
-    --dataset xenium_BC_leiden \
-    --methods none seed_specificity pseudo_sig \
-    --dim-red sketch raw_pca raw_sketch \
-    2>&1 | tee experiments/v3_reffree_leverage/log_ablation_xenium.txt &
-PID4=$!
-
-echo "Launched 4 parallel jobs: $PID1 $PID2 $PID3 $PID4"
-wait $PID1; echo "CRC_I done (exit $?)"
-wait $PID2; echo "CRC_II done (exit $?)"
-wait $PID3; echo "NPC done (exit $?)"
-wait $PID4; echo "Xenium done (exit $?)"
+# Clean stale results from previous failed runs
+rm -f "${RESULTS_DIR}"/*.json
+rm -rf "${RESULTS_DIR}/seed_cache"
+echo "[Clean] Removed stale results"
 
 echo ""
-echo "=== Ablation complete ==="
-echo "Results:"
-cat experiments/v3_reffree_leverage/reffree_results.json
+echo "[Phase 1] 18 configs on CRC_I + NPC (parallel seeds, sequential GPU)..."
+echo ""
+
+python "${SCRIPT_DIR}/ablate_silver_config.py" \
+    --dataset visiumHD_CRC_I --all-configs --device cuda:0 --workers ${N_WORKERS} \
+    2>&1 | tee "${RESULTS_DIR}/ablation_CRC_I.log"
+
+python "${SCRIPT_DIR}/ablate_silver_config.py" \
+    --dataset visium_NPC --all-configs --device cuda:0 --workers ${N_WORKERS} \
+    2>&1 | tee "${RESULTS_DIR}/ablation_NPC.log"
+
+echo ""
+echo "[Phase 1 Summary]"
+python "${SCRIPT_DIR}/ablate_silver_config.py" --summarize
+
+echo ""
+echo "[Phase 2] Top 3 configs on CRC_II + xenium_BC..."
+echo ""
+
+TOP3=$(python3 -c "
+import json, itertools
+summary = json.load(open('${RESULTS_DIR}/summary.json'))
+top3_names = summary['top_3']
+configs = []
+for clust in ['leiden', 'kmeans']:
+    for de in ['wilcoxon', 'logreg', 't-test']:
+        for tr in ['lognorm', 'tfidf', 'raw']:
+            configs.append(f'{clust}_{de}_{tr}')
+for name in top3_names:
+    if name in configs:
+        print(configs.index(name))
+")
+
+for idx in ${TOP3}; do
+    python "${SCRIPT_DIR}/ablate_silver_config.py" \
+        --dataset visiumHD_CRC_II --config-idx "${idx}" --device cuda:0
+    python "${SCRIPT_DIR}/ablate_silver_config.py" \
+        --dataset xenium_BC --config-idx "${idx}" --device cuda:0
+done
+
+echo ""
+echo "[Final Summary]"
+python "${SCRIPT_DIR}/ablate_silver_config.py" --summarize
+
+echo ""
+echo "============================================================"
+echo "Done. Results: ${RESULTS_DIR}"
+echo "============================================================"

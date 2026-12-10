@@ -11,7 +11,10 @@
 # then the locate-statistic grid (explore_locate_diag.py --grid locate) on them.
 #   sbatch experiments/cellpair/submit_explore_traps2.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 OUT=$CP/results_explore_split
 SAVE=$OUT/scores

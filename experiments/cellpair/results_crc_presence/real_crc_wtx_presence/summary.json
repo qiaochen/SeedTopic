@@ -457,7 +457,7 @@
  "n_epochs": 800,
  "seeds_md5": "a6fba32e1678478dd7579d06f3ee76be",
  "git_commit": "74788fe94d2f02f2a2d1a1c3ccd1e1bd8e3868c6",
- "edges_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/results_ccc/edges/crc_wtx/edges.npz",
+ "edges_path": "experiments/cellpair/results_ccc/edges/crc_wtx/edges.npz",
  "packages": {
   "numpy": "2.3.4",
   "scipy": "1.16.2",

@@ -700,7 +700,7 @@
  "n_epochs": 800,
  "seeds_md5": "f943c0435494117ae65fff3464f50643",
  "git_commit": "66cfd31f079e40999028f4c0cbd44aa95cbe7d45",
- "edges_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/results_ccc/edges/cosmx_nsclc/edges.npz",
+ "edges_path": "experiments/cellpair/results_ccc/edges/cosmx_nsclc/edges.npz",
  "packages": {
   "numpy": "2.3.4",
   "scipy": "1.16.2",

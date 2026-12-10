@@ -9,6 +9,7 @@ Usage:
     metrics = compute_metrics(proportions, ct_names, gt_labels)
 """
 
+from experiments._env_paths import get_path as _get_env_path
 import numpy as np
 import pandas as pd
 from collections import Counter
@@ -148,8 +149,7 @@ def load_baseline_proportions(dataset_name: str, method: str) -> tuple:
     from pathlib import Path
 
     baseline_dir = Path(
-        "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-        "/experiments/benchmark_deconv/raw_outputs"
+        f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/benchmark_deconv/raw_outputs'
     ) / dataset_name
 
     df = pd.read_csv(baseline_dir / f"{method}_proportions.csv")
@@ -171,8 +171,7 @@ def load_ground_truth(dataset_name: str) -> np.ndarray:
     from pathlib import Path
 
     baseline_dir = Path(
-        "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-        "/experiments/benchmark_deconv/raw_outputs"
+        f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/benchmark_deconv/raw_outputs'
     ) / dataset_name
 
     df = pd.read_csv(baseline_dir / "ground_truth.csv")
@@ -188,8 +187,7 @@ def load_rctd_pixel_mask(dataset_name: str) -> np.ndarray:
     from pathlib import Path
 
     baseline_dir = Path(
-        "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-        "/experiments/benchmark_deconv/raw_outputs"
+        f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/benchmark_deconv/raw_outputs'
     ) / dataset_name
 
     mask_path = baseline_dir / "rctd_pixel_mask.npy"

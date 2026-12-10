@@ -346,9 +346,9 @@
   "CXCL",
   "CD86"
  ],
- "input_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/data/processed/xenium_pf/cells.h5ad",
- "edges_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/results_ccc/edges/xenium_pf/edges.npz",
- "seeds_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/cellpair/results_ccc/edges/xenium_pf/seeds_F1.json",
+ "input_path": "experiments/cellpair/data/processed/xenium_pf/cells.h5ad",
+ "edges_path": "experiments/cellpair/results_ccc/edges/xenium_pf/edges.npz",
+ "seeds_path": "experiments/cellpair/results_ccc/edges/xenium_pf/seeds_F1.json",
  "seeds_md5": "16d42f3198c8d0ea1418682aee322598",
  "constants": {
   "TAG": "xenium_pf",

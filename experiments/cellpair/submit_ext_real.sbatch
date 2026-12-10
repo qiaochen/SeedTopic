@@ -10,7 +10,10 @@
 #SBATCH --error=experiments/cellpair/slurm_ccc_ext_real_%j.err
 # sbatch --job-name=ext_real_<ds> experiments/cellpair/submit_ext_real.sbatch <dataset>
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 SNAP=experiments/cellpair/.run_ext_real.${SLURM_JOB_ID:-local}.sh
 cp experiments/cellpair/run_ext_real.sh "$SNAP"

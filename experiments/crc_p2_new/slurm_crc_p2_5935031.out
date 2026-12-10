@@ -1,5 +1,0 @@
-GPU 0: NVIDIA A100 80GB PCIe (UUID: GPU-4e8f11b9-4452-8bb7-c889-858a33b4f5f9)
-[2026-12-01 17:54:39] git 6cc9759691ed30ea74a9abd7f281246b1993a6c8; MAX_JOBS=4
-[2026-12-01 17:54:39] prepare_data (clean start)
-[2026-12-01 17:58:36] unit tests
-Unit tests FAILED, see /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/crc_p2_new/logs/unit_tests.log

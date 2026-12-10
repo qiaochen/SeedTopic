@@ -2,7 +2,7 @@
 # Run reference-free leverage experiments on a computing node.
 #
 # Usage (on compute node):
-#   cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+#   cd ${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}
 #   bash experiments/v3_reffree_leverage/run_on_compute.sh
 
 #SBATCH --job-name=reffree_leverage
@@ -16,7 +16,7 @@ set +e
 eval "$(micromamba shell hook --shell bash)"
 micromamba activate seededntm
 
-PROJECT_DIR=/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+PROJECT_DIR=${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}
 cd "$PROJECT_DIR"
 
 echo "=== Reference-Free Leverage Experiment ==="
@@ -42,7 +42,7 @@ if results_path.exists():
     existing = json.loads(results_path.read_text())
 
 gt = load_ground_truth('xenium_BC')
-seeds_path = '/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt'
+seeds_path = '${LEGACY_SEEDEDNTM_ROOT:-../SeededNTM}/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt'
 with open(seeds_path) as f:
     seeds = json.load(f)
 idx_to_name = {v['topic_index']: k for k, v in seeds.items()}

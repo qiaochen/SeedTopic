@@ -210,3 +210,9 @@ __marimo__/
 experiments/*/raw_outputs/
 experiments/*/seedtopic_output/
 experiments/__pycache__/
+
+# Slurm job logs (never commit cluster hostnames or paths)
+**/slurm_*.out
+**/slurm_*.err
+slurm-*.out
+slurm-*.err

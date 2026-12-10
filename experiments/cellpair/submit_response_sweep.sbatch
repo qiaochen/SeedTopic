@@ -11,7 +11,10 @@
 #SBATCH --error=experiments/cellpair/slurm_ccc_resp_%x_%j.err
 # sbatch --job-name=<name> experiments/cellpair/submit_response_sweep.sbatch <canonical|response> <lib> <edge_frac> [realistic] [base_alpha]
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 SNAP=experiments/cellpair/.run_sim_response_sweep.${SLURM_JOB_ID:-local}.sh
 cp experiments/cellpair/run_sim_response_sweep.sh "$SNAP"

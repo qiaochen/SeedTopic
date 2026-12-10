@@ -17,6 +17,7 @@ Usage (compute node, full comparison):
     python experiments/v3_reffree_leverage/validate_seed_pipeline.py --full
 """
 
+from experiments._env_paths import get_path as _get_env_path
 import argparse
 import json
 import logging
@@ -31,13 +32,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 XENIUM_BC_H5AD = (
-    "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-    "/experiments/xenium_breast_cancer/exp_seeding_leidenchatgpt"
+    f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/exp_seeding_leidenchatgpt'
     "/seededntm_adata_seeding_leidenChatGPT.h5ad"
 )
 MANUAL_SEEDS_PATH = (
-    "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-    "/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt"
+    f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt'
 )
 OUTPUT_DIR = Path(__file__).parent / "seed_pipeline_validation"
 

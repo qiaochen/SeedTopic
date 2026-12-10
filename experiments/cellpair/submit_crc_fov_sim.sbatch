@@ -10,7 +10,10 @@
 # Stage 1 of crc_fov_study.py, one validation seed per job (seed-major: submit 80..84 in order).
 # for s in 80 81 82 83 84; do sbatch --job-name=crc_fov_s$s experiments/cellpair/submit_crc_fov_sim.sbatch $s; done
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 SNAP=experiments/cellpair/.run_crc_fov_sim.${SLURM_JOB_ID:-local}.sh
 cp experiments/cellpair/run_crc_fov_sim.sh "$SNAP"

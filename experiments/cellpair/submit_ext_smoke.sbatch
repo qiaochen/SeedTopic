@@ -12,7 +12,10 @@
 #   2) every extension, clean scenario, seed 0, rate 16, lib 3, 20 epochs, to a scratch dir
 #   3) active_doc_usage.py + summarize_directions.py on the scratch dir
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 eval "$(micromamba shell hook -s bash)"
 micromamba activate seededntm

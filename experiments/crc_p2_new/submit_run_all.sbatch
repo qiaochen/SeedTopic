@@ -10,7 +10,10 @@
 #SBATCH --error=experiments/crc_p2_new/slurm_crc_p2_%j.err
 # sbatch experiments/crc_p2_new/submit_run_all.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 export MAX_JOBS="${MAX_JOBS:-4}"
 bash experiments/crc_p2_new/run_all.sh

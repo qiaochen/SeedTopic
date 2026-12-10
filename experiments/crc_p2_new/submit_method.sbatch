@@ -13,7 +13,10 @@
 #   sbatch --export=ALL,METHOD=evaluate,ENV=seededntm experiments/crc_p2_new/submit_method.sbatch
 #   sbatch --export=ALL,METHOD=diagnose,ENV=seededntm ...   (evaluation + diagnostics into outputs/eval)
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 EXP=experiments/crc_p2_new
 mkdir -p "$EXP/logs/status"

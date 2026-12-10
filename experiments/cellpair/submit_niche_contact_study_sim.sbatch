@@ -10,7 +10,10 @@
 #SBATCH --error=experiments/cellpair/slurm_niche_contact_s1_%j.err
 # sbatch experiments/cellpair/submit_niche_contact_study_sim.sbatch
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 nvidia-smi -L || true
 SNAP=experiments/cellpair/.run_niche_contact_study_sim.${SLURM_JOB_ID:-local}.sh
 cp experiments/cellpair/run_niche_contact_study_sim.sh "$SNAP"

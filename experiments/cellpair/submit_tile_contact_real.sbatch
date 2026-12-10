@@ -11,7 +11,10 @@
 #   MODE=smoke sbatch --export=ALL experiments/cellpair/submit_tile_contact_real.sbatch   (120 epochs, separate root)
 #   sbatch experiments/cellpair/submit_tile_contact_real.sbatch                           (pre-registered run)
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 export OMP_NUM_THREADS=6 OPENBLAS_NUM_THREADS=6 MKL_NUM_THREADS=6
 nvidia-smi -L || true

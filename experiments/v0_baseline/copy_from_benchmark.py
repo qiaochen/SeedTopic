@@ -12,6 +12,7 @@ Usage:
     python experiments/v0_baseline/copy_from_benchmark.py
 """
 
+from experiments._env_paths import get_path as _get_env_path
 import json
 import shutil
 import sys
@@ -30,8 +31,7 @@ import numpy as np
 import pandas as pd
 
 BENCHMARK_DIR = Path(
-    "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM"
-    "/experiments/benchmark_deconv/raw_outputs"
+    f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/benchmark_deconv/raw_outputs'
 )
 OUTPUT_DIR = Path(__file__).parent / "raw_outputs"
 

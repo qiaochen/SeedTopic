@@ -12,7 +12,10 @@
 #   response extensions (ResponseSim, edge_frac 1.0) -> results_sim_response/ef1.0
 #   all other extensions (Sim)                       -> results_sim_directions
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 eval "$(micromamba shell hook -s bash)"
 micromamba activate seededntm

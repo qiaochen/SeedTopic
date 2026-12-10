@@ -10,7 +10,10 @@
 # extensions), then summarize_pair_scorers.py (complete cells only; incomplete ones are listed).
 # Submit again with --dependency=afterany:<sweep ids> once later sweeps finish.
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 eval "$(micromamba shell hook -s bash)"
 micromamba activate seededntm

@@ -74,7 +74,7 @@ cosmx_nsclc() {
 squidpy_sets() {
     # SlideSeqV2 hippocampus, seqFISH mouse organogenesis, MERFISH hypothalamus (squidpy mirrors).
     local d="$RAW/squidpy"; mkdir -p "$d"
-    local PY=/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd/seededntm/bin/python
+    local PY=${MICROMAMBA_ENVS_DIR:-${MAMBA_ROOT_PREFIX:-$HOME/micromamba}/envs}/chatdna-prd/seededntm/bin/python
     "$PY" - "$d" <<'EOF'
 import sys, squidpy as sq
 d = sys.argv[1]

@@ -10,7 +10,10 @@
 # Step 2 of niche_contact_harmonics.py: v3 contact contrast with Harmonics niches (GPU), then
 # the summary. Needs step 1 (submit_niche_contact_harmonics_label.sbatch) to have finished.
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 CP=experiments/cellpair
 RES=$CP/results_niche_contact_harmonics
 export OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4

@@ -9,7 +9,10 @@
 #SBATCH --error=experiments/cellpair/slurm_resp_study_s2_%j.err
 # sbatch --job-name=resp_s2_<ds> experiments/cellpair/submit_response_study_real.sbatch <dataset>
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 SNAP=experiments/cellpair/.run_response_study_real.${SLURM_JOB_ID:-local}.sh
 cp experiments/cellpair/run_response_study_real.sh "$SNAP"
 trap 'rm -f "$SNAP"' EXIT

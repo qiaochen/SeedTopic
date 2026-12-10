@@ -17,6 +17,7 @@ Usage:
     python experiments/v3_reffree_leverage/run_reffree_test.py --dataset all
 """
 
+from experiments._env_paths import get_path as _get_env_path
 import argparse
 import json
 import logging
@@ -50,22 +51,22 @@ OUTPUT_DIR = Path(__file__).parent / "raw_outputs"
 REFFREE_DATASETS = {
     "xenium_BC_leiden": {
         "description": "Xenium Breast Cancer with leiden+ChatGPT seeds (reference-free scenario)",
-        "seedtopic_adata_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/xenium_breast_cancer/exp_seeding_leidenchatgpt/seededntm_adata_seeding_leidenChatGPT.h5ad",
-        "condition_feat_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt",
+        "seedtopic_adata_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/exp_seeding_leidenchatgpt/seededntm_adata_seeding_leidenChatGPT.h5ad',
+        "condition_feat_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/bc_topic_seeds_leiden_chatgpt.txt',
         "ground_label": "Cluster",
         "num_topics": 19,
         "reg_topic_prior": 0.9,
         "wt_fusion_top_seed": 1.0,
         "extra_args": ["--early_stop"],
         "has_reference": True,
-        "ref_seeds_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/xenium_breast_cancer/bc_topic_seeds_ref_scRNAseq.txt",
-        "ref_adata_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/xenium_breast_cancer/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad",
+        "ref_seeds_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/bc_topic_seeds_ref_scRNAseq.txt',
+        "ref_adata_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/xenium_breast_cancer/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad',
     },
     "visium_NPC": {
         "description": "Visium NPC with reference seeds (test ref-free methods on ref-derived seeds)",
-        "seedtopic_adata_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad",
-        "condition_feat_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt",
-        "ref_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/NPC_single_cell_ref_adata.h5ad",
+        "seedtopic_adata_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visium_NPC/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad',
+        "condition_feat_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt',
+        "ref_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visium_NPC/NPC_single_cell_ref_adata.h5ad',
         "ref_cell_type_key": "Cluster",
         "ground_label": "cell_type",
         "num_topics": 7,
@@ -76,9 +77,9 @@ REFFREE_DATASETS = {
     },
     "visiumHD_CRC_I": {
         "description": "VisiumHD CRC dataset 1, 2580 spots, 5 GT types",
-        "seedtopic_adata_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/dataset1/exp_seeding_ref_scrnaseq/SeededNTM_1_10_top20markers.h5ad",
-        "condition_feat_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/dataset1/exp_seeding_ref_scrnaseq/topic_seeds_1_10_20.txt",
-        "ref_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/CRC16um/Colon_Cancer/filtered_feature_bc_matrix_CRC_reference.h5ad",
+        "seedtopic_adata_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/dataset1/exp_seeding_ref_scrnaseq/SeededNTM_1_10_top20markers.h5ad',
+        "condition_feat_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/dataset1/exp_seeding_ref_scrnaseq/topic_seeds_1_10_20.txt',
+        "ref_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/CRC16um/Colon_Cancer/filtered_feature_bc_matrix_CRC_reference.h5ad',
         "ref_cell_type_key": "Cluster",
         "ground_label": "DeconvolutionLabel1_name",
         "num_topics": 5,
@@ -89,9 +90,9 @@ REFFREE_DATASETS = {
     },
     "visiumHD_CRC_II": {
         "description": "VisiumHD CRC dataset 2, 2275 spots, 6 GT types",
-        "seedtopic_adata_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/dataset2/exp_seeding_ref_scrnaseq/SeededNTM_2_10_top20markers.h5ad",
-        "condition_feat_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/dataset2/exp_seeding_ref_scrnaseq/topic_seeds_2_10_20.txt",
-        "ref_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visiumHD_CRC/CRC16um/Colon_Cancer/filtered_feature_bc_matrix_CRC_reference.h5ad",
+        "seedtopic_adata_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/dataset2/exp_seeding_ref_scrnaseq/SeededNTM_2_10_top20markers.h5ad',
+        "condition_feat_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/dataset2/exp_seeding_ref_scrnaseq/topic_seeds_2_10_20.txt',
+        "ref_path": f'{_get_env_path("LEGACY_SEEDEDNTM_ROOT", "../SeededNTM")}/experiments/visiumHD_CRC/CRC16um/Colon_Cancer/filtered_feature_bc_matrix_CRC_reference.h5ad',
         "ref_cell_type_key": "Cluster",
         "ground_label": "DeconvolutionLabel1_name",
         "num_topics": 6,

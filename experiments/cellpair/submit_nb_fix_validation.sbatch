@@ -13,7 +13,10 @@
 set -eo pipefail
 eval "$(micromamba shell hook -s bash)"
 micromamba activate seededntm
-ROOT=/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+ROOT="${REPO_ROOT}"
 cd "$ROOT"
 nvidia-smi -L
 echo "branch=$(/usr/bin/git branch --show-current) commit=$(/usr/bin/git rev-parse HEAD)"

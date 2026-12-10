@@ -11,7 +11,10 @@
 # Strict apples-to-apples matched 12-sample (306,478 cells, 1,824,338 edges)
 # canonical SeedTopic + Raw LxR benchmark on bench_ccc_cache/real_crc_wtx.
 set -eo pipefail
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"
+[ -f "${REPO_ROOT}/.env" ] && set -a && source "${REPO_ROOT}/.env" && set +a
+REPO_ROOT="${SEEDTOPIC_ROOT:-${REPO_ROOT}}"
+cd "${REPO_ROOT}"
 export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 MKL_NUM_THREADS=8
 nvidia-smi -L || true
 eval "$(micromamba shell hook -s bash)"

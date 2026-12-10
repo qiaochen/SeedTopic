@@ -72,7 +72,7 @@ Reports: `experiments/cellpair/results_cellpair_harmonics/external_ccc_multicoho
 
 All commands are run from the repository root:
 ```bash
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+cd /path/to/SeedTopic   # or source .env (see .env.example)
 eval "$(micromamba shell hook -s bash)"
 ```
 

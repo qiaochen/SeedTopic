@@ -15,7 +15,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 cd "$PROJECT_DIR"
 
-PYTHON="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd/seededntm/bin/python3.11"
+PYTHON="${MICROMAMBA_ENVS_DIR:-${MAMBA_ROOT_PREFIX:-$HOME/micromamba}/envs}/chatdna-prd/seededntm/bin/python3.11"
 
 run_seedtopic() {
     $PYTHON -c "import sys; sys.argv = sys.argv[1:]; from seededntm.main import main; main()" "infer_seededntm" "$@"
@@ -23,8 +23,8 @@ run_seedtopic() {
 
 export CUBLAS_WORKSPACE_CONFIG=":4096:8"
 
-ADATA="/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad"
-SEEDS="/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeededNTM/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt"
+ADATA="${LEGACY_SEEDEDNTM_ROOT:-../SeededNTM}/experiments/visium_NPC/exp_seeding_ref_scrnaseq/seededntm_adata_seeding_ref_scrnaseq.h5ad"
+SEEDS="${LEGACY_SEEDEDNTM_ROOT:-../SeededNTM}/experiments/visium_NPC/NPC_topic_seeds_ref_scRNAseq.txt"
 
 echo "========================================"
 echo "Spatial Reg Sweep: visium_NPC"

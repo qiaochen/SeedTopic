@@ -134,7 +134,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 
 All commands run from the repository root:
 ```bash
-cd /illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic
+cd /path/to/SeedTopic   # or source .env (see .env.example)
 eval "$(micromamba shell hook -s bash)"
 ```
 
