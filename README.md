@@ -44,70 +44,34 @@ cp .env.example .env   # edit SEEDTOPIC_ROOT and any optional local paths
 }
 ```
 
-### End-to-End Python Walkthrough (Canonical Hyperparameters)
+### End-to-End Python Walkthrough (Default Configuration)
 
 ```python
 import json
-from pathlib import Path
-import numpy as np
 import scanpy as sc
-import torch
-from scipy.sparse import issparse
-from scipy.stats import entropy
+import seedtopic_api as st
 
-from seededntm.experiment import preprocess_ST
-from seededntm.util import compute_topic_prior
-from experiments.run_seedtopic import compute_representation
-from experiments.benchmark_fair.run_rep_prior_ablation import run_perspot_dirichlet
-
-# 1. Load spatial raw counts & seed JSON (ref-based DE top-20 or ref-free silver seeds)
 adata = sc.read_h5ad("experiments/benchmark_fair/data/processed/visium_NPC/spatial_adata.h5ad")
-with open("experiments/benchmark_fair/data/processed/visium_NPC/seeds.json") as f:
-    seeds = json.load(f)
-K = len(seeds)
+adata_ref = sc.read_h5ad("experiments/benchmark_fair/data/processed/visium_NPC/reference_subset.h5ad")
+seeds_ref = json.loads(open("experiments/benchmark_fair/data/processed/visium_NPC/seeds.json").read())
+seeds_reffree = json.loads(open("experiments/benchmark_fair/data/processed/visium_NPC/seeds_leiden_chatgpt.json").read())
 
-# 2. Compute universal input representation (idf_lev_seed_spec) & standard topic prior (T = 0.8)
-rep = compute_representation(adata.X, np.asarray(adata.var_names), seeds, "idf_lev_seed_spec", K)
-prior = compute_topic_prior(adata, seeds, temperature=0.8)  # columns indexed by topic_index
+# 1. Ref-based SeedTopic
+props_ref, ct_names = st.fit_celltypes(adata, seeds_ref, device="cuda")
 
-# 3. Confidence-adaptive per-spot Dirichlet prior weight: alpha_i in [0.8 * 199, 199]
-conf = np.clip(1.0 - entropy(prior, axis=1) / np.log(K), 0.0, 1.0)
-alpha = (199.0 * (0.8 + 0.2 * conf)).astype(np.float32)
+# 2. Ref-based Hybrid (entropy-gated reference NNLS blend)
+props_blend, diag = st.blend_with_reference(adata, adata_ref, "Cluster", seeds_ref, props_ref)
 
-# 4. Prepare SeedTopic inputs (raw counts for NB decoder) & train canonical model
-raw_counts = np.asarray(adata.X.todense() if issparse(adata.X) else adata.X, dtype=np.float32)
-exp_data = preprocess_ST(
-    adata=adata,
-    n_topics=K,
-    input_rep=rep,
-    out_counts=raw_counts,
-    out_normal=None,
-    condition_feat_path="experiments/benchmark_fair/data/processed/visium_NPC/seeds.json",
-    topic_prior=prior.astype(np.float32),
-)
-
-# Canonical settings: use_nb_obs=True, enc_hid_dim=64, lr=0.01, batch_size=8192, n_epochs=800
-# Enable early_stop=True only for large datasets (n_obs >= 50,000)
-df_theta = run_perspot_dirichlet(
-    exp_data,
-    K,
-    out_dir="out_visium_npc",
-    alpha=alpha,
-    device=torch.device("cuda:0"),
-    early_stop=(adata.n_obs >= 50_000),
-    n_epochs=800,
-    batch_size=8192,
-    seed=0,
-)
-# df_theta: (n_cells x K) posterior cell-type proportions summing to 1 per spot/cell
+# 3. Ref-free SeedTopic (identical model, unsupervised silver seeds)
+props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, device="cuda")
 ```
 
 ### Three Supported Cell-Typing Modes
-| Mode | Seed Source | Optional Post-Hoc Enhancement | Entry Script |
-|---|---|---|---|
-| **Ref-based Seed** | Wilcoxon DE top-20 genes per cell type from scRNA-seq reference | None (topic-only `df_theta`) | `experiments/benchmark_fair/run_fair_benchmark.py --methods seedtopic` |
-| **Ref-based Hybrid (`dslevel_entgate`)** | Same ref-based seeds | Entropy-gated dataset-level NNLS blend (NNLS spatial smoothing disabled; see `docs/DSLEVEL_POSTHOC_BLEND.md`) | `experiments/benchmark_fair/run_seedtopic_blend_nosmooth.py` |
-| **Ref-free** | Unsupervised Leiden clustering + LLM marker agent (`SilverSeedPipeline`) | None | `experiments/run_reffree_v2.py` → `run_fair_benchmark.py --methods seedtopic_reffree` |
+| Mode | Seed Source | Python Entry Point |
+|---|---|---|
+| **Ref-based** | Wilcoxon DE top-20 genes per cell type from scRNA-seq reference | `st.fit_celltypes(adata, seeds_ref)` |
+| **Ref-based Hybrid** | Same ref-based seeds + default entropy-gated reference NNLS blend | `st.blend_with_reference(adata, adata_ref, key, seeds_ref, props_ref)` |
+| **Ref-free** | Unsupervised Leiden clustering + LLM marker agent (`SilverSeedPipeline`) | `st.fit_celltypes(adata, seeds_reffree)` |
 
 ---
 
@@ -116,44 +80,16 @@ df_theta = run_perspot_dirichlet(
 Canonical SeedTopic requires **zero model changes** for spatial CCC — only the input document changes from a single cell to a directed spatial edge \(i \to j\) concatenating sender \(i\)'s ligand counts and receiver \(j\)'s receptor counts: \(x_{ij} = [L_i ; R_j]\).
 
 ```python
-from pathlib import Path
-import numpy as np
-from scipy.spatial import cKDTree
+import seedtopic_api as st
 
-from experiments.cellpair.seedtopic_ccc import (
-    edge_documents,
-    feature_names,
-    pathway_seeds,
-    run_seedtopic,
-)
+# 1. Fit SeedTopic on directed spatial cell-pair documents x_ij = [L_i ; R_j]
+theta_edges, info = st.fit_spatial_ccc(L, R, src, dst, feature_names, pathway_seeds, device="cuda:0")
 
-# Suppose you have per-cell raw count matrices for ligand units L (N x n_L) and
-# receptor units R (N x n_R), spatial coordinates coords (N x 2), and CellChatDB
-# pathway seed definitions `seed_list` (from experiments/cellpair/lr_db.py).
+# 2. Branch 3A — Patient-level differential CCC (mCLR + Empirical Bayes t-test)
+pw_df = st.differential_ccc(theta_edges, edge_patients, ctrl_patients, case_patients, pathway_names)
 
-# 1. Build directed k = 6 spatial kNN graph (no self-loops)
-_, nbrs = cKDTree(coords).query(coords, k=7)
-src = np.repeat(np.arange(len(coords)), 6)
-dst = nbrs[:, 1:].ravel()
-
-# 2. Construct directed edge documents x_ij = [L_i ; R_j] (dense float32 integer counts)
-Y_edges = edge_documents(L, R, src, dst)                    # shape: (6*N, n_L + n_R)
-feats   = feature_names(ligand_units, receptor_units)       # ["L:COL1A1", ..., "R:ITGB1", ...]
-seeds   = pathway_seeds(seed_list, ligand_units, receptor_units)
-
-# 3. Fit unchanged canonical SeedTopic on edge documents
-res = run_seedtopic(Y_edges, feats, seeds, out_dir=Path("out_ccc_demo"), device="cuda:0")
-theta_edges = res["theta"]   # (n_edges x P) denoised pathway probabilities per directed edge
-topic_names = res["topic_names"]
-
-# 4. Downstream Branch 3A — Compositional Differential CCC (Median-Centered Log-Ratio, mCLR):
-#    Aggregate theta_edges per patient x condition x (sender_type -> receiver_type), then apply:
-#    mCLR(p) = log(theta_p + 1e-6) - median_{p'} log(theta_{p'} + 1e-6)
-#    followed by patient-level Empirical Bayes t-test + BH q < 0.05 + Leave-One-Patient-Out (LOPO).
-
-# 5. Downstream Branch 3B — Communication-Aware Spatial Niches (Harmonics):
-#    Pool each cell i's outgoing & incoming edges into a 2P profile [send ; recv],
-#    power-sharpen (power = 3), and pass directly to Harmonics.
+# 3. Branch 3B — Directional 2P per-cell niche profiles [send ; recv] for Harmonics
+niche_profiles = st.build_niche_profiles(src, dst, edge_rates, n_cells=N)
 ```
 
 ---
