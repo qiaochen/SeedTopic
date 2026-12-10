@@ -702,8 +702,8 @@ def slide_09_crc_pairs(prs: Presentation) -> None:
             "Panel B (x-axis): log fold-change (logFC) in CRC vs REF; all 10 bars consistent in 6/6 patients.",
         ],
         takeaway_lines=[
-            "Joint 19-sample fit: 53/920 CRC calls (vs 1 raw L×R) & 30/2,260 TVA calls (vs 0 raw L×R).",
-            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN  (full 19-sample joint fit; 12-sample matched cache = 101/860 on Slides 9 & 20).",
+            "Joint 19-sample fit: 53/920 CRC calls (+34/−19; vs 1 raw L×R) & 30/2,260 TVA calls (vs 0 raw L×R).",
+            "Top CRC signals: proliferating/fetal MIF & CAF COLLAGEN; matched 12-sample = 101/860 (+62 large-effect, −39 small mCLR shifts; Q&A Slide 26).",
         ],
     )
     add_notes(s, """
@@ -724,11 +724,11 @@ def slide_10_external_ccc(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panel A (x-axis): % of tested pairs passing BH q < 0.05 & LOPO on exact 306,478-cell cache.",
-            "Panel B (y-axis): observed Sender → Receiver LOPO calls vs max false calls across 31 null flips  [Cost: Slide 19].",
+            "Panel A (x-axis): % of tested pairs passing BH q < 0.05 & LOPO on exact 306,478-cell cache [matched-860: Slide 25].",
+            "Panel B (y-axis): observed Sender → Receiver LOPO calls vs max false calls across 31 null flips [Cost: Slide 21; verification: Slide 26].",
         ],
         takeaway_lines=[
-            "Matched 306k-cell cache: SeedTopic (11.74%, 101/860) beats LIANA+ (1.97%), CellPhoneDB (0.28%), COMMOT & CellChat v2 (0%).",
+            "Matched 306k cache: SeedTopic 101/860 (+62 large-effect, median +0.21; −39 small mCLR shifts, median −0.025) beats all 5 baselines.",
             "0/31 null false calls; recovers 46/53 (86.8%) joint-fit calls (Slide 11) with 100% sign match.",
         ],
     )
@@ -960,12 +960,12 @@ def slide_17_multicohort_external(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; cost: Slide 21; CRC null: Slide 22; metrics: Slide 23).",
+            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; cost: Slide 21; CRC null: Slide 22; Q&A: Slides 24–26).",
             "Panel D: Visium HD super-resolution only (FineST 16 µm → 8 µm vs measured 8 µm GT; K = 13 pathways; single-cell & 55 µm cohorts have no 8 µm GT).",
         ],
         takeaway_lines=[
-            "SeedTopic ranks #1 on all 3 powered/GT cohorts: CRC 11.7%, PF 34.9%, Visium HD r = 0.919 (+0.23, Spearman 0.763).",
-            "On small-n HCC (4 R vs 3 NR), SeedTopic stays conservative (0 false calls), while CellPhoneDB (null max 32) & Raw L×R (+77/0) inflate.",
+            "SeedTopic ranks #1 on all 3 powered/GT cohorts: CRC 11.7% (101/860: +62 large-effect, −39 small mCLR shifts), PF 34.9%, Visium HD r = 0.919.",
+            "On matched-860 CRC pairs, SeedTopic still leads 4–9× (Slide 25); on small-n HCC, stays conservative (0 calls) vs CellPhoneDB null max 32.",
         ],
     )
     add_notes(s, """
@@ -1339,13 +1339,13 @@ Appendix Slide 23 (referenced from Slides 8, 9, and 10):
 
 
 # ---------------------------------------------------------------------------
-# Slide 24 (Appendix Q&A 1/2): Definition of K (Topics/Pathways), S (Cell Types), & Top-20 Rationale
+# Slide 24 (Appendix Q&A 1/3): Definition of K (Topics/Pathways), S (Cell Types), & Top-20 Rationale
 # ---------------------------------------------------------------------------
 def slide_24_appendix_k_selection(prs: Presentation) -> None:
     s = add_blank_slide(prs)
     add_header(
         s,
-        "Appendix · Reviewer Q&A (1/2)",
+        "Appendix · Reviewer Q&A (1/3)",
         "Q1: How are K (topics) and S (cell types) defined, and why Top-20 pathways?",
         24,
     )
@@ -1414,13 +1414,13 @@ Appendix Slide 24 (Reviewer Q&A 1/2 — Definition of K, S, and Top-20 Pathway S
 
 
 # ---------------------------------------------------------------------------
-# Slide 25 (Appendix Q&A 2/2): MIN_PAIR_EDGES = 50 & Matched-860 Denominator Check
+# Slide 25 (Appendix Q&A 2/3): MIN_PAIR_EDGES = 50 & Matched-860 Denominator Check
 # ---------------------------------------------------------------------------
 def slide_25_appendix_min_edges_qa(prs: Presentation) -> None:
     s = add_blank_slide(prs)
     add_header(
         s,
-        "Appendix · Reviewer Q&A (2/2)",
+        "Appendix · Reviewer Q&A (2/3)",
         "Q2: Why MIN_PAIR_EDGES = 50, and does the denominator explain Panel A?",
         25,
     )
@@ -1498,6 +1498,109 @@ Appendix Slide 25 (Reviewer Q&A 2/2 — Why MIN_PAIR_EDGES = 50 & Matched-860 De
 """)
 
 
+# ---------------------------------------------------------------------------
+# Slide 26 (Appendix Q&A 3/3): Are the 101/860 CRC Calls Correct? Verification & Caveat
+# ---------------------------------------------------------------------------
+def slide_26_appendix_call_verification_qa(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(
+        s,
+        "Appendix · Reviewer Q&A (3/3)",
+        "Q3: Are the 101/860 CRC calls real? Five-layer verification & the +62/−39 caveat",
+        26,
+    )
+
+    tbl_shape = s.shapes.add_table(6, 4, Inches(0.50), Inches(1.26), Inches(12.33), Inches(2.90))
+    tbl = tbl_shape.table
+    for i, w in enumerate([Inches(2.55), Inches(2.70), Inches(3.75), Inches(3.33)]):
+        tbl.columns[i].width = w
+
+    headers = ["Verification Layer", "What It Tests", "Observed Evidence (Paired CRC)", "What It Rules Out"]
+    rows = [
+        [
+            "1. Exact 31-Flip Null\nCalibration & LOPO",
+            "Type I error & single-patient outlier robustness",
+            "0 / 31 null false calls (null_max = 0, mean = 0.000); all 101 pass BH q < 0.05 & 6/6 LOPO.",
+            "Rules out inflated FDR, pseudoreplication, and 1-patient outlier artifacts.",
+        ],
+        [
+            "2. NicheNet v2 Downstream\nTargets (Non-LR Only)",
+            "Independent receiver-side transcriptional response",
+            "5 / 5 (100%) CRC niches (MIF, CEACAM, FN1, COLLAGEN) validated at p ≤ 0.0048 (all L & R genes excluded).",
+            "Rules out circular LR-only scoring; confirms receivers actually respond.",
+        ],
+        [
+            "3. Cross-Fit Reproducibility\n(12- vs 19-Sample Fit)",
+            "Stability across distinct training sets & seeds",
+            "46 / 53 (86.8%) full 19-sample LOPO calls match exact (sender, receiver, pathway, sign) in the 101 calls.",
+            "Rules out fragile optimization or training-subset sensitivity.",
+        ],
+        [
+            "4. Known-Truth Simulation\nCalibration (Pillars 2 & 3)",
+            "Exact Power & FDP against planted ground truth",
+            "90–100% power & 0.000–0.067 FDP at 0.3× depth & 30–50% panel dropout; 0.924 niche F1, 0.000 null.",
+            "Confirms statistical calibration when true edge/niche labels are known.",
+        ],
+        [
+            "5. Effect-Size Breakdown\n(+62 Up vs −39 Down)",
+            "Biological magnitude vs compositional shift",
+            "+62 up: median logFC +0.210 (max +1.33, 42/62 ≥ 0.10).\n−39 down: median −0.025 (min −0.068, 0/39 ≥ 0.10).",
+            "Separates large biological surges (+62) from tiny mCLR re-centering (−39).",
+        ],
+    ]
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid(); cell.fill.fore_color.rgb = NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h; p.font.name = FONT; p.font.size = Pt(10.5); p.font.bold = True; p.font.color.rgb = WHITE
+    for r_idx, row in enumerate(rows, start=1):
+        bg = BG_TEAL_TINT if r_idx == 5 else (BG_LIGHT if r_idx % 2 == 1 else WHITE)
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid(); cell.fill.fore_color.rgb = bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val; p.font.name = FONT; p.font.size = Pt(9.5)
+            p.font.bold = (c_idx == 0)
+            p.font.color.rgb = NAVY if c_idx == 0 else INK
+
+    add_rounded_box(
+        s, Inches(0.50), Inches(4.32), Inches(6.05), Inches(2.68),
+        fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
+        title="Q3a · How do we verify calls without experimental ground truth?",
+        body_lines=[
+            "•  Real human CRC has no edge-level experimental ground truth — no method can prove 100% of calls individually.",
+            "•  Instead, we triangulate 4 independent checks: (1) 0/31 exact sign-flip null calibration, (2) 5/5 non-LR NicheNet v2 downstream target enrichment, (3) 86.8% exact-sign cross-fit reproducibility, and (4) known-truth simulation power/FDP.",
+            "•  Canonical CRC axes dominate the +62 calls: MIF (tumor → immune/stroma), COLLAGEN (CAF → T_CD4 / fibroblast), FN1 (tumor-stroma border), MK, PTN, ADGRG, THBS.",
+        ],
+        title_rgb=NAVY, title_size=12.2, body_size=10.1,
+    )
+
+    add_rounded_box(
+        s, Inches(6.78), Inches(4.32), Inches(6.05), Inches(2.68),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Q3b · Transparent caveat: +62 large-effect vs −39 small mCLR shifts",
+        body_lines=[
+            "•  Why −39 calls are tiny (median −0.025, 0/39 with |logFC| ≥ 0.10): mCLR centers each pair by its median pathway, so when 4–6 tumor pathways surge, unchanged pathways shift slightly negative (~−0.025) consistently across all 6 patients.",
+            "•  Why this does NOT change the ranking: even with a strict |logFC| ≥ 0.10 filter, SeedTopic retains 42 large-effect, 6/6-replicated calls (still 10× more than LIANA+'s 4 on the matched 860 pairs, vs 0 for COMMOT mCLR & CellChat v2).",
+            "•  Best practice: always report logFC alongside BH q & LOPO, and prioritize large-effect positive calls (Slide 11B) for biology.",
+        ],
+        title_rgb=TEAL, title_size=12.2, body_size=10.1,
+    )
+
+    add_notes(s, """
+Appendix Slide 26 (Reviewer Q&A 3/3 — Are the 101/860 CRC Calls Real? Verification & +62/-39 Effect-Size Caveat):
+- Directly and transparently addresses the question: "How do you know the 101/860 calls are correct, and what are the -39 negative calls?"
+- Five-layer verification:
+  1. Exact 31-flip sign-flip null calibration: 0/31 false calls (null_max = 0, mean = 0.000); every call passes BH q < 0.05 and 6/6 Leave-One-Patient-Out replication.
+  2. Independent non-circular NicheNet v2 validation: 5/5 CRC niches built from these exact profiles show paired patient-level enrichment of receiver-side downstream target genes (p <= 0.0048) while strictly excluding all ligand and receptor genes.
+  3. Cross-fit reproducibility: 46/53 (86.8%) of the full 19-sample LOPO calls match exact (sender, receiver, pathway, sign) in the 12-sample matched fit.
+  4. Known-truth simulation calibration (Pillars 2 & 3): 90-100% power and 0.000-0.067 FDP under 0.3x depth and 30-50% panel dropout.
+  5. Transparent effect-size breakdown (+62 vs -39): the +62 positive calls carry large biological effect sizes (median logFC = +0.210, IQR [+0.064, +0.475], max +1.333; 42/62 have |logFC| >= 0.10). By contrast, the -39 negative calls are tiny (median -0.025, min -0.068; 0/39 have |logFC| >= 0.10), arising from mCLR compositional median-centering when 4-6 major tumor pathways surge strongly in CRC. Crucially, even after a strict |logFC| >= 0.10 filter, SeedTopic retains 42 large-effect 6/6-replicated calls (still 10x more than LIANA+'s 4 on the exact matched-860 pairs, and vs 0 for COMMOT mCLR, CellChat v2, and Raw LxR mCLR).
+""")
+
+
 def main() -> None:
     prs = new_prs()
     # Part I: Motivation, Architecture, Walkthrough & Validation Suite (Slides 1-8)
@@ -1522,14 +1625,15 @@ def main() -> None:
     # Part IV: Ground-Truth Simulation Validation (Slides 17-18)
     slide_22_sim_workflow(prs)          # Slide 17: Ground-truth simulation workflow & biological soundness
     slide_23_sim_results(prs)           # Slide 18: Ground-truth simulation results (Pillars 2 & 3, 5 seeds)
-    # Part V: Conclusions & Appendices (Slides 19-25)
+    # Part V: Conclusions & Appendices (Slides 19-26)
     slide_18_summary(prs)               # Slide 19: Conclusions & PI Decision
     slide_19_appendix_3a_3b(prs)        # Slide 20: Appendix A — Branches 3A vs 3B
     slide_20_appendix_cost(prs)         # Slide 21: Appendix B — 4-Cohort Runtime & Peak Memory Cost
     slide_10_external_ccc(prs)          # Slide 22: Appendix C — Paired CRC native vs mCLR & 31-flip null
     slide_21_appendix_metrics(prs)      # Slide 23: Appendix D — Evaluation Metrics & Protocols
-    slide_24_appendix_k_selection(prs)  # Slide 24: Appendix Q&A (1/2) — K (Topics), S (Types) & Top-20
-    slide_25_appendix_min_edges_qa(prs) # Slide 25: Appendix Q&A (2/2) — MIN_PAIR_EDGES=50 & Matched-860
+    slide_24_appendix_k_selection(prs)  # Slide 24: Appendix Q&A (1/3) — K (Topics), S (Types) & Top-20
+    slide_25_appendix_min_edges_qa(prs) # Slide 25: Appendix Q&A (2/3) — MIN_PAIR_EDGES=50 & Matched-860
+    slide_26_appendix_call_verification_qa(prs)  # Slide 26: Appendix Q&A (3/3) — 101/860 Verification & +62/-39 Caveat
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 
