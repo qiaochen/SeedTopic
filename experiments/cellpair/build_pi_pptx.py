@@ -619,26 +619,26 @@ def slide_08_cohorts(prs: Presentation) -> None:
 
     tbl_shape = s.shapes.add_table(5, 5, Inches(0.55), Inches(1.35), Inches(12.23), Inches(4.10))
     tbl = tbl_shape.table
-    for i, w in enumerate([Inches(2.20), Inches(2.05), Inches(1.70), Inches(3.48), Inches(2.80)]):
+    for i, w in enumerate([Inches(2.15), Inches(1.90), Inches(2.10), Inches(3.38), Inches(2.70)]):
         tbl.columns[i].width = w
 
-    headers = ["Cohort & Source", "Platform", "Scale", "Clinical / Biological Context", "Primary Validation"]
+    headers = ["Cohort & Source", "Platform", "Scale & Topics (K)", "Clinical / Biological Context", "Primary Validation"]
     data = [
         ["Colorectal Cancer (CRC)\nCrowell et al. (2025)\nZenodo 15574384",
-         "CosMx WTX\n(18,878 genes)", "554,633 cells\n3.33M edges",
+         "CosMx WTX\n(18,878 genes)", "554,633 cells · 3.33M edges\nK = 20 pathways (S = 20 types)",
          "7 patients (6 paired): Normal Reference (REF), Tubulovillous Adenoma (TVA), CRC",
          "Patient-paired LOPO +\nnon-LR NicheNet v2"],
         ["Pulmonary Fibrosis (PF)\nGSE250346\n(Vannan et al., 2025)",
-         "10x Xenium\n(343-gene panel)", "1,109,944 cells\n6.67M edges",
+         "10x Xenium\n(343-gene panel)", "1,109,944 cells · 6.67M edges\nK = 8 pathways (S = 47 types)",
          "35 lung donors (26 PF vs 9 Control); fibrotic & myeloid–stromal remodeling",
          "Cross-patient LOPO +\n26/26 Condition-Specific Niche (CSN)"],
         ["HCC Anti-PD-1\nGSE238264\n(Zhang et al., 2023)",
-         "10x Visium WTX\n(36,601 genes)", "16,128 spots\n96.8k edges",
+         "10x Visium WTX\n(36,601 genes)", "16,128 spots · 96.8k edges\nK = 20 pathways (S = 7 types)",
          "7 Hepatocellular Carcinoma (HCC) patients: 4 Responders (R) vs 3 Non-Responders (NR)",
          "Responder pathway enrichment +\n4/4 Responder CSN"],
         ["CRC Super-Resolution\nGSE280318 · Visium HD\n(P2CRC + FineST)",
-         "Visium HD\n(16 µm, FineST 8 µm,\n8 µm Ground Truth [GT])", "100,000 spots\n600k edges",
-         "Matched 16 µm bins, FineST 8 µm imputation, and measured 8 µm GT (13 pathways)",
+         "Visium HD\n(16 µm, FineST 8 µm,\n8 µm Ground Truth [GT])", "100,000 spots · 600k edges\nK = 13 pathways (S = 22 types)",
+         "Matched 16 µm bins, FineST 8 µm imputation, and measured 8 µm GT",
          "8 µm GT recovery\n(pair matrix, spatial, Moran's I)"],
     ]
 
@@ -719,7 +719,7 @@ How to present Slide 11:
 # ---------------------------------------------------------------------------
 def slide_10_external_ccc(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Paired CRC native vs mCLR & 31-Flip Null (Ref: Slide 9)", "SeedTopic outperforms all 5 CCC baselines on identical 306k-cell data with 0/31 null calls", 20)
+    add_header(s, "Appendix · Paired CRC native vs mCLR & 31-Flip Null (Ref: Slide 9)", "SeedTopic outperforms all 5 CCC baselines on identical 306k-cell data with 0/31 null calls", 22)
     s.shapes.add_picture(str(FIGS / "pi_fig7_external_ccc.png"), Inches(0.55), Inches(1.16), width=Inches(12.2))
     add_figure_footer(
         s,
@@ -955,13 +955,13 @@ How to present Slide 10:
 # ---------------------------------------------------------------------------
 def slide_17_multicohort_external(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "All-Dataset External CCC Benchmark (4 Cohorts × 6 Methods)", "SeedTopic ranks #1 across CRC, Pulmonary Fibrosis, & Visium HD and stays calibrated on small-n HCC", 9)
+    add_header(s, "All-Dataset External CCC Benchmark (4 Cohorts × 6 Methods)", "Topics fitted: K = 20 (CRC), K = 8 (PF), K = 20 (HCC), K = 13 (Visium HD) · SeedTopic ranks #1 on all 3 powered/GT cohorts", 9)
     s.shapes.add_picture(str(FIGS / "pi_fig8_multicohort_external.png"), Inches(0.35), Inches(1.22), width=Inches(12.63))
     add_figure_footer(
         s,
         read_lines=[
-            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; cost: Slide 19; CRC null: Slide 20; metrics: Slide 21).",
-            "Panel D: Visium HD super-resolution only (FineST 16 µm → 8 µm vs measured 8 µm GT; single-cell CosMx/Xenium & 55 µm Visium have no 8 µm GT).",
+            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; cost: Slide 21; CRC null: Slide 22; metrics: Slide 23).",
+            "Panel D: Visium HD super-resolution only (FineST 16 µm → 8 µm vs measured 8 µm GT; K = 13 pathways; single-cell & 55 µm cohorts have no 8 µm GT).",
         ],
         takeaway_lines=[
             "SeedTopic ranks #1 on all 3 powered/GT cohorts: CRC 11.7%, PF 34.9%, Visium HD r = 0.919 (+0.23, Spearman 0.763).",
@@ -978,11 +978,89 @@ Cross-cohort 6-method external CCC benchmark summary (all 4 real-tissue cohorts 
 
 
 # ---------------------------------------------------------------------------
+# Slide 22: Ground-Truth Simulation — Toy-Example Data-Generation Workflow
+# ---------------------------------------------------------------------------
+def slide_22_sim_workflow(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(
+        s,
+        "Ground-Truth Spatial CCC Simulation · Data-Generation Workflow",
+        "6 paired patients (12 slices, 24k cells, 144k edges), K = 16 pathways (8 shared receptors), S = 6 cell types, 5 seeds",
+        17,
+    )
+    s.shapes.add_picture(str(FIGS / "pi_fig9_sim_workflow.png"), Inches(0.45), Inches(1.25), width=Inches(12.43))
+    add_figure_footer(
+        s,
+        read_lines=[
+            "Biological realism: Voronoi tissue domains + 15% infiltration, contact-only LR activation (k=6), NB counts (size=5) with shared patient effects, 300 marker background genes (~97% UMIs), receptor sharing (~10%), Visium HD/Xenium sparsity (0.1×) & panel dropout.",
+            "Idealized stress tests: 1×1 mm square geometry (not real histology), independent gene sampling, identical Ctrl/Case cell layout in Pillar 2 (isolates cell-type-blind niches), & uniform 8× surge in closure_trap.",
+        ],
+        takeaway_lines=[
+            "Exact ground truth saved at all 4 scales: pathway (y_pw), sender-receiver-pathway (y_srp), edge (y_edge), and niche (y_niche).",
+            "All 6 CCC methods receive identical MD5-verified caches; canonical SeedTopic (n_epochs=800) + pre-registered criteria & seed-major futility checks.",
+        ],
+    )
+    add_notes(s, """
+Slide 17 — Ground-Truth Spatial CCC Simulation Data-Generation Workflow:
+- Panel A (Step 1): 6 paired patients x (Control + Case), 2,000 cells/slice in 1x1 mm, K=6 cell types in 30 Voronoi patches + 15% mixing, k=6 directed spatial edges (144k edges/run).
+- Panel B (Step 2, Pillars 1 & 3): Contact-dependent planting (e.g., PW02 4x): only physically adjacent sender-receiver pairs in Case slices are activated (70% active fraction), giving exact edge-level truth y_edge.
+- Panel C (Step 3, Pillar 2): Control and Case share identical cell coordinates and cell types; a random 25% circular disk activates PW05 & PW12 (6x), so cell-type-only methods have zero signal by construction.
+- Panel D (Step 4): Negative Binomial counts (size=5) with shared patient offsets (sd=0.2), slice offsets (sd=0.1), 300 background marker genes, 16 pathways (4-6 LR pairs, 8 shared receptors), stressed to 0.3x/0.1x depth and 30%/50% LR gene dropout.
+- Reviewer-safe framing: incorporates key spatial transcriptomics features while transparently distinguishing idealized ablation stress tests from real histology.
+""")
+
+
+# ---------------------------------------------------------------------------
+# Slide 23: Ground-Truth Simulation Results — Pillars 2 & 3 (5 Seeds Complete)
+# ---------------------------------------------------------------------------
+def slide_23_sim_results(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(
+        s,
+        "Ground-Truth Simulation · Niche Recovery (Pillar 2) & Sparsity Stress (Pillar 3)",
+        "5/5 seeds complete · Both Pillar 2 and Pillar 3 PASS all pre-registered criteria (K = 16 pathways)",
+        18,
+    )
+    here = Path(__file__).resolve().parent
+    sim_dir = here.parents[1] / "_backups" / "sim_gt_v1_p2p3_complete"
+    p2_img = sim_dir / "fig_sim_p2_niches.png"
+    p3_img = sim_dir / "fig_sim_p3_sparsity.png"
+    if not p2_img.exists():
+        p2_img = here / "results_sim_gt" / "fig_sim_p2_niches.png"
+        p3_img = here / "results_sim_gt" / "fig_sim_p3_sparsity.png"
+    s.shapes.add_picture(str(p2_img), Inches(0.45), Inches(1.25), width=Inches(5.85))
+    s.shapes.add_picture(str(p3_img), Inches(6.45), Inches(1.55), width=Inches(6.40))
+    add_figure_footer(
+        s,
+        read_lines=[
+            "Pillar 2 (left, 5 seeds): Identical Ctrl/Case cell layout -> Raw Harmonics fails (F1 = 0.008), while SeedTopic + Harmonics recovers the planted niche (F1 = 0.924, 6/6 pts, 0.000 null CSNs) and avoids Model-free over-expansion under 20% spillover (ARI 0.087 vs 0.044).",
+            "Pillar 3 (right, 5 seeds): At 0.1× sparsity, SeedTopic leads edge AUROC (0.703 vs Model-free 0.626, COMMOT 0.622); at 30%–50% gene dropout, seedtopic_mclr/mclr_z keep 90%–100% power & 0.000–0.133 FDP while LIANA+/CellChat/COMMOT drop to 0%–40% power.",
+        ],
+        takeaway_lines=[
+            "mCLR / mCLR-z is essential: raw simplex theta suffers 0.61–0.74 FDP, while mCLR / mCLR-z drops FDP to 0.000–0.067 with ~1.00 AUROC/AUPRC.",
+            "Pillar 1 status: v1 futility-stopped on depth sharpening & shared-receptor leak; v2 fix (seedtopic_mclr_z + unshared tissue-wide closure_trap) queued (job 6060623).",
+        ],
+    )
+    add_notes(s, """
+Slide 18 — Ground-Truth Simulation Results (5 seeds complete for Pillars 2 & 3):
+- Pillar 2 (niche_null, niche_pure_comm, niche_comm_plus_noise):
+  * niche_null: 0.000 CSN fraction for all 3 modes (PASS).
+  * niche_pure_comm: SeedTopic + Harmonics F1 = 0.924 +/- 0.029, Recall = 0.995, AMI = 0.426, ARI = 0.254, 6/6 patients (PASS) vs Raw Harmonics F1 = 0.008 (FAIL).
+  * niche_comm_plus_noise (0.3x depth + 20% spillover): SeedTopic + Harmonics ARI = 0.087, 0.4 false CSNs, 36.0% CSN share vs Model-free ARI = 0.044, 1.2 false CSNs, 55.4% over-expanded share.
+- Pillar 3 (sparse_03x, sparse_01x, gene_drop_30, gene_drop_50):
+  * seedtopic_mclr PASSES all 4 criteria: sparse_03x power 1.000 / FDP 0.067; gene_drop_30 power 1.000 / FDP 0.000.
+  * Extreme sparsity (sparse_01x): SeedTopic edge AUROC = 0.703 beats Model-free (0.626) and COMMOT (0.622) via multi-gene topic denoising.
+  * Panel dropout (gene_drop_30/50): LIANA+ (0% power), CellChat (0-20% power, 0.57-0.60 FDP), COMMOT (20-40% power) degrade sharply; seedtopic_mclr_z keeps 0.000 FDP at both 30% (100% power) and 50% (90% power).
+- Pillar 1 v2 (seedtopic_mclr_z + unshared tissue-wide closure_trap) is currently queued as Slurm job 6060623.
+""")
+
+
+# ---------------------------------------------------------------------------
 # Slide 18: Conclusions & Submission Readiness
 # ---------------------------------------------------------------------------
 def slide_18_summary(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Conclusions & Submission Readiness", "All 6-method benchmarks across all 4 cohorts & null checks are complete", 17)
+    add_header(s, "Conclusions & Submission Readiness", "All 6-method benchmarks across all 4 cohorts & null checks are complete", 19)
 
     add_rounded_box(
         s, Inches(0.6), Inches(1.42), Inches(5.95), Inches(4.30),
@@ -1036,7 +1114,7 @@ PI discussion points for Slide 17:
 # ---------------------------------------------------------------------------
 def slide_19_appendix_3a_3b(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same edge posterior θ_ij powers two distinct biological analyses (3A vs 3B)", 18)
+    add_header(s, "Appendix · Method Details (Ref: Slide 3)", "Same edge posterior θ_ij powers two distinct biological analyses (3A vs 3B)", 20)
 
     add_rounded_box(
         s, Inches(0.60), Inches(1.30), Inches(5.95), Inches(3.75),
@@ -1115,7 +1193,7 @@ Provides a clean side-by-side reference if the PI asks how the same SeedTopic ed
 # ---------------------------------------------------------------------------
 def slide_20_appendix_cost(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Computational Cost (Ref: Slides 9 & 20)", "Across all 4 cohorts, SeedTopic is 1.4–4.0× faster & 2.6–7.0× leaner than COMMOT", 19)
+    add_header(s, "Appendix · Computational Cost (Ref: Slides 9 & 22)", "Across all 4 cohorts, SeedTopic is 1.4–4.0× faster & 2.6–7.0× leaner than COMMOT", 21)
 
     tbl_shape = s.shapes.add_table(7, 5, Inches(0.55), Inches(1.30), Inches(12.23), Inches(4.40))
     tbl = tbl_shape.table
@@ -1182,7 +1260,7 @@ Strict apples-to-apples computational cost across ALL 4 cohorts (measured via Sl
 # ---------------------------------------------------------------------------
 def slide_21_appendix_metrics(prs: Presentation) -> None:
     s = add_blank_slide(prs)
-    add_header(s, "Appendix · Evaluation Metrics & Protocols (Ref: Slides 8–10)", "Exact definition of every metric across all 4 real-tissue cohorts", 21)
+    add_header(s, "Appendix · Evaluation Metrics & Protocols (Ref: Slides 8–10)", "Exact definition of every metric across all 4 real-tissue cohorts", 23)
 
     tbl_shape = s.shapes.add_table(5, 4, Inches(0.50), Inches(1.26), Inches(12.33), Inches(4.65))
     tbl = tbl_shape.table
@@ -1281,12 +1359,15 @@ def main() -> None:
     slide_13_crc_spatial(prs)           # Slide 14: Paired CRC spatial tissue architecture
     slide_14_multicohort(prs)           # Slide 15: Cross-cohort biology (Pulmonary Fibrosis & HCC Anti-PD-1)
     slide_15_harmonics_gain(prs)        # Slide 16: Improving Standard Harmonics across all 3 cohorts
-    # Part IV: Conclusions & Appendices (Slides 17-21)
-    slide_18_summary(prs)               # Slide 17: Conclusions & PI Decision
-    slide_19_appendix_3a_3b(prs)        # Slide 18: Appendix A — Branches 3A vs 3B
-    slide_20_appendix_cost(prs)         # Slide 19: Appendix B — 4-Cohort Runtime & Peak Memory Cost
-    slide_10_external_ccc(prs)          # Slide 20: Appendix C — Paired CRC native vs mCLR & 31-flip null
-    slide_21_appendix_metrics(prs)      # Slide 21: Appendix D — Evaluation Metrics & Protocols
+    # Part IV: Ground-Truth Simulation Validation (Slides 17-18)
+    slide_22_sim_workflow(prs)          # Slide 17: Ground-truth simulation workflow & biological soundness
+    slide_23_sim_results(prs)           # Slide 18: Ground-truth simulation results (Pillars 2 & 3, 5 seeds)
+    # Part V: Conclusions & Appendices (Slides 19-23)
+    slide_18_summary(prs)               # Slide 19: Conclusions & PI Decision
+    slide_19_appendix_3a_3b(prs)        # Slide 20: Appendix A — Branches 3A vs 3B
+    slide_20_appendix_cost(prs)         # Slide 21: Appendix B — 4-Cohort Runtime & Peak Memory Cost
+    slide_10_external_ccc(prs)          # Slide 22: Appendix C — Paired CRC native vs mCLR & 31-flip null
+    slide_21_appendix_metrics(prs)      # Slide 23: Appendix D — Evaluation Metrics & Protocols
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 

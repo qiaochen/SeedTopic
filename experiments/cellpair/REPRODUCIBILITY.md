@@ -211,14 +211,28 @@ print('VERIFIED: 21/21 slides with Speaker Notes')
 
 ## 7. Ground-Truth Spatial CCC & Communication-Niche Simulation Suite
 
-### 7.1 Design & Methodological Soundness
+### 7.1 How Simulated Datasets Are Constructed & Biological Soundness
 
-The 3-pillar simulation suite (`experiments/cellpair/sim_gt_generator.py`, `run_sim_gt_benchmark.py`, `summarize_sim_gt.py`, `plot_sim_gt_figures.py`, `submit_sim_gt.sbatch`, unit tests in `tests_ext/test_sim_gt.py`) validates both branches of canonical SeedTopic CCC against exact ground truth (`y_pw`, `y_srp`, `y_edge`, `y_niche`) across 5 independent seeds (`0..4`):
+Each simulated dataset is generated deterministically by `experiments/cellpair/sim_gt_generator.py` (illustrated in `results_sim_gt/fig_sim_workflow_toy.png`, built by `plot_sim_toy_workflow.py`):
 
-- **Realistic multi-patient spatial Negative-Binomial tissue:** 6 paired patients (12 spatial slices: 6 Control + 6 Case), 2,000 cells/slice (`24,000` cells, `144,000` directed `k = 6` kNN edges/run), `K = 6` cell types in Voronoi spatial patches with 15% mixing, `P = 16` pathways (4–6 cognate LR pairs/pathway with 8 shared receptors across neighbouring pathways so pathway attribution is non-trivial), 300 background genes with type markers (`LIB_MEAN = 1500`), shared patient gene offsets (`sd = 0.2`), slice offsets (`sd = 0.1`), cell depth heterogeneity (`sd = 0.3`), and NB dispersion `size = 5`.
-- **Strict benchmark fairness:** All 6 CCC methods (`SeedTopic`, `Model-free L×R`, `CellChat v2`, `COMMOT`, `CellPhoneDB`, `LIANA+`) receive identical raw counts, coordinates, size factors, and LR tables via `bench_ccc_export` caches (`simgt_<scenario>_s<seed>`), verified by MD5 checksums. Canonical SeedTopic hyperparameters are immutable (`use_nb_obs=True`, `idf_lev_seed_spec`, `standard`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`, `n_epochs=800`); the runner refuses to evaluate non-canonical runs unless `--allow_smoke` is set.
-- **Pre-registered criteria & seed-major futility stopping:** Every pass/fail threshold is fixed in `summarize_sim_gt.py` before running (`FDP <= 0.10`, `Power >= 0.50` / `>= 0.80`, `F1 >= 0.50`, null `csn_cell_frac <= 0.10`). Runs launch in seed-major order with `--futility` checked after every seed (`.cursor/rules/early-stop-futility.mdc`). Only SeedTopic paths keep a pillar open; baselines never prevent a futility stop.
-- **Pre-flight unit tests (`18/18` passing):** `pytest experiments/cellpair/tests_ext/test_sim_gt.py` verifies exact ground-truth shapes, non-negative integer counts, zero NaNs, deterministic seeding, checksum integrity, non-collapsed seeds, identical Control/Case cell-type layouts in Pillar 2, zero shared-gene overlap in `closure_trap`, location+scale invariance of `mclr_z`, single-epoch SeedTopic smoke execution, and `--futility` bounds/exit codes.
+1. **Tissue Geometry & Cell Types (per replicate):**
+   - 6 paired patients × (1 Control + 1 Case slice) = **12 slices**, 2,000 cells/slice in a `1000 × 1000 µm` square (**24,000 cells**).
+   - `K = 6` cell types (`Epi` 30%, `Fib` 20%, `Endo` 12%, `Mac` 15%, `Tcell` 13%, `Bcell` 10%) arranged in **30 contiguous Voronoi patches** to mimic tissue domains, with **15% random cell-type mixing** to simulate infiltration.
+   - Within each slice, every cell connects to its `k = 6` nearest neighbors (**144,000 directed edges** `i → j`).
+2. **Pathways & Background Genes:**
+   - **16 pathways (`PW00`–`PW15`)**, each with 4–6 cognate LR pairs (73 pairs, 41 ligands, 37 receptors) and cell-type-specific sender/receiver expression (`~12×` above baseline). Every odd pathway shares 1 receptor with the preceding even pathway (**8 shared receptors**, ~10% overlap) to reflect CellChatDB receptor sharing.
+   - **300 non-LR background genes** (25 markers/type, `~6×` boosted) carry ~97% of each cell's UMI count (`~1,500` UMIs/cell at 1× depth), so library-size normalization behaves like real spatial transcriptomics.
+3. **Negative-Binomial Count Model:**
+   - Expected count $\mu_{i,g} = \text{depth}_i \cdot \text{base\_rate}_{k,g} \cdot \exp(\text{patient}_{u,g} + \text{slice}_{s,g}) \cdot \text{planted\_mult}_{i,g}$, with shared patient effects $\mathcal{N}(0, 0.2)$ across paired Control/Case slices, slice variation $\mathcal{N}(0, 0.1)$, log-normal cell depth heterogeneity, and NB dispersion `size = 5`.
+4. **Scenario-Specific Ground-Truth Planting (Case slices only):**
+   - **Pillar 1 (Calibration & Recovery):** `null` (1×), `depth_shift` (`2.5×` Case depth), `comp_shift` (`2×` `Epi` proportion), `closure_trap` (`PW04`/`PW11` unshared genes `8×` tissue-wide, other 14 pathways strictly `1×`), `planted_2pw_med` (`PW02`/`PW07` `4×` on 70% of physically contacting sender–receiver pairs), `planted_4pw_mixed` (`2` up + `2` down contact-planted).
+   - **Pillar 2 (Communication Niches):** Case slices share the **exact same cell coordinates and cell types** as Control (`niche_null`: no change; `niche_pure_comm`: random 25% circular disk activates `PW05`/`PW12` `6×`; `niche_comm_plus_noise`: same disk at `0.3×` depth + 20% out-of-disk spillover).
+   - **Pillar 3 (Sparsity & Panel Dropout):** Uses `planted_2pw_med` truth under `sparse_03x` / `sparse_01x` (`0.3×` / `0.1×` depth) and `gene_drop_30` / `gene_drop_50` (30% / ~44% LR genes removed panel-wide while keeping ≥1 complete pair and ≥3 seed genes per pathway).
+
+**Biological Realism vs. Idealized Scope (Reviewer-Safe Framing):**
+- *Follows spatial patterns & biology:* contiguous cell-type domains with 15% infiltration, contact-dependent LR activation on physically adjacent cells, paired multi-patient NB counts with library-size heterogeneity and background marker genes, receptor sharing across pathways, and Visium HD 8 µm / Xenium sparsity & panel dropout.
+- *Intentionally idealized:* square Voronoi geometry (not real segmented histology), independent gene sampling given cell type/patient/slice (no downstream regulatory cascades), and deliberate stress-test ablations (identical Control/Case layouts in Pillar 2; uniform 8× surge in `closure_trap`) designed to isolate specific statistical failure modes rather than literal disease states.
+- *Fairness & governance:* All 6 CCC methods (`SeedTopic`, `Model-free L×R`, `CellChat v2`, `COMMOT`, `CellPhoneDB`, `LIANA+`) receive identical `bench_ccc_export` caches (MD5-verified); canonical SeedTopic hyperparameters are immutable (`n_epochs = 800`); pass/fail thresholds are pre-registered in `summarize_sim_gt.py` with seed-major `--futility` stopping and `18/18` passing pre-flight unit tests (`tests_ext/test_sim_gt.py`).
 
 ### 7.2 Completed Results & Audit Trail
 
