@@ -206,3 +206,34 @@ print('VERIFIED: 21/21 slides with Speaker Notes')
 3. **CellChat v2 `NA` contact probability:** In `bench_ccc_cellchat.R`, cell-type pairs with 0 physical contacts within `contact.range = 22.23 µm` produce `NA` in `netP$prob` under `contact.dependent=TRUE`; these **must** be converted to `0` (fixed in commit `c2c9b82`), otherwise `R` propagates `NA` across pathways.
 4. **Always index topic columns by `info['topic_index']`:** Never rely on Python dict iteration order when mapping seed JSON entries to matrix columns.
 5. **Runtime & memory isolation:** When comparing compute cost across methods, run each method in its own `/usr/bin/time -v` process on the exact same `bench_ccc_cache/real_crc_wtx` input (as in `submit_matched_crc_benchmark.sbatch`).
+
+---
+
+## 7. Ground-Truth Spatial CCC & Communication-Niche Simulation Suite
+
+### 7.1 Design & Methodological Soundness
+
+The 3-pillar simulation suite (`experiments/cellpair/sim_gt_generator.py`, `run_sim_gt_benchmark.py`, `summarize_sim_gt.py`, `plot_sim_gt_figures.py`, `submit_sim_gt.sbatch`, unit tests in `tests_ext/test_sim_gt.py`) validates both branches of canonical SeedTopic CCC against exact ground truth (`y_pw`, `y_srp`, `y_edge`, `y_niche`) across 5 independent seeds (`0..4`):
+
+- **Realistic multi-patient spatial Negative-Binomial tissue:** 6 paired patients (12 spatial slices: 6 Control + 6 Case), 2,000 cells/slice (`24,000` cells, `144,000` directed `k = 6` kNN edges/run), `K = 6` cell types in Voronoi spatial patches with 15% mixing, `P = 16` pathways (4–6 cognate LR pairs/pathway with 8 shared receptors across neighbouring pathways so pathway attribution is non-trivial), 300 background genes with type markers (`LIB_MEAN = 1500`), shared patient gene offsets (`sd = 0.2`), slice offsets (`sd = 0.1`), cell depth heterogeneity (`sd = 0.3`), and NB dispersion `size = 5`.
+- **Strict benchmark fairness:** All 6 CCC methods (`SeedTopic`, `Model-free L×R`, `CellChat v2`, `COMMOT`, `CellPhoneDB`, `LIANA+`) receive identical raw counts, coordinates, size factors, and LR tables via `bench_ccc_export` caches (`simgt_<scenario>_s<seed>`), verified by MD5 checksums. Canonical SeedTopic hyperparameters are immutable (`use_nb_obs=True`, `idf_lev_seed_spec`, `standard`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`, `n_epochs=800`); the runner refuses to evaluate non-canonical runs unless `--allow_smoke` is set.
+- **Pre-registered criteria & seed-major futility stopping:** Every pass/fail threshold is fixed in `summarize_sim_gt.py` before running (`FDP <= 0.10`, `Power >= 0.50` / `>= 0.80`, `F1 >= 0.50`, null `csn_cell_frac <= 0.10`). Runs launch in seed-major order with `--futility` checked after every seed (`.cursor/rules/early-stop-futility.mdc`). Only SeedTopic paths keep a pillar open; baselines never prevent a futility stop.
+- **Pre-flight unit tests (`18/18` passing):** `pytest experiments/cellpair/tests_ext/test_sim_gt.py` verifies exact ground-truth shapes, non-negative integer counts, zero NaNs, deterministic seeding, checksum integrity, non-collapsed seeds, identical Control/Case cell-type layouts in Pillar 2, zero shared-gene overlap in `closure_trap`, location+scale invariance of `mclr_z`, single-epoch SeedTopic smoke execution, and `--futility` bounds/exit codes.
+
+### 7.2 Completed Results & Audit Trail
+
+- **v1 Run (Slurm job `6059040`, commit `e7409c4`, backed up in `_backups/sim_gt_v1_p2p3_complete/`):**
+  - **Pillar 2 (Communication Niches, 5/5 seeds — PASS):** With identical cell-type layouts in Control and Case, `SeedTopic + Harmonics` achieved `0.000` false CSN fraction on `niche_null` and `F1 = 0.924 ± 0.029`, `Recall = 0.995 ± 0.005`, `AMI = 0.426`, `ARI = 0.254`, `6/6` patient replication on `niche_pure_comm`, whereas `Raw Harmonics (celltype_only)` failed completely (`F1 = 0.008 ± 0.018`). Under `0.3×` depth + `20%` spillover (`niche_comm_plus_noise`), `SeedTopic + Harmonics` avoided `Model-free + Harmonics`'s over-expansion (`csn_cell_frac = 0.360` vs `0.554`, `ARI = 0.087` vs `0.044`, `0.4` vs `1.2` false CSNs).
+  - **Pillar 3 (Sparsity & Gene-Panel Dropout, 5/5 seeds — PASS):** `seedtopic_mclr` passed all 4 pre-registered criteria (`sparse_03x`: Power `1.000`, FDP `0.067`; `gene_drop_30`: Power `1.000`, FDP `0.000`; `srp_auprc = 0.950–1.000`). At extreme `0.1×` sparsity (`sparse_01x`), SeedTopic's multi-gene topic denoising led edge-level recovery (`edge_auroc = 0.703` vs `model_free` `0.626` and `COMMOT` `0.622`). Under 30%–50% panel dropout, `LIANA+` (`0.000` power), `CellChat` (`0.000–0.200` power, `0.57–0.60` FDP), and `COMMOT` (`0.200–0.400` power) degraded sharply while `seedtopic_mclr` / `seedtopic_mclr_z` remained calibrated (`0.000–0.133` FDP, `0.900–1.000` power).
+  - **Pillar 1 (v1 stopped for futility after seed 0, recorded in commit `3b5aa01`):** Root-cause diagnosis identified (1) posterior temperature sharpening under 2.5× `depth_shift` (`MAD(Case)/MAD(Control) = 1.248`, `r = +0.593, p = 0.016`), which additive `mCLR` alone cannot cancel; and (2) a shared-receptor leak in `closure_trap` (`PW04`/`PW11` shared receptors with `PW05`/`PW10`, causing even non-compositional `model_free` to hit `FDP = 0.60`) plus cell-type-coupled closure heterogeneity.
+- **v2 Pillar 1 Fix & Rerun (commit `fd31165`, Slurm job `6060623`):**
+  - Added `seedtopic_mclr_z` (`(O - median(O)) / MAD(O)`) to cancel both additive compositional shifts and multiplicative depth sharpening (re-evaluated across all 20 completed Pillar 3 runs with bit-identical checksums).
+  - Fixed `closure_trap` to boost only unshared pathway genes tissue-wide (`mode="tissue"`), keeping all 14 null pathways strictly unchanged.
+  - Added `SIM_GT_PILLARS` support to `submit_sim_gt.sbatch` and queued `SIM_GT_PILLARS=1` (job `6060623`, 5 seeds, seed-major with futility checks).
+
+### 7.3 What Is Next
+
+1. **Wait for job `6060623` (`sim_gt_p1`) to complete** (~2.5–3 h once a GPU opens on `deeplearning`). It will automatically run `summarize_sim_gt.py` and `plot_sim_gt_figures.py` to produce the combined 3-pillar `results_sim_gt/STAGE1.md`, `verdicts.csv`, and `fig_sim_p1_mclr.png` / `fig_sim_p2_niches.png` / `fig_sim_p3_sparsity.png`.
+2. **Verify Pillar 1 5-seed verdicts** across `seedtopic_mclr_z`, `seedtopic_mclr`, and all 5 external baselines (reporting full un-summarized tables for all 6 Pillar 1 scenarios).
+3. **Integrate into the manuscript / PI deck** (`build_pi_pptx.py`): add the validated 3-pillar simulation figures and summary tables as supporting ground-truth validation alongside the 4 real-tissue cohorts.
+4. **(Optional) Add `mclr_z` to `seedtopic_api.py` / real-tissue cohorts** only if Pillar 1 confirms `seedtopic_mclr_z` passes all 8 Pillar 1 criteria and matches or improves real-cohort concordance.
