@@ -934,7 +934,7 @@ def slide_16_finest(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panel A: All 6 methods — each method's 16 µm / FineST 8 µm pair matrix vs its own measured 8 µm GT (Pearson r & Spearman ρ).",
+            "Panel A: All 6 methods — each method's 16 µm / FineST 8 µm pair matrix vs its own measured 8 µm GT (Pearson r & Spearman ρ; Slide 21).",
             "Panel B: Spot-level 100k-spot map recovery & Moran's I (cluster-level LIANA+/CellPhoneDB/CellChat output pair matrices only).",
         ],
         takeaway_lines=[
@@ -960,7 +960,7 @@ def slide_17_multicohort_external(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; runtime/RAM: Slide 19; CRC native/mCLR & 31-flip null: Slide 20).",
+            "Panels A–C: Case–control cohorts (LOPO call rate, BH q < 0.05; cost: Slide 19; CRC null: Slide 20; metrics: Slide 21).",
             "Panel D: Visium HD super-resolution only (FineST 16 µm → 8 µm vs measured 8 µm GT; single-cell CosMx/Xenium & 55 µm Visium have no 8 µm GT).",
         ],
         takeaway_lines=[
@@ -1177,6 +1177,89 @@ Strict apples-to-apples computational cost across ALL 4 cohorts (measured via Sl
 """)
 
 
+# ---------------------------------------------------------------------------
+# Slide 21 (Appendix D): Evaluation Metrics & Protocols Across All 4 Datasets
+# ---------------------------------------------------------------------------
+def slide_21_appendix_metrics(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(s, "Appendix · Evaluation Metrics & Protocols (Ref: Slides 8–10)", "Exact definition of every metric across all 4 real-tissue cohorts", 21)
+
+    tbl_shape = s.shapes.add_table(5, 4, Inches(0.50), Inches(1.26), Inches(12.33), Inches(4.65))
+    tbl = tbl_shape.table
+    for i, w in enumerate([Inches(2.55), Inches(2.45), Inches(4.48), Inches(2.85)]):
+        tbl.columns[i].width = w
+
+    headers = ["Metric & Datasets", "Evaluation Unit", "Exact Computation", "Fairness / Non-Circularity"]
+    rows = [
+        [
+            "1. Differential CCC &\nLOPO Call Rate\n(CRC, PF, HCC)",
+            "Patient × condition ×\n(sender → receiver,\npathway) mean score",
+            "Patient-level Empirical Bayes (EB) moderated t-test → BH q < 0.05 → Leave-One-Patient-Out (LOPO): must remain significant when each patient is dropped. Rate = LOPO calls / tested pairs.",
+            "Patients (not cells) are biological replicates — zero pseudoreplication; identical native & mCLR pipeline for all 6 methods.",
+        ],
+        [
+            "2. Permutation Null\nCalibration\n(CRC 31, PF 100, HCC 34)",
+            "Same patient × condition\npair matrices under\npermuted labels",
+            "Re-run identical EB + BH + LOPO test on every label permutation (CRC: all 31 paired sign flips; HCC: all 34 exact splits; PF: 100 random label permutations). Report null_lopo_max (0 = ideal).",
+            "Directly detects false-positive inflation (e.g., CellPhoneDB null max 32–44 on HCC; LIANA+ native 7 on CRC).",
+        ],
+        [
+            "3. Super-Resolution\nRecovery & Moran's I\n(Visium HD FineST)",
+            "Method M's pair matrix\n& 100k-spot maps\n(13 shared pathways)",
+            "Pair-matrix Pearson r & Spearman ρ: M(16 µm) & M(FineST 8 µm) vs M's own output on measured 8 µm GT. Spot-level r across cKDTree-matched 100k spots; Moran's I on measured 8 µm k=6 graph.",
+            "Self-consistency vs real measured 8 µm expression (no synthetic CCC labels); tests whether FineST improves or corrupts M.",
+        ],
+        [
+            "4. Spatial Niches &\nNicheNet v2 Validation\n(CRC, PF, HCC)",
+            "Single-cell 2P [send; recv]\nprofiles (power = 3)\n→ Harmonics CSNs",
+            "Harmonics detects Condition-Specific Niches (CSNs) replicated across patients (% pts ≥1% cells). Paired CRC: paired patient-level enrichment of strictly non-LR NicheNet v2 downstream targets (p < 0.01).",
+            "Strictly excludes all ligand & receptor genes used by SeedTopic — independent receiver-side transcriptional validation.",
+        ],
+    ]
+
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid()
+        cell.fill.fore_color.rgb = NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h
+        p.font.name = FONT
+        p.font.size = Pt(11.0)
+        p.font.bold = True
+        p.font.color.rgb = WHITE
+
+    for r_idx, row in enumerate(rows, start=1):
+        bg = BG_LIGHT if r_idx % 2 == 1 else WHITE
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val
+            p.font.name = FONT
+            p.font.size = Pt(9.8)
+            p.font.bold = (c_idx == 0)
+            p.font.color.rgb = NAVY if c_idx == 0 else INK
+
+    add_rounded_box(
+        s, Inches(0.50), Inches(6.08), Inches(12.33), Inches(0.86),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        body_lines=[
+            "Key Design Principle:  No single metric suffices alone — we combine patient-replicated power (LOPO), exact permutation null control, measured 8 µm resolution recovery (FineST), and strictly non-LR downstream target validation (NicheNet v2).",
+        ],
+        body_size=11.0, align=PP_ALIGN.CENTER
+    )
+
+    add_notes(s, """
+Appendix Slide 21 (referenced from Slides 8, 9, and 10):
+- Summarizes the exact mathematical and statistical definitions of all 4 evaluation protocols across the 4 real-tissue cohorts.
+- Particularly important for reviewer/PI questions on Slide 10 (Visium HD FineST): clarify that there are no synthetic CCC ground-truth labels; instead, each method M is evaluated for self-consistency against its OWN output on the actual measured 8 um Visium HD ground-truth expression grid.
+- All code implementing these exact metrics is tracked in experiments/cellpair/{external_ccc_crc_benchmark.py,external_ccc_multicohort.py,finest_cellpair_study.py,nichenet_targets.py}.
+""")
+
+
 def main() -> None:
     prs = new_prs()
     # Part I: Motivation, Architecture, Walkthrough & Validation Suite (Slides 1-8)
@@ -1198,11 +1281,12 @@ def main() -> None:
     slide_13_crc_spatial(prs)           # Slide 14: Paired CRC spatial tissue architecture
     slide_14_multicohort(prs)           # Slide 15: Cross-cohort biology (Pulmonary Fibrosis & HCC Anti-PD-1)
     slide_15_harmonics_gain(prs)        # Slide 16: Improving Standard Harmonics across all 3 cohorts
-    # Part IV: Conclusions & Appendices (Slides 17-20)
+    # Part IV: Conclusions & Appendices (Slides 17-21)
     slide_18_summary(prs)               # Slide 17: Conclusions & PI Decision
     slide_19_appendix_3a_3b(prs)        # Slide 18: Appendix A — Branches 3A vs 3B
     slide_20_appendix_cost(prs)         # Slide 19: Appendix B — 4-Cohort Runtime & Peak Memory Cost
     slide_10_external_ccc(prs)          # Slide 20: Appendix C — Paired CRC native vs mCLR & 31-flip null
+    slide_21_appendix_metrics(prs)      # Slide 21: Appendix D — Evaluation Metrics & Protocols
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 
