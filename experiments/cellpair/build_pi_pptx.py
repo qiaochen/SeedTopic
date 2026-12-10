@@ -1339,18 +1339,18 @@ Appendix Slide 23 (referenced from Slides 8, 9, and 10):
 
 
 # ---------------------------------------------------------------------------
-# Slide 24 (Appendix E): Definition of K (Topics/Pathways), S (Cell Types), & Top-20 Rationale
+# Slide 24 (Appendix Q&A 1/2): Definition of K (Topics/Pathways), S (Cell Types), & Top-20 Rationale
 # ---------------------------------------------------------------------------
 def slide_24_appendix_k_selection(prs: Presentation) -> None:
     s = add_blank_slide(prs)
     add_header(
         s,
-        "Appendix · Definition of K (Pathway Topics), S (Cell Types) & Top-20 Selection",
-        "Deterministic CellChatDB v2 eligibility rule (lr_db.pathway_seeds) applied identically across all 6 CCC methods",
+        "Appendix · Reviewer Q&A (1/2)",
+        "Q1: How are K (topics) and S (cell types) defined, and why Top-20 pathways?",
         24,
     )
 
-    tbl_shape = s.shapes.add_table(6, 5, Inches(0.50), Inches(1.30), Inches(12.33), Inches(2.90))
+    tbl_shape = s.shapes.add_table(6, 5, Inches(0.50), Inches(1.26), Inches(12.33), Inches(2.85))
     tbl = tbl_shape.table
     for i, w in enumerate([Inches(2.35), Inches(2.85), Inches(1.50), Inches(1.50), Inches(4.13)]):
         tbl.columns[i].width = w
@@ -1368,7 +1368,7 @@ def slide_24_appendix_k_selection(prs: Presentation) -> None:
         cell.fill.solid(); cell.fill.fore_color.rgb = NAVY
         cell.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = cell.text_frame.paragraphs[0]
-        p.text = h; p.font.name = FONT; p.font.size = Pt(11.0); p.font.bold = True; p.font.color.rgb = WHITE
+        p.text = h; p.font.name = FONT; p.font.size = Pt(10.8); p.font.bold = True; p.font.color.rgb = WHITE
     for r_idx, row in enumerate(rows, start=1):
         bg = BG_LIGHT if r_idx % 2 == 1 else WHITE
         for c_idx, val in enumerate(row):
@@ -1376,40 +1376,125 @@ def slide_24_appendix_k_selection(prs: Presentation) -> None:
             cell.fill.solid(); cell.fill.fore_color.rgb = bg
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
             p = cell.text_frame.paragraphs[0]
-            p.text = val; p.font.name = FONT; p.font.size = Pt(10.2)
+            p.text = val; p.font.name = FONT; p.font.size = Pt(10.0)
             p.font.bold = (c_idx in (0, 2))
             p.font.color.rgb = NAVY if c_idx in (0, 2) else INK
 
     add_rounded_box(
-        s, Inches(0.50), Inches(4.42), Inches(6.05), Inches(2.55),
+        s, Inches(0.50), Inches(4.32), Inches(6.05), Inches(2.68),
         fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
-        title="Why Top-20 Is Sound for Benchmarking",
+        title="Q1a · Why is Top-20 sound for benchmarking?",
         body_lines=[
             "•  Definitions: K = pathway topics per edge (θ_ij ∈ Δ^{K-1}); S = cell types (S×S×K tensor).",
             "•  Eligibility: ≥1 ligand, ≥1 receptor, ≥3 LR units (prevents seed collapse).",
-            "•  Long-tailed expression: top-20 pathways capture dominant measurable LR UMIs; avoids noise-dominated near-zero topics.",
+            "•  Long-tailed expression: top-20 pathways capture dominant measurable LR UMIs and avoid noise-dominated near-zero topics.",
             "•  Fairness & mCLR stability: identical K pathways for all 6 tools; K=20 gives a stable median reference.",
         ],
-        title_rgb=NAVY, title_size=12.5, body_size=10.5,
+        title_rgb=NAVY, title_size=12.2, body_size=10.3,
     )
 
     add_rounded_box(
-        s, Inches(6.78), Inches(4.42), Inches(6.05), Inches(2.55),
+        s, Inches(6.78), Inches(4.32), Inches(6.05), Inches(2.68),
         fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
-        title="Scope Caveat & User Extensibility",
+        title="Q1b · Scope caveat & user extensibility",
         body_lines=[
             "•  Caveat: ranking by tissue-wide UMI sum can omit rare, localized low-abundance pathways (e.g., niche cytokines, PD-1/PD-L1) ranked >20.",
-            "•  Not a model limit: SeedTopic scales to larger K (e.g., K=40–50) with the same architecture.",
+            "•  Not a model limit: SeedTopic scales to larger K (e.g., K=40–50) with the exact same architecture.",
             "•  Practical usage: users can pass custom/curated pathway seeds or raise n_topics as long as each pathway has ≥3 measured LR units.",
         ],
-        title_rgb=TEAL, title_size=12.5, body_size=10.5,
+        title_rgb=TEAL, title_size=12.2, body_size=10.3,
     )
 
     add_notes(s, """
-Appendix Slide 24 (Supplementary — Definition of K, S, and Top-20 Pathway Selection):
+Appendix Slide 24 (Reviewer Q&A 1/2 — Definition of K, S, and Top-20 Pathway Selection):
 - K denotes the number of SeedTopic signaling pathway topics fitted per directed edge (theta_ij in the K-simplex); S denotes the number of annotated cell types (yielding up to S x S x K sender-receiver-pathway combinations).
 - Eligibility rule (experiments/cellpair/lr_db.py::pathway_seeds): each CellChatDB v2 pathway must have >=1 measured ligand, >=1 measured receptor, and >=3 total LR units (mandatory anti-collapse check). Eligible pathways are ranked by total measured LR expression, taking top n_topics=20 on whole-transcriptome platforms (CosMx WTX CRC, Visium WTX HCC) or all eligible pathways on smaller panels (K=8 on 343-gene Xenium PF; K=13 on FineST shared grids).
 - Soundness & caveat: Top-20 is well-motivated for unsupervised whole-transcriptome benchmarking (concentrates signal, avoids near-zero topic collapse, ensures identical K across all 6 external methods, and stabilizes the mCLR median). However, reviewers may note that tissue-wide expression ranking can exclude rare, spatially localized pathways (e.g., niche-specific cytokines or immune checkpoints). In practice, K is not a hard limit—users can increase n_topics or append curated pathways of interest provided they pass the >=3 LR unit check.
+""")
+
+
+# ---------------------------------------------------------------------------
+# Slide 25 (Appendix Q&A 2/2): MIN_PAIR_EDGES = 50 & Matched-860 Denominator Check
+# ---------------------------------------------------------------------------
+def slide_25_appendix_min_edges_qa(prs: Presentation) -> None:
+    s = add_blank_slide(prs)
+    add_header(
+        s,
+        "Appendix · Reviewer Q&A (2/2)",
+        "Q2: Why MIN_PAIR_EDGES = 50, and does the denominator explain Panel A?",
+        25,
+    )
+
+    # Top table: Matched-860 denominator comparison across all 6 methods on identical 43 contacting pairs
+    tbl_shape = s.shapes.add_table(8, 6, Inches(0.50), Inches(1.26), Inches(12.33), Inches(2.90))
+    tbl = tbl_shape.table
+    for i, w in enumerate([Inches(2.80), Inches(1.55), Inches(1.75), Inches(1.75), Inches(1.70), Inches(2.78)]):
+        tbl.columns[i].width = w
+
+    headers = [
+        "Method (Exact Matched 43 Pairs)",
+        "Tested (≤860)",
+        "LOPO Calls (+/−)",
+        "Call Rate (%)",
+        "Null Max (31)",
+        "vs Full Denominator (Slide 9)",
+    ]
+    rows = [
+        ["SeedTopic (mCLR)", "860", "101 (+62/−39)", "11.74%", "0 (mean 0.00)", "Unchanged — #1 & 0 null false calls"],
+        ["CellPhoneDB (mCLR)", "860", "24 (+7/−17)", "2.79%", "1 (mean 0.03)", "22/7916 → 24/860 (4.2× behind ST)"],
+        ["LIANA+ (native / mCLR)", "292 / 318", "4 / 4 (+4/−0)", "1.37% / 1.26%", "0 / 0", "87→4 / 47→4 (91% were non-contact!)"],
+        ["COMMOT (mCLR)", "860", "0 (+0/−0)", "0.00%", "0 (mean 0.00)", "0/7885 → 0/860 (no signal after mCLR)"],
+        ["COMMOT (native, uncal.)", "860", "52 (+44/−8)", "6.05%", "7 (mean 0.45)", "Fails null calibration (7 false calls)"],
+        ["CellChat v2 (native / mCLR)", "236 / 252", "0 / 0 (+0/−0)", "0.00%", "0 / 0", "0/1466 → 0/236 (no paired LOPO calls)"],
+        ["Raw L×R (native / mCLR)", "860 / 860", "1 / 0 (+1/−0)", "0.12% / 0.00%", "2 / 2", "Identical 860 pairs — 100× fewer calls"],
+    ]
+    for c, h in enumerate(headers):
+        cell = tbl.cell(0, c)
+        cell.fill.solid(); cell.fill.fore_color.rgb = NAVY
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = cell.text_frame.paragraphs[0]
+        p.text = h; p.font.name = FONT; p.font.size = Pt(10.2); p.font.bold = True; p.font.color.rgb = WHITE
+    for r_idx, row in enumerate(rows, start=1):
+        bg = BG_TEAL_TINT if r_idx == 1 else (BG_LIGHT if r_idx % 2 == 1 else WHITE)
+        for c_idx, val in enumerate(row):
+            cell = tbl.cell(r_idx, c_idx)
+            cell.fill.solid(); cell.fill.fore_color.rgb = bg
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = cell.text_frame.paragraphs[0]
+            p.text = val; p.font.name = FONT; p.font.size = Pt(9.5)
+            p.font.bold = (r_idx == 1) or (c_idx == 0)
+            p.font.color.rgb = NAVY if (r_idx == 1 or c_idx == 0) else INK
+
+    add_rounded_box(
+        s, Inches(0.50), Inches(4.32), Inches(6.05), Inches(2.68),
+        fill_rgb=BG_NAVY_TINT, border_rgb=NAVY,
+        title="Q2a · Why MIN_PAIR_EDGES = 50 & threshold stability?",
+        body_lines=[
+            "•  Physical meaning: on a k=6 kNN graph, 50 directed edges = ~8–25 physically contacting cells per patient × condition (matching CellChat/muscat min_cells = 10–20).",
+            "•  Edge-support census (6/6 pts): thr=10→120 pairs (~1–5 cells), 25→80, 50→43 (860 triples), 100→13 (260), 200→2 (40).",
+            "•  SeedTopic stability: call rate stays high & calibrated across stricter thresholds — 50: 11.74% (101/860), 100: 13.08% (34/260), 200: 27.50% (11/40); null_max = 0 at all thresholds.",
+        ],
+        title_rgb=NAVY, title_size=12.2, body_size=10.1,
+    )
+
+    add_rounded_box(
+        s, Inches(6.78), Inches(4.32), Inches(6.05), Inches(2.68),
+        fill_rgb=BG_TEAL_TINT, border_rgb=TEAL,
+        title="Q2b · Does the smaller denominator (860) give SeedTopic an advantage?",
+        body_lines=[
+            "•  No. Restricting ALL 6 methods to the exact same 43 physically contacting pairs (860 triples) preserves SeedTopic's 4–9× lead (11.74%, 0 null).",
+            "•  LIANA+ loses 91% of its calls (47→4 mCLR; 87→4 native), proving most LIANA+ calls were non-contacting cell-type pairs.",
+            "•  COMMOT native rises to 52/860 (6.05%) ONLY by breaking null calibration (null_max = 7); mCLR-normalized COMMOT stays at 0/860.",
+            "•  Script: experiments/cellpair/check_crc_matched860.py (exact post-hoc check on saved CRC score tensors).",
+        ],
+        title_rgb=TEAL, title_size=12.2, body_size=10.1,
+    )
+
+    add_notes(s, """
+Appendix Slide 25 (Reviewer Q&A 2/2 — Why MIN_PAIR_EDGES = 50 & Matched-860 Denominator Check):
+- Directly answers two sharp reviewer questions on Slide 9 Panel A:
+  1. Why MIN_PAIR_EDGES = 50? On a k=6 spatial kNN graph, each cell contributes up to 6 directed edges, so 50 directed edges corresponds to ~8-25 physically adjacent sender-receiver cells per patient x condition — directly analogous to standard pseudobulk/CCC minimum cell support (e.g., CellChat min.cells=10, muscat min_cells=10-20). Lowering to 10 edges (~1-5 cells) admits high-variance noise; raising to 100 or 200 edges preserves SeedTopic's discovery rate (11.74% -> 13.08% -> 27.50%) with 0/31 null false calls at every threshold.
+  2. Did SeedTopic only win Panel A because its denominator (860) was smaller than LIANA+ (2,389) or CellPhoneDB/COMMOT (~7,900)? We restricted ALL 6 methods to the exact same 43 physically contacting directed pairs (860 triples) in check_crc_matched860.py and re-ran the identical EB paired t-test + BH q<0.05 + LOPO + 31-flip null calibration. Result: SeedTopic still leads by 4-9x over every calibrated baseline (11.74% vs CellPhoneDB mCLR 2.79%, LIANA+ 1.26-1.37%, COMMOT mCLR 0.00%, CellChat v2 0.00%, Raw LxR 0.12%). Notably, LIANA+ loses 91% of its calls when restricted to physically contacting pairs (47->4), and COMMOT native's 52/860 is uncalibrated (null_lopo_max = 7) and collapses to 0/860 under mCLR.
 """)
 
 
@@ -1437,13 +1522,14 @@ def main() -> None:
     # Part IV: Ground-Truth Simulation Validation (Slides 17-18)
     slide_22_sim_workflow(prs)          # Slide 17: Ground-truth simulation workflow & biological soundness
     slide_23_sim_results(prs)           # Slide 18: Ground-truth simulation results (Pillars 2 & 3, 5 seeds)
-    # Part V: Conclusions & Appendices (Slides 19-23)
+    # Part V: Conclusions & Appendices (Slides 19-25)
     slide_18_summary(prs)               # Slide 19: Conclusions & PI Decision
     slide_19_appendix_3a_3b(prs)        # Slide 20: Appendix A — Branches 3A vs 3B
     slide_20_appendix_cost(prs)         # Slide 21: Appendix B — 4-Cohort Runtime & Peak Memory Cost
     slide_10_external_ccc(prs)          # Slide 22: Appendix C — Paired CRC native vs mCLR & 31-flip null
     slide_21_appendix_metrics(prs)      # Slide 23: Appendix D — Evaluation Metrics & Protocols
-    slide_24_appendix_k_selection(prs)  # Slide 24: Appendix E — K (Topics), S (Types) & Top-20 Rationale
+    slide_24_appendix_k_selection(prs)  # Slide 24: Appendix Q&A (1/2) — K (Topics), S (Types) & Top-20
+    slide_25_appendix_min_edges_qa(prs) # Slide 25: Appendix Q&A (2/2) — MIN_PAIR_EDGES=50 & Matched-860
     prs.save(str(OUT_PPTX))
     print(f"Saved presentation-ready PI PowerPoint deck ({len(prs.slides)} slides, all with Speaker Notes) -> {OUT_PPTX}")
 

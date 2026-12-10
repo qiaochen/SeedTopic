@@ -1,0 +1,4 @@
+min_pair_edges,n_sr_pairs,tested,bh_calls,lopo_total,lopo_pos,lopo_neg,rate_pct,null_lopo_max
+50,43,860,101,101,62,39,11.74,0
+100,13,260,34,34,21,13,13.08,0
+200,2,40,13,11,5,6,27.5,0

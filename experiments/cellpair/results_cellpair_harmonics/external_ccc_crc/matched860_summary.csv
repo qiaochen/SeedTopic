@@ -1,0 +1,12 @@
+method,tested_860,bh_860,lopo_860,lopo_pos,lopo_neg,rate_pct,null_lopo_max,null_lopo_mean
+SeedTopic (mCLR),860,101,101,62,39,11.74,0,0.0
+Raw LxR (native),860,1,1,1,0,0.12,2,0.065
+Raw LxR (mCLR),860,0,0,0,0,0.0,2,0.065
+LIANA+ (native),292,4,4,4,0,1.37,0,0.0
+LIANA+ (mCLR),318,4,4,4,0,1.26,0,0.0
+CellPhoneDB (native),777,12,12,8,4,1.54,2,0.097
+CellPhoneDB (mCLR),860,26,24,7,17,2.79,1,0.032
+COMMOT (native),860,63,52,44,8,6.05,7,0.452
+COMMOT (mCLR),860,0,0,0,0,0.0,0,0.0
+CellChat v2 (native),236,0,0,0,0,0.0,0,0.0
+CellChat v2 (mCLR),252,0,0,0,0,0.0,0,0.0
