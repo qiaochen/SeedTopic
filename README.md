@@ -184,8 +184,10 @@ Key flags:
 ## 5. Demo Notebooks & Reproducibility Guides
 
 - **Interactive Demo Notebooks:**
-  - Complete topic seeding: [`demo/demo.ipynb`](demo/demo.ipynb)
-  - Single-topic seeding & annotation: [`demo/demo_seed_single_topic.ipynb`](demo/demo_seed_single_topic.ipynb)
+  - **All 3 Canonical Cell-Typing Modes (`visium_NPC` — Ref-based Seed, Ref-based Hybrid `dslevel_entgate`, & Ref-free):** [`demo/demo_celltyping_modes.ipynb`](demo/demo_celltyping_modes.ipynb)
+  - **Spatial Cell–Cell Communication on Directed Cell Pairs (`hcc_pd1` — `seedtopic_mclr` & `2P` Harmonics profiles):** [`demo/demo_spatial_ccc.ipynb`](demo/demo_spatial_ccc.ipynb)
+  - *(Execute & verify both notebooks end-to-end on a GPU node via `sbatch demo/submit_verify_demos.sbatch`)*
+  - Legacy introductory demos (`visium_fluo`): [`demo/demo.ipynb`](demo/demo.ipynb) (all-topic seeding) and [`demo/demo_seed_single_topic.ipynb`](demo/demo_seed_single_topic.ipynb) (single-topic seeding)
 - **End-to-End Benchmark Reproducibility Guides:**
   - **Spatial Single-Cell & Spot Deconvolution Benchmarks** (`visium_NPC`, `xenium_BC`, `visiumHD_CRC_I`, `visiumHD_CRC_II`, `crc_p2_cells`; all 9 methods × 10 metrics): [`experiments/benchmark_fair/REPRODUCIBILITY.md`](experiments/benchmark_fair/REPRODUCIBILITY.md)
   - **Spatial Cell–Cell Communication (CCC) Benchmarks** (`crc_wtx`, `xenium_pf`, `hcc_pd1`, `finest_P2CRC`; all 6 CCC methods, null calibration, runtime/RAM, figures, & 21-slide deck): [`experiments/cellpair/REPRODUCIBILITY.md`](experiments/cellpair/REPRODUCIBILITY.md)
