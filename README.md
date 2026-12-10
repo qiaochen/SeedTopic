@@ -23,6 +23,9 @@ micromamba install -c conda-forge gxx_linux-64 gcc_linux-64 pyproj cmake hdf5 py
 git clone https://github.com/qiaochen/SeedTopic.git
 cd SeedTopic
 pip install .
+
+# Optional: configure local cluster/data paths (gitignored; never commit .env)
+cp .env.example .env   # edit SEEDTOPIC_ROOT and any optional local paths
 ```
 
 ---

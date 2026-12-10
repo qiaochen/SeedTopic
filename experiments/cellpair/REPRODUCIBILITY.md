@@ -70,7 +70,7 @@ Reports: `experiments/cellpair/results_cellpair_harmonics/external_ccc_multicoho
 
 ## 4. Step-by-Step Replication Pipeline
 
-All commands are run from the repository root:
+All commands are run from the repository root (copy `.env.example` to `.env` once to configure local paths; `.env` is gitignored and auto-loaded by Slurm/Python scripts):
 ```bash
 cd /path/to/SeedTopic   # or source .env (see .env.example)
 eval "$(micromamba shell hook -s bash)"

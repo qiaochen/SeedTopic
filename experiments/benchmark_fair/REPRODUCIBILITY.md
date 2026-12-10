@@ -132,7 +132,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 
 ## 5. Step-by-Step Replication Pipeline
 
-All commands run from the repository root:
+All commands run from the repository root (copy `.env.example` to `.env` once to configure local paths; `.env` is gitignored and auto-loaded by Slurm/Python scripts):
 ```bash
 cd /path/to/SeedTopic   # or source .env (see .env.example)
 eval "$(micromamba shell hook -s bash)"
