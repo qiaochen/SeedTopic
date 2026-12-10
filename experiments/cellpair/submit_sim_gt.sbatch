@@ -16,6 +16,21 @@
 # are skipped; when every pillar is futile the launcher keeps the finished runs in
 # _backups/sim_gt_stage1_partial_<n>runs/, deletes incomplete run directories and exits FUTILE
 # (status 3). Never stops for success.
+#
+# Revision log (futility stops):
+#   - v1 (job 6059040, 2026-12-10): Pillars 2 & 3 PASSED (5/5 seeds, backed up in
+#     _backups/sim_gt_v1_p2p3_complete/). Pillar 1 stopped futile at seed 0:
+#     seedtopic_mclr failed P1.depth_fdp (FDP 1.0, best reachable 0.20 > 0.10) due to
+#     Bayesian posterior sharpening under 2.5x depth, and P1.closure_fdp (FDP 0.80) due to
+#     shared-receptor leak + cell-type-coupled surge. Fixed via seedtopic_mclr_z and
+#     tissue-wide unshared-gene closure_trap (commit fd31165).
+#   - v2 (job 6060623, 2026-12-10, SIM_GT_PILLARS=1): Pillar 1 stopped futile at seed 0
+#     (35m41s; archived in _backups/sim_gt_v2_p1_partial_6runs/). seedtopic_mclr_z FIXED
+#     P1.depth_fdp (0 calls, FDP 0.000) and passed null, comp_shift, planted_2pw_med (power
+#     1.0, FDP 0.0), and planted_4pw_mixed (FDP 0.0). Only P1.closure_fdp failed (power 1.0,
+#     AUROC 1.000, AUPRC 1.000, but 10 calls -> FDP 0.80, best reachable 0.160 > 0.10) because
+#     an 8x tissue-wide surge creates small compositional residual shifts (-0.17 to +0.08 vs
+#     +1.29/+2.30 planted) that cross BH q < 0.05 under an exact zero-null test.
 #   sbatch experiments/cellpair/submit_sim_gt.sbatch
 set -eo pipefail
 REPO_ROOT="${SEEDTOPIC_ROOT:-${SLURM_SUBMIT_DIR:-$(pwd)}}"

@@ -1,0 +1,11 @@
+cohort,level,estimator,pw_lopo,pair_tested,pair_lopo_total,pair_lopo_pos,pair_lopo_neg,pos_median_eff,neg_median_eff,null_lopo_max
+CRC_matched_306k,edge_pair_860,seedtopic_mclr,10.0,860,101,62,39,0.21,-0.025,0.0
+CRC_matched_306k,edge_pair_860,seedtopic_mclr_lfc>=0.10,10.0,860,42,42,0,0.21,-0.025,0.0
+CRC_matched_306k,edge_pair_860,seedtopic_mclr_lfc>=0.25,10.0,860,29,29,0,0.21,-0.025,0.0
+CRC_matched_306k,edge_pair_860,seedtopic_mclr_z,10.0,860,0,0,0,,,0.0
+xenium_pf,edge_pair_1720,seedtopic_mclr,,1720,600,279,321,0.235,-0.103,
+xenium_pf,edge_pair_1720,seedtopic_mclr_lfc>=0.10,,1720,390,221,169,0.235,-0.103,
+xenium_pf,edge_pair_1720,seedtopic_mclr_lfc>=0.25,,1720,148,125,23,0.235,-0.103,
+hcc_pd1,edge_pair_980,seedtopic_mclr,,980,0,0,0,,,
+hcc_pd1,edge_pair_980,seedtopic_mclr_lfc>=0.10,,980,0,0,0,,,
+hcc_pd1,edge_pair_980,seedtopic_mclr_lfc>=0.25,,980,0,0,0,,,
