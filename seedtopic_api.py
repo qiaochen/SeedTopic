@@ -272,7 +272,8 @@ def run_harmonics(
             save_kw["features"] = np.asarray(features, dtype=np.float32)
         np.savez(in_npz, **save_kw)
 
-        helper = (
+        helper_py = work_dir / "run.py"
+        helper_py.write_text(
             f"import json, sys, numpy as np\n"
             f"sys.path.insert(0, {str(repo_root)!r})\n"
             f"sys.path.insert(0, {str(repo_root / 'experiments' / 'cellpair')!r})\n"
@@ -286,7 +287,7 @@ def run_harmonics(
             f"np.savez({str(out_npz)!r}, labels=np.asarray(labs, dtype=str))\n"
             f"open({str(out_json)!r}, 'w').write(json.dumps(diag))\n"
         )
-        cmd = f'eval "$(micromamba shell hook -s bash)" && micromamba activate {harmonics_env} && python -c {helper!r}'
+        cmd = f'eval "$(micromamba shell hook -s bash)" && micromamba activate {harmonics_env} && python "{helper_py}"'
         res = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
         if res.returncode != 0:
             raise RuntimeError(f"Harmonics subprocess failed:\n{res.stderr[-1500:]}")
