@@ -99,7 +99,7 @@ PILLAR_OF = {s: p for p, v in PILLARS.items() for s in v}
 _P2_MED = [(2, 4.0, "planted", ACTIVE_FRAC), (7, 4.0, "planted", ACTIVE_FRAC)]
 SCENARIO_SPEC = {
     "null": {}, "depth_shift": {"case_depth": 2.5}, "comp_shift": {"case_type0": 2.0},
-    "closure_trap": {"plant": [(4, 8.0, "all", 1.0), (11, 8.0, "all", 1.0)]},
+    "closure_trap": {"plant": [(4, 8.0, "tissue", 1.0), (11, 8.0, "tissue", 1.0)]},
     "planted_2pw_med": {"plant": _P2_MED},
     "planted_4pw_mixed": {"plant": [(2, 4.0, "planted", ACTIVE_FRAC),
                                     (7, 2.5, "planted", ACTIVE_FRAC),
@@ -135,6 +135,14 @@ class Design:
 
     def pathway_receptors(self, d: int) -> np.ndarray:
         return np.unique(self.rec[self.programs[d]])
+
+    def own_ligands(self, d: int) -> np.ndarray:
+        other = set(int(u) for k in range(N_PATHWAYS) if k != d for u in self.pathway_ligands(k))
+        return np.array([u for u in self.pathway_ligands(d) if int(u) not in other], dtype=int)
+
+    def own_receptors(self, d: int) -> np.ndarray:
+        other = set(int(u) for k in range(N_PATHWAYS) if k != d for u in self.pathway_receptors(k))
+        return np.array([u for u in self.pathway_receptors(d) if int(u) not in other], dtype=int)
 
 
 def make_design() -> Design:
@@ -394,10 +402,19 @@ def simulate(scenario: str, seed: int, n_patients: int = N_PATIENTS,
     y_niche = np.zeros(N, bool)
     act_send = np.zeros((N, D), bool); act_recv = np.zeros((N, D), bool)
     for d, eff, mode, frac in spec.get("plant", []):
+        sign = 1 if eff > 1 else -1
+        if mode == "tissue":
+            a_s, a_r = case.copy(), case.copy()
+            mult_l[np.ix_(a_s, design.own_ligands(d))] *= eff
+            mult_r[np.ix_(a_r, design.own_receptors(d))] *= eff
+            y_srp[:, :, d] = sign
+            y_pw[d] = sign; log_eff[d] = np.log(eff)
+            y_edge[case[src] & case[dst], d] = sign
+            act_send[:, d] |= a_s; act_recv[:, d] |= a_r
+            continue
         pairs = [(design.senders[d][0], design.receivers[d][0])] if mode == "planted" else \
             [(s, r) for s in design.senders[d] for r in design.receivers[d] if s != r]
         a_s, a_r = plant_contact(rng, ct, src, dst, case, pairs, frac)
-        sign = 1 if eff > 1 else -1
         mult_l[np.ix_(a_s, design.pathway_ligands(d))] *= eff
         mult_r[np.ix_(a_r, design.pathway_receptors(d))] *= eff
         pm = np.zeros((K, K), bool)

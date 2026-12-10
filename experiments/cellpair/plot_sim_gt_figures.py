@@ -29,8 +29,8 @@ import sim_gt_generator as gen  # noqa: E402
 import summarize_sim_gt as ssg  # noqa: E402
 
 RES = HERE / "results_sim_gt"
-PALETTE = ["#4E79A7", "#E15759", "#2A9D8F", "#F28E2B", "#9C755F", "#B07AA1", "#76B7B2",
-           "#EDC948", "#59A14F", "#FF9DA7", "#BAB0AC", "#1F3A5F", "#8C564B"]
+PALETTE = ["#1B4965", "#4E79A7", "#E15759", "#2A9D8F", "#F28E2B", "#9C755F", "#B07AA1",
+           "#76B7B2", "#EDC948", "#59A14F", "#FF9DA7", "#BAB0AC", "#1F3A5F", "#8C564B"]
 EST_COLOR = dict(zip(ssg.P1_EST, PALETTE))
 H_COLOR = {"harmonics_seedtopic": "#4E79A7", "harmonics_model_free": "#F28E2B",
            "harmonics_celltype": "#BAB0AC"}

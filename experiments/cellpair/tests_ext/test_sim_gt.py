@@ -201,10 +201,12 @@ def test_futility_missing_row_counts_as_worst():
 
 def test_all_futile_exit_code(tmp_path):
     runs = tmp_path / "runs"
-    for scen, est_rows in (("null", [("seedtopic_mclr", {"pw_fdp": 1.0}),
+    for scen, est_rows in (("null", [("seedtopic_mclr_z", {"pw_fdp": 1.0}),
+                                     ("seedtopic_mclr", {"pw_fdp": 1.0}),
                                      ("seedtopic_rate", {"pw_fdp": 1.0})]),
                            ("niche_null", [("harmonics_seedtopic", {"csn_cell_frac": 1.0})]),
-                           ("sparse_03x", [("seedtopic_mclr", {"pw_power": 0.0, "pw_fdp": 1.0}),
+                           ("sparse_03x", [("seedtopic_mclr_z", {"pw_power": 0.0, "pw_fdp": 1.0}),
+                                           ("seedtopic_mclr", {"pw_power": 0.0, "pw_fdp": 1.0}),
                                            ("seedtopic_rate", {"pw_power": 0.0, "pw_fdp": 1.0})])):
         for seed in (0, 1):
             rd = runs / f"{scen}_s{seed}"
@@ -247,5 +249,31 @@ def test_single_epoch_seedtopic_smoke(tmp_path):
     m = json.loads((rd / "metrics.json").read_text())
     assert m["smoke"] is True
     assert {r["estimator"] for r in m["rows"]} == {"seedtopic_prop", "seedtopic_mclr",
-                                                   "seedtopic_rate", "model_free",
-                                                   "model_free_mclr"}
+                                                   "seedtopic_mclr_z", "seedtopic_rate",
+                                                   "model_free", "model_free_mclr"}
+
+
+def test_closure_trap_unshared_genes_and_tissue_wide():
+    d = gen.make_design()
+    for pw in (4, 11):
+        own_l, own_r = set(d.own_ligands(pw)), set(d.own_receptors(pw))
+        assert own_l and own_r
+        for other in range(gen.N_PATHWAYS):
+            if other == pw:
+                continue
+            assert not (own_l & set(d.pathway_ligands(other)))
+            assert not (own_r & set(d.pathway_receptors(other)))
+    sim = gen.simulate("closure_trap", 0, **SMALL)
+    assert (sim.truth["y_srp"][:, :, 4] == 1).all()
+    assert (sim.truth["y_srp"][:, :, 11] == 1).all()
+    assert set(np.flatnonzero(sim.truth["y_pw"])) == {4, 11}
+
+
+def test_mclr_z_location_and_scale_invariance():
+    rng = np.random.default_rng(7)
+    O = rng.normal(-2.5, 0.3, size=(6, 2, 16))
+    O_shift_scale = O.copy()
+    O_shift_scale[:, 1, :] = 1.25 * O[:, 1, :] - 0.4
+    Z0 = rb.mclr_z_transform(O)
+    Z1 = rb.mclr_z_transform(O_shift_scale)
+    assert np.allclose(Z0, Z1, atol=1e-6)

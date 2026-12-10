@@ -27,18 +27,31 @@ eval "$(micromamba shell hook -s bash)"
 CP=experiments/cellpair
 RES=${CP}/results_sim_gt
 SEEDS="${SIM_GT_SEEDS:-0 1 2 3 4}"
+PILLARS="${SIM_GT_PILLARS:-1 2 3}"
 MAX_PAR="${SIM_GT_PAR:-6}"
 TOOL_JOBS="${SIM_GT_TOOL_JOBS:-4}"
 P1="null depth_shift comp_shift closure_trap planted_2pw_med planted_4pw_mixed"
 P2="niche_null niche_pure_comm niche_comm_plus_noise"
 P3="sparse_03x sparse_01x gene_drop_30 gene_drop_50"
 
-echo "=== sim_gt start $(date) on $(hostname) git $(/usr/bin/git rev-parse HEAD) seeds [${SEEDS}] par ${MAX_PAR} ==="
+echo "=== sim_gt start $(date) on $(hostname) git $(/usr/bin/git rev-parse HEAD) pillars [${PILLARS}] seeds [${SEEDS}] par ${MAX_PAR} ==="
 
-# clean start: no results, caches or scores from earlier code versions
-rm -rf "${RES}/runs" "${RES}/logs" "${RES}/futility.json"
-rm -rf ${CP}/bench_ccc_cache/simgt_* ${CP}/bench_ccc_scores/simgt_*
+# clean start for the selected pillars: no stale results, caches or scores
+rm -f "${RES}/futility.json"
 mkdir -p "${RES}/runs" "${RES}/logs"
+SELECTED_SCENS=""
+for p in ${PILLARS}; do
+  case "${p}" in
+    1) SELECTED_SCENS="${SELECTED_SCENS} ${P1}" ;;
+    2) SELECTED_SCENS="${SELECTED_SCENS} ${P2}" ;;
+    3) SELECTED_SCENS="${SELECTED_SCENS} ${P3}" ;;
+    *) echo "unknown pillar ${p}"; exit 1 ;;
+  esac
+done
+for scen in ${SELECTED_SCENS}; do
+  rm -rf ${RES}/runs/${scen}_s* ${RES}/logs/${scen}_s*
+  rm -rf ${CP}/bench_ccc_cache/simgt_${scen}_s* ${CP}/bench_ccc_scores/simgt_${scen}_s*
+done
 
 micromamba activate seededntm
 python -m pytest ${CP}/tests_ext/test_sim_gt.py -q -p no:cacheprovider
@@ -84,7 +97,7 @@ pillar_open() {  # 0 if the pillar is still open according to the last futility 
 
 for seed in ${SEEDS}; do
   todo=()
-  for scen in ${P1} ${P2} ${P3}; do
+  for scen in ${SELECTED_SCENS}; do
     p=$(pillar_of "${scen}")
     if pillar_open "${p}"; then todo+=("${scen}"); else echo "skip ${scen} s${seed}: pillar ${p} futile"; fi
   done

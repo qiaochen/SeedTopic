@@ -43,6 +43,11 @@ Revision log:
               depth_shift (FDP 1) -> 5-seed mean >= 0.20 > 0.10. P1.closure_fdp: closure_trap
               FDP 0.80 (mclr, 10 calls for 2 true) and 0.87 (rate) -> mean >= 0.16 > 0.10.
               Pillars 2 and 3 continue.
+  2026-12-10  Pillars 2 and 3 passed all 5 seeds (backed up in _backups/sim_gt_v1_p2p3_complete/).
+              Pillar 1 fixes for v2 rerun: (1) added seedtopic_mclr_z ((O - median) / MAD) to
+              remove posterior temperature sharpening under depth_shift; (2) fixed closure_trap in
+              sim_gt_generator.py to boost only unshared pathway genes tissue-wide so the 14 null
+              pathways are strictly unchanged.
 
 Usage:
   python experiments/cellpair/run_sim_gt_benchmark.py --stage prepare --scenario null --seed 0
@@ -291,19 +296,36 @@ def call_metrics(sign_true: np.ndarray, mean: np.ndarray, called: np.ndarray, pr
             f"{prefix}_null_call_rate": float(called[~true].mean()) if (~true).any() else np.nan}
 
 
-def test_V(V: np.ndarray, sim: gen.SimData, mclr: bool) -> dict:
+def mclr_z_transform(mat: np.ndarray) -> np.ndarray:
+    """Robust location + scale (median / MAD) standardization across the last axis (pathways).
+    Cancels both additive compositional shifts and multiplicative posterior temperature sharpening
+    caused by sequencing-depth shifts.
+    """
+    mat = np.asarray(mat, dtype=np.float64)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        med = np.nanmedian(mat, axis=-1, keepdims=True)
+        mad = np.nanmedian(np.abs(mat - med), axis=-1, keepdims=True)
+    return (mat - med) / np.maximum(mad, 1e-6)
+
+
+def test_V(V: np.ndarray, sim: gen.SimData, norm: str | bool = "none") -> dict:
     """Pathway- and SRP-level paired tests of one estimator's V against the truth."""
     import cellpair_harmonics_study as ch
     from scipy.stats import spearmanr
 
+    if isinstance(norm, bool):
+        norm = "mclr" if norm else "none"
     if np.nanmin(V) < 0:
         raise ValueError("estimator V has negative entries")
     eps = eps_of(V)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         O = np.log(np.nanmean(V, axis=(2, 3)) + eps)
-    if mclr:
+    if norm == "mclr":
         O = ch.mclr_transform(O)
+    elif norm == "mclr_z":
+        O = mclr_z_transform(O)
     diff = O[:, 1] - O[:, 0]
     mean, sd, n, t_raw, t_mod, p_mod, d0 = ch.eb_paired_t(diff)
     q = ch.bh(p_mod)
@@ -322,10 +344,12 @@ def test_V(V: np.ndarray, sim: gen.SimData, mclr: bool) -> dict:
     out["pw_q"] = q.tolist()
 
     W = np.log(V + eps)
-    if mclr:
+    if norm == "mclr":
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             W = W - np.nanmedian(W, axis=-1, keepdims=True)
+    elif norm == "mclr_z":
+        W = mclr_z_transform(W)
     dW = (W[:, 1] - W[:, 0]).reshape(W.shape[0], -1)
     m2, *_ , t2, p2, _ = ch.eb_paired_t(dW)
     q2 = ch.bh(p2)
@@ -414,24 +438,25 @@ def stage_evaluate(rd: Path, methods: list[str], scores: Path, cache: Path = CAC
             if "seedtopic" in methods:
                 for k in ("seedtopic_prop", "seedtopic_rate"):
                     edge[k] = z[k]
-                Vs["seedtopic_prop"] = (edge_V(z["seedtopic_prop"], sim), False)
-                Vs["seedtopic_mclr"] = (Vs["seedtopic_prop"][0], True)
-                Vs["seedtopic_rate"] = (edge_V(z["seedtopic_rate"], sim), False)
+                Vs["seedtopic_prop"] = (edge_V(z["seedtopic_prop"], sim), "none")
+                Vs["seedtopic_mclr"] = (Vs["seedtopic_prop"][0], "mclr")
+                Vs["seedtopic_mclr_z"] = (Vs["seedtopic_prop"][0], "mclr_z")
+                Vs["seedtopic_rate"] = (edge_V(z["seedtopic_rate"], sim), "none")
             if "model_free" in methods:
                 edge["model_free"] = z["model_free"]
-                Vs["model_free"] = (edge_V(z["model_free"], sim), False)
-                Vs["model_free_mclr"] = (Vs["model_free"][0], True)
+                Vs["model_free"] = (edge_V(z["model_free"], sim), "none")
+                Vs["model_free_mclr"] = (Vs["model_free"][0], "mclr")
         for tool in EXTERNAL:
             if tool in methods:
                 V = external_V(tool, sim, scores, cache)
-                Vs[tool] = (V, False)
-                Vs[f"{tool}_mclr"] = (V, True)
+                Vs[tool] = (V, "none")
+                Vs[f"{tool}_mclr"] = (V, "mclr")
         if "commot" in methods:
             edge["commot"] = np.load(scores / run_name(sim.scenario, sim.seed) / "commot"
                                      / "plugin.npz")["real"]
-        for est, (V, mclr) in Vs.items():
-            r = {**base, "estimator": est, **test_V(V, sim, mclr)}
-            ek = "seedtopic_prop" if est == "seedtopic_mclr" else est
+        for est, (V, norm) in Vs.items():
+            r = {**base, "estimator": est, **test_V(V, sim, norm)}
+            ek = "seedtopic_prop" if est in ("seedtopic_mclr", "seedtopic_mclr_z") else est
             if ek in edge and sim.truth["y_pw"].any():
                 r.update(edge_metrics(edge[ek], sim))
             rows.append(r)
