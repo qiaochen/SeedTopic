@@ -92,7 +92,7 @@ def make_figure(out_paths: list[Path]) -> None:
     ax.set_xlim(0, 1000); ax.set_ylim(0, 1000); ax.set_aspect("equal")
     ax.set_xlabel("x (µm)"); ax.set_yticks([])
     ax.set_title("B. Step 2: Contact Planting (Pillar 1 & 3)\n(PW02 active edges y_edge=1, 70% active)")
-    ax.legend(ncol=1, fontsize=7, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.34),
+    ax.legend(ncol=1, fontsize=7, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.44),
               markerscale=1.4)
 
     # --- Panel C: Step 3 — Identical-layout communication niche (Pillar 2) ---
@@ -112,7 +112,7 @@ def make_figure(out_paths: list[Path]) -> None:
     ax.set_xlim(0, 1000); ax.set_ylim(0, 1000); ax.set_aspect("equal")
     ax.set_xlabel("x (µm)"); ax.set_yticks([])
     ax.set_title("C. Step 3: Pure Comm Niche (Pillar 2)\n(Ctrl & Case cell layout identical)")
-    ax.legend(ncol=1, fontsize=7, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.34),
+    ax.legend(ncol=1, fontsize=7, frameon=False, loc="lower center", bbox_to_anchor=(0.5, -0.44),
               markerscale=1.4)
 
     # --- Panel D: Step 4 — NB counts & sparsity regimes (1x -> 0.3x -> 0.1x) ---
@@ -134,7 +134,17 @@ def make_figure(out_paths: list[Path]) -> None:
             bbox=dict(boxstyle="round,pad=0.35", fc="#F5F7FA", ec="#CBD5E1"))
 
     fig.tight_layout()
-    fig.subplots_adjust(bottom=0.26, wspace=0.22)
+    fig.subplots_adjust(bottom=0.38, wspace=0.22)
+    fig.text(
+        0.5, 0.01,
+        "How to read the numbers (representative examples):  "
+        "A: 15% mixing = 300/2,000 cells reassigned across patches; k=6 = 6 nearest neighbors/cell (12k edges/slice).  "
+        "B: L×4 / R×4 = 4× expected count in 70% of contacting sender–receiver cells (y_edge=1).\n"
+        "C: 25% disk = ~500/2,000 Case cells in planted niche (y_niche=1, 6× PW05/12, identical cell layout to Control).  "
+        "D: 0.1× depth = 10% baseline UMIs (~150 UMIs/cell, ~3 LR UMIs/edge); NB size=5 = overdispersion.",
+        ha="center", va="bottom", fontsize=8.0, color="#334155",
+        bbox=dict(boxstyle="round,pad=0.35", fc="#F8FAFC", ec="#CBD5E1"),
+    )
     for p in out_paths:
         p.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(p, dpi=220, bbox_inches="tight")

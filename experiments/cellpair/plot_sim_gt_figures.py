@@ -75,6 +75,15 @@ def fig_p1(df: pd.DataFrame, out: Path):
              "sender-receiver-pathway AUROC", 0.5)
     axes[0].legend(ncol=7, fontsize=7, frameon=False, loc="upper left", bbox_to_anchor=(0, 1.32))
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.14)
+    fig.text(
+        0.5, 0.01,
+        "Reading the numbers (mean bar + seed dots, dashed line = threshold):  "
+        "FDP = false-discovery proportion at BH q<0.05 (e.g., 0.10 = 10% of called pathways are false; target <=0.10);  "
+        "power = fraction of planted pathways called with correct sign (e.g., 1.0 = all planted detected);  "
+        "SRP AUROC = sender-receiver-pathway ranking accuracy (0.5 = random, 1.0 = perfect).",
+        ha="center", va="bottom", fontsize=7.5, color="#334155",
+    )
     fig.savefig(out, dpi=200)
     plt.close(fig)
 
@@ -131,6 +140,14 @@ def fig_p2(df: pd.DataFrame, out: Path, res: Path, seed: int):
     axes = [fig.add_subplot(gs[1, k]) for k in range(4)]
     _example_panel(axes, res, "niche_pure_comm", seed)
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.09)
+    fig.text(
+        0.5, 0.01,
+        "Reading the numbers (bars = 5-seed mean, dots = seeds):  "
+        "e.g., F1 = 0.92 means 92% harmonic precision/recall overlap between discovered CSN cells and the true 25% planted niche disk (y_niche);  "
+        "CSN cell fraction (null) = fraction of Case cells miscalled when no niche exists (dashed line = 0.10 limit).",
+        ha="center", va="bottom", fontsize=7.5, color="#334155",
+    )
     fig.savefig(out, dpi=200)
     plt.close(fig)
 
@@ -159,6 +176,15 @@ def fig_p3(df: pd.DataFrame, out: Path):
     axes[0].legend(fontsize=6, frameon=False, ncol=2)
     fig.suptitle("Pillar 3: robustness to sequencing depth and gene-panel dropout")
     fig.tight_layout()
+    fig.subplots_adjust(bottom=0.28)
+    fig.text(
+        0.5, 0.01,
+        "Reading the numbers (mean ± sd over 5 seeds):  "
+        "depth 0.1x = 10% baseline UMIs (~150 UMIs/cell); drop 50% = ~44% LR genes removed;  "
+        "power 1.0 = 2/2 planted pathways called (BH q<0.05); FDP 0.10 = 10% false calls; "
+        "edge AUROC 0.70 = 70% prob. a true active edge scores above an inactive edge of the same type pair.",
+        ha="center", va="bottom", fontsize=7.3, color="#334155",
+    )
     fig.savefig(out, dpi=200)
     plt.close(fig)
 

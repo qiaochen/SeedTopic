@@ -1033,8 +1033,8 @@ def slide_23_sim_results(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Pillar 2 (left, 5 seeds): Identical Ctrl/Case cell layout -> Raw Harmonics fails (F1 = 0.008), while SeedTopic + Harmonics recovers the planted niche (F1 = 0.924, 6/6 pts, 0.000 null CSNs) and avoids Model-free over-expansion under 20% spillover (ARI 0.087 vs 0.044).",
-            "Pillar 3 (right, 5 seeds): At 0.1× sparsity, SeedTopic leads edge AUROC (0.703 vs Model-free 0.626, COMMOT 0.622); at 30%–50% gene dropout, seedtopic_mclr/mclr_z keep 90%–100% power & 0.000–0.133 FDP while LIANA+/CellChat/COMMOT drop to 0%–40% power.",
+            "Reading Pillar 2 numbers (left, 5 seeds): e.g., F1 = 0.924 = spot-level overlap of discovered CSN cells with the true 25% niche mask (y_niche); 6/6 pts = niche recovered at ≥50% recall in all 6 patients; 0.000 null CSN = 0% false calls when no niche exists (Raw Harmonics F1 = 0.008; under 20% spillover, SeedTopic ARI = 0.087 vs Model-free 0.044).",
+            "Reading Pillar 3 numbers (right, 5 seeds): e.g., power = 1.000 = both planted pathways (2/2) called at BH q < 0.05 in all 5 seeds; FDP = 0.067 = 6.7% of calls are false positives; edge AUROC = 0.703 (0.1× depth) = prob. a true active edge scores above an inactive edge (vs Model-free 0.626, COMMOT 0.622); 30%–50% dropout: seedtopic_mclr/mclr_z keep 90%–100% power & 0.000–0.133 FDP while LIANA+/CellChat/COMMOT drop to 0%–40%.",
         ],
         takeaway_lines=[
             "mCLR / mCLR-z is essential: raw simplex theta suffers 0.61–0.74 FDP, while mCLR / mCLR-z drops FDP to 0.000–0.067 with ~1.00 AUROC/AUPRC.",
