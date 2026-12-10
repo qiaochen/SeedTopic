@@ -351,49 +351,60 @@ def fig4_multicohort() -> None:
 
 
 def fig5_finest() -> None:
-    """FineST Visium HD super-resolution benchmark (100k spots vs measured 8 um GT)."""
-    pm = pd.read_csv(ROOT / "finest_P2CRC" / "pair_matrix_recovery.csv")
+    """FineST Visium HD super-resolution benchmark (all 6 methods on pair matrix + spot-level recovery & Moran's I)."""
+    ext_fn = pd.read_csv(ROOT / "external_ccc_multicohort" / "finest_P2CRC" / "finest_external_summary.csv").set_index("method")
     sr = pd.read_csv(ROOT / "finest_P2CRC" / "spatial_recovery.csv")
     mi = pd.read_csv(ROOT / "finest_P2CRC" / "morans_i.csv")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 4.55), gridspec_kw={"width_ratios": [1.18, 1.0]})
 
-    # Panel A: Sender -> Receiver matrix recovery (16 um -> FineST 8 um)
-    res_order = ["finest_P2_016um", "finest_P2_imputed"]
-    res_labels = ["16 µm Visium HD", "FineST 8 µm\n(super-resolved)"]
-    est_specs = [
-        ("seedtopic_prop", "SeedTopic (θ)", C_NAVY, "o"),
-        ("seedtopic_rate", "SeedTopic (rate)", C_TEAL, "s"),
-        ("model_free", "Raw L×R (model-free)", C_CORAL, "^"),
+    # Panel A: All 6 CCC methods (16 um -> FineST 8 um vs each method's own measured 8 um GT)
+    res_labels = ["16 µm Visium HD\n(measured)", "FineST 8 µm\n(super-resolved)"]
+    method_specs = [
+        ("SeedTopic (theta)", "SeedTopic (θ)", C_NAVY, "o", 3.0, 9.0),
+        ("commot_native", "COMMOT", C_TEAL, "s", 2.1, 7.0),
+        ("Raw LxR (model_free)", "Raw L×R", C_CORAL, "^", 2.1, 7.2),
+        ("cellchat_native", "CellChat v2", "#6366F1", "D", 1.9, 6.5),
+        ("cpdb_native", "CellPhoneDB", C_SLATE, "v", 1.9, 6.8),
+        ("liana_native", "LIANA+", C_AMBER, "P", 1.9, 7.2),
     ]
-    x = np.array([0, 1])
-    offsets = {
-        ("seedtopic_prop", 0): (-0.015, "top"),
-        ("seedtopic_prop", 1): (+0.015, "bottom"),
-        ("seedtopic_rate", 0): (+0.014, "bottom"),
-        ("seedtopic_rate", 1): (+0.014, "bottom"),
-        ("model_free", 0): (+0.015, "bottom"),
-        ("model_free", 1): (-0.016, "top"),
+    x = np.array([0.0, 1.0])
+    # Careful vertical label offsets at x=1 to avoid any overlap
+    right_y_nudge = {
+        "SeedTopic (theta)": +0.005,
+        "commot_native": +0.014,
+        "Raw LxR (model_free)": -0.008,
+        "cellchat_native": -0.012,
+        "cpdb_native": -0.016,
+        "liana_native": +0.000,
     }
-    for est, label, col, mk in est_specs:
-        vals = [
-            float(pm[(pm["input"] == r) & (pm["estimator"] == est)]["pearson"].values[0])
-            for r in res_order
-        ]
-        ax1.plot(x, vals, marker=mk, markersize=9, linewidth=2.6, color=col, label=label, zorder=4)
-        for xi, v in zip(x, vals):
-            dy, va = offsets[(est, xi)]
-            ax1.text(xi, v + dy, f"{v:.3f}", ha="center", va=va,
-                     fontsize=10.5, fontweight="bold", color=col)
+    left_y_nudge = {
+        "SeedTopic (theta)": -0.025,
+        "commot_native": +0.022,
+        "Raw LxR (model_free)": +0.022,
+        "cellchat_native": -0.024,
+        "cpdb_native": -0.024,
+        "liana_native": +0.024,
+    }
+    for key, label, col, mk, lw, ms in method_specs:
+        r16 = float(ext_fn.loc[key, "pearson_16um_vs_8umGT"])
+        rfn = float(ext_fn.loc[key, "pearson_finest_vs_8umGT"])
+        sfn = float(ext_fn.loc[key, "spearman_finest_vs_8umGT"])
+        ax1.plot(x, [r16, rfn], marker=mk, markersize=ms, linewidth=lw, color=col,
+                 zorder=5 if key == "SeedTopic (theta)" else 4)
+        ax1.text(-0.04, r16 + left_y_nudge[key], f"{r16:.2f}", ha="right", va="center",
+                 fontsize=8.6, fontweight="bold" if key == "SeedTopic (theta)" else "normal", color=col)
+        ax1.text(1.04, rfn + right_y_nudge[key], f"{label}: {rfn:.3f} (ρ={sfn:.2f})",
+                 ha="left", va="center", fontsize=8.8,
+                 fontweight="bold" if key == "SeedTopic (theta)" else "normal", color=col)
 
     ax1.set_xticks(x)
-    ax1.set_xticklabels(res_labels, fontsize=11)
-    ax1.set_xlim(-0.35, 1.35)
-    ax1.set_ylim(0.60, 1.00)
-    ax1.set_ylabel("Pearson r vs measured 8 µm GT\n(1,898 sender→receiver×pathway entries)")
+    ax1.set_xticklabels(res_labels, fontsize=10.5)
+    ax1.set_xlim(-0.24, 1.88)
+    ax1.set_ylim(0.28, 1.00)
+    ax1.set_ylabel("Pearson r vs own measured 8 µm GT\n(sender→receiver×pathway matrix)")
     ax1.grid(axis="y", linestyle="--", alpha=0.35, zorder=0)
-    ax1.legend(frameon=False, loc="lower right")
-    ax1.set_title("A. FineST improves SeedTopic, degrades Raw L×R", pad=10, loc="left")
+    ax1.set_title("A. All 6 CCC methods: 16 µm → FineST 8 µm recovery", pad=10, loc="left")
 
     # Panel B: Spatial communication map recovery (FineST 8 um vs 8 um GT) & Moran's I
     sr_f = sr[sr["input"] == "finest_P2_imputed"]
@@ -419,14 +430,14 @@ def fig5_finest() -> None:
                  ha="center", va="bottom", fontweight="bold", fontsize=11, color=C_CORAL)
 
     ax2.set_xticks(xm)
-    ax2.set_xticklabels(metrics, fontsize=10.5)
+    ax2.set_xticklabels(metrics, fontsize=10.2)
     ax2.set_ylim(0, 0.92)
     ax2.set_ylabel("Mean score across 13 shared pathways")
     ax2.grid(axis="y", linestyle="--", alpha=0.35, zorder=0)
-    ax2.legend(frameon=False, loc="upper left")
-    ax2.set_title("B. Spot-level spatial recovery & coherence (100k spots)", pad=10, loc="left")
+    ax2.legend(frameon=False, loc="upper left", fontsize=9.5)
+    ax2.set_title("B. Spot-level map recovery & coherence (100k spots)", pad=10, loc="left")
 
-    fig.tight_layout(w_pad=2.4)
+    fig.tight_layout(w_pad=2.0)
     fig.savefig(OUT / "pi_fig5_finest.png", bbox_inches="tight")
     plt.close(fig)
 

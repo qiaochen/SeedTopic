@@ -934,12 +934,12 @@ def slide_16_finest(prs: Presentation) -> None:
     add_figure_footer(
         s,
         read_lines=[
-            "Panel A (y-axis): Pearson r across 1,898 (sender→receiver, pathway) entries vs measured 8 µm GT.",
-            "Panel B (y-axis): mean Pearson r across 100k spots (left) & spatial autocorrelation Moran's I (right).",
+            "Panel A: All 6 methods — each method's 16 µm / FineST 8 µm pair matrix vs its own measured 8 µm GT (Pearson r & Spearman ρ).",
+            "Panel B: Spot-level 100k-spot map recovery & Moran's I (cluster-level LIANA+/CellPhoneDB/CellChat output pair matrices only).",
         ],
         takeaway_lines=[
-            "FineST 8 µm boosts SeedTopic (0.687 → 0.919) while hurting raw L×R (0.827 → 0.769).",
-            "Spot-level spatial map recovery: SeedTopic 0.444 vs raw L×R collapse (0.020); 2.8× Moran's I.",
+            "SeedTopic ranks #1 on both Pearson (0.919, +0.23) & Spearman (0.763), while Raw L×R (−0.06) & CellPhoneDB (−0.11) degrade.",
+            "Spot-level spatial map recovery: SeedTopic 0.444 vs raw L×R collapse (0.020, 22×); 2.8× higher Moran's I (0.692 vs 0.249).",
         ],
     )
     add_notes(s, """
