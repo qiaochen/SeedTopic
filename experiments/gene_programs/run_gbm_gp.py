@@ -388,7 +388,7 @@ def main() -> None:
     for method in a.methods:
         logger.info("Running method=%s on GBM task=%s", method, a.task)
         if method == "seedtopic":
-            res = gpb.run_seedtopic(adata, seeds_dict, n_unseeded=0, device=a.device)
+            res = gpb.run_seedtopic(adata, seeds_dict, n_unseeded=0, device=a.device, gp_bg_alr=True)
         elif method == "score_genes":
             res = gpb.run_score_genes(adata, seeds_dict)
         elif method == "aucell":

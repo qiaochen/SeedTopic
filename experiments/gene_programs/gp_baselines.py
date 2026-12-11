@@ -109,6 +109,7 @@ def run_seedtopic(
     n_epochs: int = CANONICAL_ST["n_epochs"],
     device: str = "cuda:0",
     work_dir: Path | None = None,
+    gp_bg_alr: bool = False,
 ) -> GPResult:
     """Fit canonical SeedTopic on raw-count spatial AnnData with seeded (+ optional unseeded) GP topics.
 
@@ -153,19 +154,35 @@ def run_seedtopic(
     a.obsm["seedtopic_input_rep"] = rep
 
     # Canonical topic prior: standard (temperature=0.8), strictly indexed by topic_index
-    prior_seeded = compute_topic_prior(a, seeds_full, temperature=CANONICAL_ST["temperature"])
-    if n_unseeded > 0:
-        unseeded_mass = np.full((a.n_obs, n_unseeded), 1.0 / K_total, dtype=np.float64)
-        topic_prior = np.hstack([prior_seeded * (K_seeded / K_total), unseeded_mass])
-        topic_prior = topic_prior / np.maximum(topic_prior.sum(axis=1, keepdims=True), 1e-12)
-        for u in range(int(n_unseeded)):
-            seeds_full[f"DeNovo_{u}"] = {"features": [], "genes": [], "topic_index": K_seeded + u}
+    from scipy.special import softmax as scipy_softmax
+    K_model = K_total + (1 if gp_bg_alr else 0)
+    if gp_bg_alr:
+        # Scale-invariant log1p per-program z-scored prior + 0-logit unseeded Background topic
+        lib_p = np.maximum(X_dense.sum(axis=1, keepdims=True), 1.0)
+        X_log_p = np.log1p(X_dense / lib_p * 1e4)
+        g2i_p = {g: i for i, g in enumerate(var_names)}
+        raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
+        for idx, pname in enumerate(seeded_names):
+            fidx = [g2i_p[g] for g in seeds_full[pname]["genes"]]
+            raw_s[:, idx] = X_log_p[:, fidx].mean(axis=1)
+        z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
+        z_all = np.hstack([z_s, np.zeros((a.n_obs, 1), dtype=np.float64)])
+        topic_prior = scipy_softmax(z_all / CANONICAL_ST["temperature"], axis=1)
+        seeds_full["Background"] = {"features": [], "genes": [], "topic_index": K_seeded}
     else:
-        topic_prior = prior_seeded
+        prior_seeded = compute_topic_prior(a, seeds_full, temperature=CANONICAL_ST["temperature"])
+        if n_unseeded > 0:
+            unseeded_mass = np.full((a.n_obs, n_unseeded), 1.0 / K_total, dtype=np.float64)
+            topic_prior = np.hstack([prior_seeded * (K_seeded / K_total), unseeded_mass])
+            topic_prior = topic_prior / np.maximum(topic_prior.sum(axis=1, keepdims=True), 1e-12)
+            for u in range(int(n_unseeded)):
+                seeds_full[f"DeNovo_{u}"] = {"features": [], "genes": [], "topic_index": K_seeded + u}
+        else:
+            topic_prior = prior_seeded
 
     # Per-spot Dirichlet alpha (base_alpha=199, floor=0.8)
     per_spot_ent = scipy_entropy(topic_prior, axis=1)
-    max_ent = np.log(K_total)
+    max_ent = np.log(K_model)
     confidence = np.clip(1.0 - per_spot_ent / max_ent, 0.0, 1.0)
     alpha_np = (
         CANONICAL_ST["base_alpha"]
@@ -182,7 +199,7 @@ def run_seedtopic(
         seeds_json.write_text(json.dumps(seeds_full))
         exp_data = preprocess_ST(
             adata=a,
-            n_topics=K_total,
+            n_topics=K_model,
             input_rep=rep,
             out_counts=X_dense,
             out_normal=None,
@@ -191,7 +208,7 @@ def run_seedtopic(
         )
         df_topic = rpa.run_perspot_dirichlet(
             exp_data,
-            K_total,
+            K_model,
             str(tmp),
             alpha_np,
             run_device,
@@ -200,10 +217,19 @@ def run_seedtopic(
             batch_size=CANONICAL_ST["batch_size"],
             seed=CANONICAL_ST["seed"],
         )
-        theta = df_topic.to_numpy(dtype=np.float32)
+        theta_raw = df_topic.to_numpy(dtype=np.float32)
     finally:
         if work_dir is None:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    if gp_bg_alr:
+        eps = 1e-6
+        theta = (
+            np.log(np.clip(theta_raw[:, :K_seeded], eps, None))
+            - np.log(np.clip(theta_raw[:, K_seeded : K_seeded + 1], eps, None))
+        ).astype(np.float32)
+    else:
+        theta = theta_raw
 
     # Full-genome program loadings (for held-out gene recovery without modifying wt_fusion_top_seed=1.0):
     # Compute correlation between each learned program usage theta[:, k] and log1p normalized expression
@@ -221,7 +247,7 @@ def run_seedtopic(
         loadings=beta,
         program_names=all_names,
         runtime_s=round(time.time() - t0, 2),
-        meta={"canonical": CANONICAL_ST, "n_epochs": int(n_epochs), "early_stop": early_stop},
+        meta={"canonical": CANONICAL_ST, "n_epochs": int(n_epochs), "early_stop": early_stop, "gp_bg_alr": gp_bg_alr},
     )
 
 
