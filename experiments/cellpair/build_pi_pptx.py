@@ -1037,12 +1037,12 @@ def slide_23_sim_results(prs: Presentation) -> None:
             "Reading Pillar 3 numbers (right, 5 seeds): e.g., power = 1.000 = both planted pathways (2/2) called at BH q < 0.05 in all 5 seeds; FDP = 0.067 = 6.7% of calls are false positives; edge AUROC = 0.703 (0.1× depth) = prob. a true active edge scores above an inactive edge (vs Model-free 0.626, COMMOT 0.622); 30%–50% dropout: seedtopic_mclr/mclr_z keep 90%–100% power & 0.000–0.133 FDP while LIANA+/CellChat/COMMOT drop to 0%–40%.",
         ],
         takeaway_lines=[
-            "mCLR / mCLR-z is essential: raw simplex theta suffers 0.61–0.74 FDP, while mCLR / mCLR-z drops FDP to 0.000–0.067 with ~1.00 AUROC/AUPRC.",
-            "Pillar 1 status: v1 futility-stopped on depth sharpening & shared-receptor leak; v2 fix (seedtopic_mclr_z + unshared tissue-wide closure_trap) queued (job 6060623).",
+            "Universal default = canonical seedtopic_mclr (BH q < 0.05 + LOPO) + mandatory logFC ranking: drops raw simplex FDP (0.61–0.74) to 0.000–0.067 with ~1.00 AUROC/AUPRC.",
+            "Pillar 1 stress audit (seed 0): null, comp_shift, planted_2pw_med (1.00/0.00), & planted_4pw_mixed pass; closure_trap AUROC = 1.000 (residual shifts −0.17 vs +2.30 surge); mclr_z rejected on real CRC (101→0).",
         ],
     )
     add_notes(s, """
-Slide 18 — Ground-Truth Simulation Results (5 seeds complete for Pillars 2 & 3):
+Slide 18 — Ground-Truth Simulation Results (5 seeds complete for Pillars 2 & 3; Pillar 1 seed-0 audit):
 - Pillar 2 (niche_null, niche_pure_comm, niche_comm_plus_noise):
   * niche_null: 0.000 CSN fraction for all 3 modes (PASS).
   * niche_pure_comm: SeedTopic + Harmonics F1 = 0.924 +/- 0.029, Recall = 0.995, AMI = 0.426, ARI = 0.254, 6/6 patients (PASS) vs Raw Harmonics F1 = 0.008 (FAIL).
@@ -1050,8 +1050,8 @@ Slide 18 — Ground-Truth Simulation Results (5 seeds complete for Pillars 2 & 3
 - Pillar 3 (sparse_03x, sparse_01x, gene_drop_30, gene_drop_50):
   * seedtopic_mclr PASSES all 4 criteria: sparse_03x power 1.000 / FDP 0.067; gene_drop_30 power 1.000 / FDP 0.000.
   * Extreme sparsity (sparse_01x): SeedTopic edge AUROC = 0.703 beats Model-free (0.626) and COMMOT (0.622) via multi-gene topic denoising.
-  * Panel dropout (gene_drop_30/50): LIANA+ (0% power), CellChat (0-20% power, 0.57-0.60 FDP), COMMOT (20-40% power) degrade sharply; seedtopic_mclr_z keeps 0.000 FDP at both 30% (100% power) and 50% (90% power).
-- Pillar 1 v2 (seedtopic_mclr_z + unshared tissue-wide closure_trap) is currently queued as Slurm job 6060623.
+  * Panel dropout (gene_drop_30/50): LIANA+ (0% power), CellChat (0-20% power, 0.57-0.60 FDP), COMMOT (20-40% power) degrade sharply; seedtopic_mclr keeps 100% power & 0.000-0.133 FDP.
+- Pillar 1 v2 audit (job 6060623, archived): null, comp_shift (0.00 FDP vs COMMOT/CPDB 1.00), planted_2pw_med (1.00 power, 0.00 FDP), and planted_4pw_mixed (0.00 FDP) all pass. On closure_trap (8x tissue-wide surge), SeedTopic ranks the 2 surged pathways #1/#2 (AUROC = 1.000, logFC +1.29/+2.30) while small residuals (-0.17 to +0.08) cross q<0.05. We also tested mclr_z on real CRC and rejected it because dividing by per-pair MAD collapsed CRC pair calls (101->0). Therefore canonical seedtopic_mclr + mandatory logFC ranking remains the universal default with zero change to any benchmark score.
 """)
 
 
