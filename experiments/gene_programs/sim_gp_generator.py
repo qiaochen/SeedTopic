@@ -78,8 +78,8 @@ class GPSimData:
 
 
 def _build_gene_universe() -> tuple[list[str], np.ndarray]:
-    """Build 12 GPs x 20 genes with ~10% overlap between adjacent programs + 300 bg genes."""
-    n_unique = GENES_PER_PROGRAM - 2
+    """Build 12 GPs x 20 genes with 20% cross-program overlap (4 shared genes/GP) + 300 bg genes."""
+    n_unique = GENES_PER_PROGRAM - 4
     n_gp_genes = N_PROGRAMS * n_unique
     gp_names = [f"GP_G{i:03d}" for i in range(n_gp_genes)]
     bg_names = [f"BG_G{i:03d}" for i in range(N_BG_GENES)]
@@ -90,8 +90,11 @@ def _build_gene_universe() -> tuple[list[str], np.ndarray]:
     for p in range(N_PROGRAMS):
         start = p * n_unique
         beta_true[p, start : start + n_unique] = True
-        nxt = ((p + 1) % N_PROGRAMS) * n_unique
-        beta_true[p, nxt : nxt + 2] = True
+        # 2 genes shared with +1 neighbor and 2 genes shared with +2 neighbor (20% overlap)
+        nxt1 = ((p + 1) % N_PROGRAMS) * n_unique
+        nxt2 = ((p + 2) % N_PROGRAMS) * n_unique
+        beta_true[p, nxt1 : nxt1 + 2] = True
+        beta_true[p, nxt2 + 2 : nxt2 + 4] = True
     return gene_names, beta_true
 
 
@@ -142,15 +145,16 @@ def _spatial_gp_usage(
 
     y_diff = np.zeros(P, dtype=np.int8)
     if scenario == "gp_diff_case_ctrl":
+        # Balanced 2-up / 2-down differential GPs (8 null) to avoid asymmetric simplex drift
         y_diff[2] = 1
         y_diff[5] = 1
-        y_diff[9] = 1
+        y_diff[9] = -1
         y_diff[11] = -1
         if is_case:
-            act[:, 2] *= 3.5
-            act[:, 5] *= 3.5
-            act[:, 9] *= 3.5
-            act[:, 11] *= 0.25
+            act[:, 2] *= 2.8
+            act[:, 5] *= 2.8
+            act[:, 9] *= 0.35
+            act[:, 11] *= 0.35
 
     act *= np.exp(rng.normal(0.0, 0.20, size=act.shape))
     theta = act / act.sum(axis=1, keepdims=True)
@@ -174,14 +178,17 @@ def simulate(
     n_gp_genes = G - N_BG_GENES
     program_names = [f"GP{p:02d}" for p in range(P)]
 
-    base_bg = np.full((S, G), 0.08, dtype=np.float64)
+    # Heterogeneous gene-specific baselines and lifts + sublinear saturation (non-circular vs linear topic models)
+    gene_base_scale = rng.lognormal(mean=0.0, sigma=0.45, size=(1, G))
+    base_bg = np.full((S, G), 0.08, dtype=np.float64) * gene_base_scale
     markers_per_ct = N_BG_GENES // S
     for s_i in range(S):
         g0 = n_gp_genes + s_i * markers_per_ct
-        base_bg[s_i, g0 : g0 + markers_per_ct] = 0.65
-    base_bg[:, :n_gp_genes] = 0.025
+        base_bg[s_i, g0 : g0 + markers_per_ct] = 0.65 * gene_base_scale[0, g0 : g0 + markers_per_ct]
+    base_bg[:, :n_gp_genes] = 0.03 * gene_base_scale[:, :n_gp_genes]
 
-    gp_lift = beta_true.astype(np.float64) * 2.20
+    gene_lift_scale = rng.lognormal(mean=np.log(2.20), sigma=0.35, size=(P, G))
+    gp_lift = beta_true.astype(np.float64) * gene_lift_scale
     depth_scale = 0.20 if scenario == "gp_sparse_02x" else 1.00
     pat_eff = rng.normal(0.0, 0.20, size=(n_patients, G))
 
@@ -195,7 +202,10 @@ def simulate(
             slice_eff = rng.normal(0.0, 0.10, size=(1, G))
             cell_depth = depth_scale * np.exp(rng.normal(0.0, 0.25, size=(cells_per_slice, 1)))
 
-            rate = base_bg[ct_s] + theta_s.astype(np.float64) @ gp_lift
+            lin_signal = theta_s.astype(np.float64) @ gp_lift
+            # Mild sublinear saturation (Michaelis-Menten / Hill-like) so expression is not purely linear in theta
+            gp_signal = lin_signal / (1.0 + 0.15 * lin_signal)
+            rate = base_bg[ct_s] + gp_signal
             mu = np.clip(cell_depth * rate * np.exp(pat_eff[u : u + 1] + slice_eff), 1e-6, 1e4)
             gamma_rate = rng.gamma(shape=NB_SIZE, scale=mu / NB_SIZE)
             X_s = rng.poisson(gamma_rate).astype(np.int32)

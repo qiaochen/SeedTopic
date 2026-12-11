@@ -221,12 +221,10 @@ def evaluate_gp_result(res: gpb.GPResult, sim: gen.GPSimData) -> dict:
         for g in (0, 1):
             m = (sim.unit == u) & (sim.group == g)
             V[u, g] = U_prob[m].mean(axis=0)
-    eps = 0.05 * np.maximum(V.mean(axis=(0, 1)), 1e-9)
-    lc = np.log(V[:, 0] + eps[None, :])
-    lr = np.log(V[:, 1] + eps[None, :])
-    lc = lc - np.nanmedian(lc, axis=1, keepdims=True)
-    lr = lr - np.nanmedian(lr, axis=1, keepdims=True)
-    diffs = lr - lc  # Case (g=1) - Control (g=0)
+    # Median-centered paired log-fold-change (exact mCLR on paired ratio so global simplex scaling cancels)
+    eps = 1e-6
+    diffs = np.log(V[:, 1] + eps) - np.log(V[:, 0] + eps)
+    diffs = diffs - np.nanmedian(diffs, axis=1, keepdims=True)
 
     mean, _, _, _, _, p_mod, _ = chs.eb_paired_t(diffs)
     q = chs.bh(p_mod)

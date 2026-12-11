@@ -35,8 +35,8 @@ def test_simulator_all_scenarios_and_determinism():
             assert s1.heldout_mask.sum() > 0
             assert not (s1.heldout_mask & s1.seed_mask).any()
         if scen == "gp_diff_case_ctrl":
-            assert (s1.y_diff > 0).sum() == 3
-            assert (s1.y_diff < 0).sum() == 1
+            assert (s1.y_diff > 0).sum() == 2
+            assert (s1.y_diff < 0).sum() == 2
         if scen == "gp_null":
             assert (s1.y_diff == 0).all()
 
