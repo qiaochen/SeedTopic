@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=gp_sim_bench
-#SBATCH --partition=gpu_h100
+#SBATCH --partition=gpu
+#SBATCH --account=default
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=64G
