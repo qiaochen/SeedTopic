@@ -18,7 +18,7 @@ METRICS = [
     "F1", "Precision", "Recall", "AMI", "ARI", "AUPRC",
     "Pearson", "Spearman", "RMSE", "JSD",
     "beta_auprc", "beta_ndcg", "beta_recall20",
-    "morans_i", "diff_power", "diff_fdp", "diff_lopo_power", "diff_lopo_fdp", "runtime_s",
+    "morans_i", "diff_power", "diff_fdp", "diff_fpr", "diff_lopo_power", "diff_lopo_fdp", "runtime_s",
 ]
 
 ACTIVE_SCENARIOS = (
@@ -36,7 +36,7 @@ CRITERIA = [
     ("GP.drop50_beta","gp_seed_drop_50",    "beta_auprc",     ">=", 0.50, 1.0),
     ("GP.diff_pow",   "gp_diff_case_ctrl",  "diff_power",     ">=", 0.75, 1.0),
     ("GP.diff_fdp",   "gp_diff_case_ctrl",  "diff_fdp",       "<=", 0.10, 0.0),
-    ("GP.null_fdp",   "gp_null",            "diff_fdp",       "<=", 0.10, 0.0),
+    ("GP.null_fpr",   "gp_null",            "diff_fpr",       "<=", 0.05, 0.0),
 ]
 
 
@@ -46,6 +46,9 @@ def load_rows(res_root: Path) -> pd.DataFrame:
         doc = json.loads(p.read_text())
         for r in doc.get("rows", []):
             if r.get("scenario") in ACTIVE_SCENARIOS:
+                if "diff_fpr" not in r and "diff_n_calls" in r:
+                    r = dict(r)
+                    r["diff_fpr"] = float(r["diff_n_calls"]) / 12.0
                 rows.append(r)
     return pd.DataFrame(rows)
 
