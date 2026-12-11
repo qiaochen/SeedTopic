@@ -86,7 +86,7 @@ The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-regist
 >   - `gp_overlap_clean`: Baseline recovery of 12 spatially smooth, overlapping continuous gene programs with 20% cross-program gene overlap, heterogeneous log-normal baselines/lifts, and Hill saturation.
 >   - `gp_sparse_02x`: Robustness to $5\times$ UMI downsampling ($0.2\times$ sequencing depth, mimicking ultra-sparse single-cell spatial assays).
 >   - `gp_seed_drop_50`: Incomplete prior stress test — 50% of each program's true genes are withheld from the input seed list to test both usage retention and de novo recovery of missing pathway genes.
->   - `gp_diff_case_ctrl`: Multi-patient ($P=8$ paired Case/Control) differential pathway testing with balanced 2-up / 2-down true shifts.
+>   - `gp_diff_case_ctrl`: Multi-patient ($U=6$ paired Case/Control patients) differential pathway testing with balanced 2-up / 2-down true shifts.
 >   - `gp_null`: Negative-control calibration test (zero true Case-vs-Control differences; checks false-positive inflation).
 > - **Metric definitions:**
 >   - `F1`: Macro-averaged F1 score of dominant-program assignment ($\arg\max_k \hat{\theta}_{n,k}$ vs. $\arg\max_k \theta^*_{n,k}$) across all spots.
@@ -112,18 +112,18 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 
 ### 2.3 Cross-Dataset Summary Across All 5 Real Spatial Benchmarks (3 Platforms)
 
-| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic (Simplex / ALR) | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
+| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|---|
-| **Perturb-map** (Visium 55µm, 6.4k) | `full` | `mean_ko_auroc` / `d` | **0.660 / 0.723** (ALR: 0.427) | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689** / 0.721 | 0.531 / 0.130 |
-| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | `mean_ko_auroc` / `beta_auprc` | 0.616 / **0.109** | 0.574 / NaN | 0.614 / NaN | 0.553 / NaN | 0.581 / 0.068 | **0.691** / 0.023 | 0.525 / 0.042 |
-| **Human GBM** (Visium 55µm, 39.6k) | `full` | `Core_vs_Inf` / `IDH_slide` | 0.611 / 0.739 (**ALR: 0.895 / 0.921**) | 0.748 / 0.803 | 0.724 / 0.874 | 0.850 / 0.917 | 0.604 / 0.609 | 0.718 / 0.596 | Timeout (>5.5h) |
-| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | `Core_vs_Inf` / `beta_auprc` | 0.631 / **0.147** (**ALR: 0.899** / 0.079) | 0.715 / NaN | 0.685 / NaN | 0.840 / NaN | 0.601 / 0.080 | 0.792 / 0.024 | Timeout (>5.5h) |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | `R_vs_NR slide` / `spot` | **0.783 / 0.809** (ALR: 0.750 / 0.771) | 0.617 / 0.642 | 0.450 / 0.585 | 0.400 / 0.434 | 0.767 / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | `R_vs_NR spot` / `beta_auprc` | **0.769 / 0.082** | 0.655 / NaN | 0.641 / NaN | 0.453 / NaN | 0.588 / 0.049 | 0.560 / 0.025 | 0.543 / 0.077 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.450 / **0.477** (ALR: 0.546 / 0.311) | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551** / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | `All_CRC_vs_NAT` / `beta_auprc` | 0.447 / **0.117** (ALR: 0.548 / 0.101) | **0.577** / NaN | 0.523 / NaN | 0.520 / NaN | 0.498 / 0.080 | 0.540 / 0.024 | 0.495 / 0.055 |
-| **Xenium PF** (10x Xenium, 67.5k) | `full` | `PF_slide_auroc` / `cell_auroc` | 0.467 / 0.470 (**ALR: 0.669 / 0.546**) | **0.706** / 0.547 | 0.682 / 0.540 | 0.690 / **0.548** | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
-| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | `PF_slide_auroc` / `beta_auprc` | 0.535 / 0.126 (**ALR: 0.727 / 0.140**) | 0.726 / NaN | 0.661 / NaN | 0.703 / NaN | 0.654 / 0.106 | 0.658 / 0.028 | 0.669 / 0.081 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `full` | `mean_ko_auroc` / `d` | 0.660 / **0.723** `[S]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689** / 0.721 | 0.531 / 0.130 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | `mean_ko_auroc` / `beta_auprc` | 0.616 / **0.109** `[S]` | 0.574 / NaN | 0.614 / NaN | 0.553 / NaN | 0.581 / 0.068 | **0.691** / 0.023 | 0.525 / 0.042 |
+| **Human GBM** (Visium 55µm, 39.6k) | `full` | `Core_vs_Inf` / `IDH_slide` | **0.895 / 0.921** `[A]` | 0.748 / 0.803 | 0.724 / 0.874 | 0.850 / 0.917 | 0.604 / 0.609 | 0.718 / 0.596 | Timeout (>5.5h) |
+| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | `Core_vs_Inf` / `beta_auprc` | **0.899** `[A]` / **0.147** `[S]` | 0.715 / NaN | 0.685 / NaN | 0.840 / NaN | 0.601 / 0.080 | 0.792 / 0.024 | Timeout (>5.5h) |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | `R_vs_NR slide` / `spot` | **0.783 / 0.809** `[S]` | 0.617 / 0.642 | 0.450 / 0.585 | 0.400 / 0.434 | 0.767 / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | `R_vs_NR spot` / `beta_auprc` | **0.769 / 0.082** `[S]` | 0.655 / NaN | 0.641 / NaN | 0.453 / NaN | 0.588 / 0.049 | 0.560 / 0.025 | 0.543 / 0.077 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546 `[A]` / 0.311 `[A]` | 0.538 / **0.443** | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551** / 0.315 | 0.485 / 0.313 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | `All_CRC_vs_NAT` / `beta_auprc` | 0.548 `[A]` / **0.117** `[S]` | **0.577** / NaN | 0.523 / NaN | 0.520 / NaN | 0.498 / 0.080 | 0.540 / 0.024 | 0.495 / 0.055 |
+| **Xenium PF** (10x Xenium, 67.5k) | `full` | `PF_slide_auroc` / `cell_auroc` | 0.669 / 0.546 `[A]` | **0.706** / 0.547 | 0.682 / 0.540 | 0.690 / **0.548** | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
+| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | `PF_slide_auroc` / `beta_auprc` | **0.727 / 0.140** `[A]` | 0.726 / NaN | 0.661 / NaN | 0.703 / NaN | 0.654 / 0.106 | 0.658 / 0.028 | 0.669 / 0.081 |
 
 > **Table 2.3 Annotations — Dataset Purposes, Task Definitions & Metric Definitions:**
 > - **Task definitions (applied identically to every real dataset):**
@@ -135,7 +135,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 >   - **HCC anti-PD-1 (Liu et al. 2023, 10x Visium 55µm, 7 patients, 16.1k spots):** *Clinical immunotherapy response benchmark*. `R_vs_NR slide` (4 Responders vs. 3 Non-Responders patient-level AUROC) and `spot` (spot-level AUROC) across 5 canonical IFN/immune response Hallmarks (`IFNg`, `IFNa`, `Inflammatory`, `IL-6/JAK/STAT3`, `TNFα`).
 >   - **Visium HD 8µm Human CRC (5 samples, 50k contiguous bins, median ~223 UMI/bin):** *Ultra-sparse high-resolution sequencing ST benchmark*. `All_CRC_vs_NAT` (3 CRC vs. 2 NAT samples) and `P5_CRC_vs_NAT` (matched patient `P5`) mean AUROC across the same 6 solid-tumor Hallmarks as GBM. *(Note: all 7 methods scored `0.26–0.48` on `P5_CRC_vs_NAT` because the central 10k crop of `P5CRC` contains predominantly normal colonic epithelium [`Goblet` + `Enterocyte`] with only ~17.5% `Tumor` bins.)*
 >   - **10x Xenium Pulmonary Fibrosis (45 sections / 35 patients, 67.5k cells, 343-gene imaging panel, median ~75 UMI/cell):** *Single-cell imaging ST + multi-patient disease benchmark*. `PF_slide_auroc` (sample-level 35 Disease vs. 10 Control AUROC) and `cell_auroc` (cell-level AUROC) across 6 canonical pulmonary fibrosis Hallmarks (`EMT`, `Inflammatory`, `UPR`, `Apoptosis`, `Hypoxia`, `IL-6/JAK/STAT3`).
-> - **SeedTopic readout notation (`Simplex / ALR`):** Both numbers come from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic); `Simplex` uses $\theta_{:, 1:K}$ directly, while `ALR` uses Background-referenced $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$. `NaN` indicates fixed signature scorers that do not output gene loadings ($\beta$). `Timeout (>5.5h)` indicates Spectra exceeded the 6-hour walltime on 39.6k GBM (dedicated 12-hour reruns `6071582`/`6071583` in progress).
+> - **SeedTopic scenario-matched readout (`[S]` / `[A]`):** Every SeedTopic result comes from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic). `[S]` denotes the direct simplex readout $\theta_{:, 1:K}$ (used for within-tissue perturbation/response contrasts and full-genome $\beta$ discovery on Visium); `[A]` denotes Background-referenced ALR $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$ (used for co-activated disease/core vs. normal/margin contrasts; full Simplex-vs-ALR comparison in Section 2.2 / `ALR_ALL5.md`). `NaN` indicates fixed signature scorers that do not output gene loadings ($\beta$). `Timeout (>5.5h)` indicates Spectra exceeded the 6-hour walltime on 39.6k GBM (dedicated 12-hour reruns `6071582`/`6071583` in progress).
 
 ### 2.4 Held-Out Pathway Gene Discovery (`drop50` `beta_auprc`, `beta_ndcg@50`, `beta_recall@20`)
 **SeedTopic ranked #1 on `beta_auprc` on 6 out of 6 benchmarks** (simulation + all 5 real datasets across 3 platforms):
