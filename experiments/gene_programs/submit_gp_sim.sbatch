@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=gp_sim_bench
-#SBATCH --partition=gpu
+#SBATCH --partition=gpu_h100
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=16
 #SBATCH --mem=64G
 #SBATCH --time=08:00:00
 #SBATCH --output=experiments/gene_programs/logs/gp_sim_%j.out
@@ -11,13 +11,22 @@
 # Spatial Gene Program (GP) Simulation Benchmark (Stage 1)
 # - Seed-major execution order (seed 0..4 across all 6 scenarios)
 # - Clean start by default (wipes results_sim_gp before running)
+# - Uses direct python binary paths (immune to libmamba NFS lock contention)
 # - Runs NicheCompass & Spectra automatically if their isolated micromamba envs exist
 # - Runs --futility check after every seed and stops early if futile (exit code 3)
 set -eo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO_ROOT="${SLURM_SUBMIT_DIR:-$(pwd)}"
 cd "$REPO_ROOT"
 mkdir -p experiments/gene_programs/logs
+
+ENV_ROOT="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd"
+PY_ST="${ENV_ROOT}/seededntm/bin/python"
+PY_NC="${ENV_ROOT}/nichecompass/bin/python"
+PY_SP="${ENV_ROOT}/spectra/bin/python"
+# Fallback if micromamba created envs under default prefix
+[ ! -x "$PY_NC" ] && PY_NC="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/nichecompass/bin/python"
+[ ! -x "$PY_SP" ] && PY_SP="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/spectra/bin/python"
 
 OUT_DIR="experiments/gene_programs/results_sim_gp"
 rm -rf "$OUT_DIR"
@@ -34,15 +43,16 @@ SCENARIOS=(
 
 HAS_NICHECOMPASS=0
 HAS_SPECTRA=0
-micromamba env list | grep -qw nichecompass && HAS_NICHECOMPASS=1 || true
-micromamba env list | grep -qw spectra && HAS_SPECTRA=1 || true
-echo "Detected isolated envs: nichecompass=$HAS_NICHECOMPASS spectra=$HAS_SPECTRA"
+[ -x "$PY_NC" ] && HAS_NICHECOMPASS=1
+[ -x "$PY_SP" ] && HAS_SPECTRA=1
+echo "=== gp_sim_bench start $(date) on $(hostname) ==="
+echo "Detected isolated envs: nichecompass=$HAS_NICHECOMPASS ($PY_NC) spectra=$HAS_SPECTRA ($PY_SP)"
 
 for SEED in 0 1 2 3 4; do
-  echo "==================== SEED $SEED ===================="
+  echo "==================== SEED $SEED ($(date)) ===================="
   for SCEN in "${SCENARIOS[@]}"; do
-    echo "--- Running $SCEN seed=$SEED (core methods + SeedTopic) ---"
-    micromamba run -n seededntm python experiments/gene_programs/run_gp_benchmark.py \
+    echo "--- Running $SCEN seed=$SEED (SeedTopic + ScoreGenes + AUCell + UCell + NMF) ---"
+    "$PY_ST" experiments/gene_programs/run_gp_benchmark.py \
       --scenario "$SCEN" --seed "$SEED" \
       --methods seedtopic score_genes aucell ucell nmf \
       --out "$OUT_DIR" --device cuda:0
@@ -50,19 +60,19 @@ for SEED in 0 1 2 3 4; do
     RUN_DIR="$OUT_DIR/runs/${SCEN}_s${SEED}"
     if [[ "$HAS_NICHECOMPASS" -eq 1 ]]; then
       echo "--- Adding NicheCompass for $SCEN seed=$SEED ---"
-      micromamba run -n nichecompass python experiments/gene_programs/run_external_gp_method.py \
+      "$PY_NC" experiments/gene_programs/run_external_gp_method.py \
         --run-dir "$RUN_DIR" --method nichecompass
     fi
     if [[ "$HAS_SPECTRA" -eq 1 ]]; then
       echo "--- Adding Spectra for $SCEN seed=$SEED ---"
-      micromamba run -n spectra python experiments/gene_programs/run_external_gp_method.py \
+      "$PY_SP" experiments/gene_programs/run_external_gp_method.py \
         --run-dir "$RUN_DIR" --method spectra
     fi
   done
 
   echo "--- Futility check after seed $SEED ---"
   set +e
-  micromamba run -n seededntm python experiments/gene_programs/summarize_gp_benchmark.py \
+  "$PY_ST" experiments/gene_programs/summarize_gp_benchmark.py \
     --out "$OUT_DIR" --futility
   RC=$?
   set -e
@@ -75,4 +85,4 @@ for SEED in 0 1 2 3 4; do
   fi
 done
 
-echo "All 5 seeds completed successfully."
+echo "=== All 5 seeds completed successfully ($(date)) ==="

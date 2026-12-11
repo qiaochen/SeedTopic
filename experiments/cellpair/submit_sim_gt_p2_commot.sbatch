@@ -30,17 +30,21 @@ for scen in ${SCENS}; do
   rm -rf ${CP}/bench_ccc_cache/simgt_${scen}_s* ${CP}/bench_ccc_scores/simgt_${scen}_s*
 done
 
+ENV_ROOT="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/envs/chatdna-prd"
+PY_ST="${ENV_ROOT}/seededntm/bin/python"
+PY_COMMOT="${ENV_ROOT}/commot/bin/python"
+
 run_one() {
   local scen=$1 seed=$2 rn="simgt_${1}_s${2}"
   local log="${RES}/logs/${scen}_s${seed}_commot_p2.log"
   mkdir -p "${RES}/logs"
   {
     echo "--- ${scen} s${seed} start $(date) ---"
-    micromamba run -n seededntm python ${CP}/add_commot_pillar2.py \
+    "${PY_ST}" ${CP}/add_commot_pillar2.py \
       --stage export --scenario "${scen}" --seed "${seed}"
-    micromamba run -n commot python ${CP}/bench_ccc_tools.py \
+    "${PY_COMMOT}" ${CP}/bench_ccc_tools.py \
       --run "${rn}" --tool commot --jobs "${TOOL_JOBS}"
-    micromamba run -n seededntm python ${CP}/add_commot_pillar2.py \
+    "${PY_ST}" ${CP}/add_commot_pillar2.py \
       --stage harmonics --scenario "${scen}" --seed "${seed}"
     echo "--- ${scen} s${seed} done $(date) ---"
   } > "${log}" 2>&1
