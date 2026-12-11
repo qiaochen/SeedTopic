@@ -406,19 +406,38 @@ def run_nichecompass(
         seed=0,
     )
     model.train(n_epochs=int(n_epochs), n_epochs_all_gps=int(n_epochs // 2), batch_size=256)
-    usage = model.get_latent_representation(adata=a, only_active_gps=False).astype(np.float32)
-    # Extract learned decoder target loadings [K_total, G] if available
-    loadings = None
-    try:
-        loadings = model.get_gp_weights().T.astype(np.float32)
-    except Exception:
-        loadings = None
+    mu, _ = model.get_latent_representation(
+        adata=a, only_active_gps=False, return_mu_std=True
+    )
+    usage = np.asarray(mu, dtype=np.float32)
+
+    # Extract learned RNA decoder weights [2 * G, K_total] (first G = target/1-hop, second G = source/self)
+    # and orient each GP's sign using its own learned decoder weights (NB decoder uses softmax(z @ W.T),
+    # which is invariant to simultaneously flipping the sign of z_k and W_k).
+    gp_w = model.model.get_gp_weights(
+        only_masked_features=False, gp_type="all"
+    )[0].detach().cpu().numpy().astype(np.float32)
+    W_target = gp_w[: a.n_vars, :]
+    W_source = gp_w[a.n_vars :, :]
+    W_sign = W_source + W_target
+    loadings = W_source.T.copy()  # [K_total, G]
+
+    n_total = min(usage.shape[1], W_sign.shape[1], K_seeded + int(n_unseeded))
+    for k in range(n_total):
+        if k < K_seeded:
+            s = float(W_sign[mask[:, k] > 0, k].sum())
+        else:
+            top = np.argsort(-np.abs(W_sign[:, k]))[:20]
+            s = float(W_sign[top, k].sum())
+        if s < 0.0:
+            usage[:, k] *= -1.0
+            loadings[k, :] *= -1.0
 
     all_names = names + [f"NC_DeNovo_{i}" for i in range(int(n_unseeded))]
     return GPResult(
         method="nichecompass",
         usage=usage[:, : len(all_names)],
-        loadings=loadings[: len(all_names)] if loadings is not None else None,
+        loadings=loadings[: len(all_names)],
         program_names=all_names,
         runtime_s=round(time.time() - t0, 2),
         meta={"n_epochs": int(n_epochs), "n_addon_gp": int(n_unseeded)},
