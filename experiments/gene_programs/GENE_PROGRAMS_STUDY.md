@@ -56,6 +56,22 @@ The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-regist
 
 *(Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
+> **Table 2.1 Annotations — Simulation Scenarios & Metric Definitions:**
+> - **Scenario purposes:**
+>   - `gp_overlap_clean`: Baseline recovery of 12 spatially smooth, overlapping continuous gene programs with 20% cross-program gene overlap, heterogeneous log-normal baselines/lifts, and Hill saturation.
+>   - `gp_sparse_02x`: Robustness to $5\times$ UMI downsampling ($0.2\times$ sequencing depth, mimicking ultra-sparse single-cell spatial assays).
+>   - `gp_seed_drop_50`: Incomplete prior stress test — 50% of each program's true genes are withheld from the input seed list to test both usage retention and de novo recovery of missing pathway genes.
+>   - `gp_diff_case_ctrl`: Multi-patient ($P=8$ paired Case/Control) differential pathway testing with balanced 2-up / 2-down true shifts.
+>   - `gp_null`: Negative-control calibration test (zero true Case-vs-Control differences; checks false-positive inflation).
+> - **Metric definitions:**
+>   - `F1`: Macro-averaged F1 score of dominant-program assignment ($\arg\max_k \hat{\theta}_{n,k}$ vs. $\arg\max_k \theta^*_{n,k}$) across all spots.
+>   - `AUPRC`: Mean one-vs-rest Area Under the Precision-Recall Curve of continuous program usage against true active programs.
+>   - `Pearson`: Mean per-program Pearson correlation between inferred usage $\hat{\theta}_{\cdot,k}$ and ground-truth usage $\theta^*_{\cdot,k}$ across spots.
+>   - `beta_auprc`: Area Under the Precision-Recall Curve for recovering the 50% withheld pathway genes among all non-seed genes using learned gene loadings $\hat{\beta}_k$ (`NaN` for fixed scorers that do not learn gene loadings).
+>   - `Power` (`diff_power`): Fraction of the 4 true differentially active programs detected at BH-FDR $\le 0.10$ via patient-level paired-ratio mCLR testing.
+>   - `FDP` (`diff_fdp`): False Discovery Proportion ($\text{FP} / \max(\text{TP}+\text{FP}, 1)$) among called differential programs; `LOPO-FDP` (`diff_lopo_fdp`) additionally requires leave-one-patient-out stability.
+>   - `Null FPR` (`diff_fpr`): False-positive rate ($\text{calls} / 12$) under the global null (`gp_null`).
+
 ### 2.2 Prior & Background-Topic 2×2 Ablation + Simplex vs. ALR Readout (`BG_ABLATION.md`, `ALR_ALL5.md`)
 The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, mechanistic principles:
 1. **Scale-invariant `log1p` z-scored prior + unseeded `Background` topic is strictly required for multi-Hallmark real tissues:** On Human GBM `full`, raw-count priors collapse (`raw_bg_off = 0.433`, `raw_bg_on = 0.459`) because high-UMI Hallmarks saturate `softmax(mean_count / 0.8)`. Adding `log1p` z-scoring lifts Core-vs-Inf AUROC to `0.547` (`zscore_bg_off`) and adding the unseeded `Background` topic lifts it further to `0.611` (`zscore_bg_on`, `slide = 0.739`) and doubles `drop50` `beta_auprc` on both Perturb-map (`0.062 → 0.109`) and GBM (`0.079 → 0.148`).
@@ -84,7 +100,17 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 | **Xenium PF** (10x Xenium, 67.5k) | `full` | `PF_slide_auroc` / `cell_auroc` | 0.467 / 0.470 (**ALR: 0.669 / 0.546**) | **0.706** / 0.547 | 0.682 / 0.540 | 0.690 / **0.548** | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
 | **Xenium PF** (10x Xenium, 67.5k) | `drop50` | `PF_slide_auroc` / `beta_auprc` | 0.535 / 0.126 (**ALR: 0.727 / 0.140**) | 0.726 / NaN | 0.661 / NaN | 0.703 / NaN | 0.654 / 0.106 | 0.658 / 0.028 | 0.669 / 0.081 |
 
-*(Note on Visium HD CRC `P5_CRC_vs_NAT`: all 7 methods scored `0.26–0.48` because the central 10k crop of `P5CRC` contains predominantly normal colonic epithelium (`Goblet` + `Enterocyte`) with only ~17.5% `Tumor` bins.)*
+> **Table 2.3 Annotations — Dataset Purposes, Task Definitions & Metric Definitions:**
+> - **Task definitions (applied identically to every real dataset):**
+>   - `full`: Uses 100% of each MSigDB Hallmark's expressed genes as input seeds; evaluates biological fidelity of inferred spatial program activity against external (non-expression-derived) ground truth.
+>   - `drop50`: Randomly withholds 50% of each Hallmark's genes from input seeds; jointly evaluates (i) biological contrast retention under incomplete pathway knowledge and (ii) held-out pathway gene discovery (`beta_auprc`).
+> - **Dataset purposes & contrast definitions:**
+>   - **Perturb-map (`GSE193460`, 10x Visium 55µm, 4 mouse KP lung slides, 6.4k spots):** *Causal perturbation benchmark* with Pro-Code CRISPR KO clones (`Tgfbr2_KO`, `Ifngr2_KO`, `Jak2_KO`, `WT_tumor`, `Normal`). `mean_ko_auroc` and `d` (Cohen's $d$) average spot-level WT-vs-KO discrimination across 6 targeted KO pathway contrasts (`Tgfbr2→TGFb`, `Tgfbr2→EMT` [biologically inverted due to stromal remodeling, pulling all methods down equally], `Ifngr2→IFNg`, `Ifngr2→IFNa`, `Jak2→IFNg`, `Jak2→JAK/STAT3`).
+>   - **Human GBM Atlas (`GSE237183`, 10x Visium 55µm, 19 slides, 39.6k spots):** *Anatomical + clinical subtype benchmark*. `Core_vs_Inf` is mean AUROC across 4 matched GBM patients (Core vs. Infiltrating margin) over 6 core-enriched Hallmarks (`Hypoxia`, `Glycolysis`, `Angiogenesis`, `EMT`, `G2-M`, `TNFα`); `IDH_slide` is slide-level AUROC separating 13 IDH-WT GBM from 6 IDH-mutant glioma slides (zero pseudoreplication).
+>   - **HCC anti-PD-1 (Liu et al. 2023, 10x Visium 55µm, 7 patients, 16.1k spots):** *Clinical immunotherapy response benchmark*. `R_vs_NR slide` (4 Responders vs. 3 Non-Responders patient-level AUROC) and `spot` (spot-level AUROC) across 5 canonical IFN/immune response Hallmarks (`IFNg`, `IFNa`, `Inflammatory`, `IL-6/JAK/STAT3`, `TNFα`).
+>   - **Visium HD 8µm Human CRC (5 samples, 50k contiguous bins, median ~223 UMI/bin):** *Ultra-sparse high-resolution sequencing ST benchmark*. `All_CRC_vs_NAT` (3 CRC vs. 2 NAT samples) and `P5_CRC_vs_NAT` (matched patient `P5`) mean AUROC across the same 6 solid-tumor Hallmarks as GBM. *(Note: all 7 methods scored `0.26–0.48` on `P5_CRC_vs_NAT` because the central 10k crop of `P5CRC` contains predominantly normal colonic epithelium [`Goblet` + `Enterocyte`] with only ~17.5% `Tumor` bins.)*
+>   - **10x Xenium Pulmonary Fibrosis (45 sections / 35 patients, 67.5k cells, 343-gene imaging panel, median ~75 UMI/cell):** *Single-cell imaging ST + multi-patient disease benchmark*. `PF_slide_auroc` (sample-level 35 Disease vs. 10 Control AUROC) and `cell_auroc` (cell-level AUROC) across 6 canonical pulmonary fibrosis Hallmarks (`EMT`, `Inflammatory`, `UPR`, `Apoptosis`, `Hypoxia`, `IL-6/JAK/STAT3`).
+> - **SeedTopic readout notation (`Simplex / ALR`):** Both numbers come from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic); `Simplex` uses $\theta_{:, 1:K}$ directly, while `ALR` uses Background-referenced $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$. `NaN` indicates fixed signature scorers that do not output gene loadings ($\beta$). `Timeout (>5.5h)` indicates Spectra exceeded the 6-hour walltime on 39.6k GBM (dedicated 12-hour reruns `6071582`/`6071583` in progress).
 
 ### 2.4 Held-Out Pathway Gene Discovery (`drop50` `beta_auprc`, `beta_ndcg@50`, `beta_recall@20`)
 **SeedTopic ranked #1 on `beta_auprc` on 6 out of 6 benchmarks** (simulation + all 5 real datasets across 3 platforms):
@@ -97,6 +123,14 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 | Human HCC anti-PD-1 (Visium) | **0.082 / 0.093 / 0.015** | 0.049 / 0.050 / 0.008 | 0.077 / **0.114** / **0.031** | 0.025 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 | Visium HD 8µm CRC | **0.117 / 0.175 / 0.053** | 0.080 / 0.110 / 0.027 | 0.055 / 0.111 / 0.034 | 0.024 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 | 10x Xenium PF (343-gene) | **0.140 / 0.251 / 0.243** (simplex: 0.126) | 0.106 / 0.201 / 0.174 | 0.081 / 0.171 / 0.158 | 0.028 / 0.000 / 0.000 | Cannot expand (`NaN`) |
+
+> **Table 2.4 Annotations — Held-Out Pathway Gene Discovery (`drop50`) Metric Definitions:**
+> - **Task purpose:** Evaluates each method's ability to **expand incomplete gene sets** by discovering the 50% of true Hallmark genes that were randomly withheld from the input seed dictionary, ranked among all non-seed candidate genes in the dataset (zero seed-gene leakage).
+> - **Cell format (`beta_auprc / beta_ndcg@50 / beta_recall@20`):**
+>   - `beta_auprc`: Mean per-program Area Under the Precision-Recall Curve of learned gene loadings $\hat{\beta}_k$ on the held-out genes vs. all other non-seed genes (random baseline equals the prevalence of held-out genes, typically `~0.015–0.030`).
+>   - `beta_ndcg@50`: Normalized Discounted Cumulative Gain across the top-50 highest-scoring non-seed genes per program (rewards placing true missing pathway genes near the very top of the ranked list).
+>   - `beta_recall@20`: Fraction of withheld pathway genes recovered within the top-20 highest-scoring non-seed genes per program.
+> - **Method notes:** Fixed signature scorers (`score_genes`, `AUCell`, `UCell`) compute spot scores from fixed gene lists without learning gene loadings (`NaN`). NicheCompass applies a hard binary prior-GP mask to its decoder, zeroing out non-seed weights on known programs and preventing held-out gene recovery (`0.021–0.028` ≈ random chance).
 
 ### 2.5 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.7 min** on Perturb-map, **7.5 min** on HCC, **15 min** on 39.6k GBM, **19 min** on 50k Visium HD CRC, **3.8 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **3.2 hours** on 50k Visium HD CRC and **timed out >5.5 hours** on 39.6k GBM).
