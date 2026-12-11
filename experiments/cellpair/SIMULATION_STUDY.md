@@ -22,6 +22,21 @@ flowchart LR
 
 ### Concrete Parameters at a Glance
 
+> **Simulator provenance:** `experiments/cellpair/sim_gt_generator.py` is a *de novo* parametric Negative Binomial (NB) multi-patient spatial transcriptomics simulator (not anchored to a single real dataset), designed so that every causal mechanism—contact-dependent LR induction, shared receptors, compositional closure, depth shifts, and communication-only niches—has an exact closed-form ground truth. To rule out any in-house simulator bias, we pair it with an external published-simulator benchmark using **`scMultiSim`** (*Nature Methods* 2025; mechanistic GRN + spatial CCI kinetics) in `experiments/cellpair/ext_sim_benchmark/`.
+
+**Formal Generative Equations (`sim_gt_generator.py`):**
+
+For cell \(i\) of cell type \(c_i \in \{1,\dots,K\}\) in patient \(u_i\) and slice \(v_i\), raw gene counts \(X_{i,g}\) are drawn independently from a Negative Binomial distribution with shared dispersion \(r = 5\):
+\[
+X_{i,g} \sim \mathrm{NB}\!\left(\mu_{i,g},\, r\right), \qquad
+\mu_{i,g} = d_i \cdot \lambda_{c_i, g} \cdot \exp\!\left(\alpha_{u_i, g} + \delta_{v_i, g}\right) \cdot m_{i,g},
+\]
+where:
+- \(d_i = \exp(\eta_{u_i} + \epsilon_i) \cdot L_0\) is the cell-level library scaling factor (\(\eta_{u_i} \sim \mathcal{N}(0, 0.2^2)\), \(\epsilon_i \sim \mathcal{N}(0, 0.3^2)\), \(L_0 = 1500\ \text{UMIs}\));
+- \(\lambda_{c_i, g}\) is the baseline cell-type expression profile (300 background genes + 16 pathways of 4–6 LR pairs, with ~10% shared receptors);
+- \(\alpha_{u_i, g} \sim \mathcal{N}(0, 0.2^2)\) and \(\delta_{v_i, g} \sim \mathcal{N}(0, 0.1^2)\) are patient- and slice-level random gene effects;
+- \(m_{i,g}\) is the contact-activated signaling multiplier (`plant_contact`): for each active Case pathway \((p, c_s \to c_r)\) with fold change \(f\) and active fraction \(\rho\), a directed edge \((i \to j)\) in the \(k=6\) spatial kNN graph is activated iff \(c_i = c_s\), \(c_j = c_r\), and \(i\) belongs to the active subset (with spatially smooth activation in Pillar 2 territories), multiplying sender \(i\)'s ligand genes by \(m_{i, L_p} = f\) and receiver \(j\)'s receptor genes by \(m_{j, R_p} = f\) (and \(m_{i,g} = 1\) otherwise).
+
 | Component | Parameter | Value | Role in Simulation |
 |---|---|---:|---|
 | **Cohort** | Paired patients (\(U\)) | `6` | 1 Control + 1 Case slice per patient (`12` slices total) |
