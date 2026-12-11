@@ -62,7 +62,7 @@ for (pw in 1:n_pw) {
   is_active <- pw <= 4L  # 4 active pathways, 8 null pathways
   if (is_active) {
     for (p in p_idx) {
-      cci_mat[s_ct, r_ct, p] <- 1
+      cci_mat$params[s_ct, r_ct, p] <- 1
     }
   }
   gt_rows[[pw]] <- data.frame(

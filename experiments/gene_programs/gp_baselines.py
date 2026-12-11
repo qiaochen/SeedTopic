@@ -376,6 +376,7 @@ def run_nichecompass(
 
     # Build spatial kNN graph (per slide if present)
     if "slide" in a.obs.columns and a.obs["slide"].nunique() > 1:
+        a.obs["slide"] = a.obs["slide"].astype("category")
         sq.gr.spatial_neighbors(a, coord_type="generic", n_neighs=k_neighbors, library_key="slide")
     else:
         sq.gr.spatial_neighbors(a, coord_type="generic", n_neighs=k_neighbors)
@@ -389,6 +390,10 @@ def run_nichecompass(
     a.varm["nichecompass_gp_targets"] = mask
     a.varm["nichecompass_gp_sources"] = np.zeros_like(mask)
     a.uns["nichecompass_gp_names"] = np.array(names)
+    masked_idx = np.where(mask.sum(axis=1) > 0)[0]
+    a.uns["nichecompass_genes_idx"] = masked_idx
+    a.uns["nichecompass_target_genes_idx"] = masked_idx
+    a.uns["nichecompass_source_genes_idx"] = np.array([], dtype=int)
 
     model = NicheCompass(
         a,
@@ -439,15 +444,13 @@ def run_spectra(
     a = adata.copy()
     sc.pp.normalize_total(a, target_sum=1e4)
     sc.pp.log1p(a)
-    a.obs["_spectra_ct"] = "all"
-
-    annotations = {"global": {pname: list(seeds_dict[pname]["genes"]) for pname in names}}
+    annotations = {pname: list(seeds_dict[pname]["genes"]) for pname in names}
     model = spc.est_spectra(
         adata=a,
         gene_set_dictionary=annotations,
-        cell_type_key="_spectra_ct",
+        use_cell_types=False,
         use_highly_variable=False,
-        L={"global": len(names) + int(n_unseeded)},
+        L=len(names) + int(n_unseeded),
         num_epochs=int(num_epochs),
         verbose=False,
     )

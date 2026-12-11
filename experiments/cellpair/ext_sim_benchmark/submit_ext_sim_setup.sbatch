@@ -19,7 +19,9 @@ ENV_ROOT="/illumina-sdcolo-02/scratch/deep_learning/cqiao/software/micromamba/en
 EXT_R="${ENV_ROOT}/extsim_r/bin/Rscript"
 
 echo "=== extsim_setup start $(date) on $(hostname) ==="
-bash experiments/cellpair/ext_sim_benchmark/setup_ext_sim_env.sh
+if ! "${EXT_R}" -e "quit(status = ifelse(requireNamespace('scMultiSim', quietly = TRUE), 0, 1))" 2>/dev/null; then
+  bash experiments/cellpair/ext_sim_benchmark/setup_ext_sim_env.sh
+fi
 
 for SEED in 0 1 2 3 4; do
   echo "--- Generating scMultiSim spatial CCI replicate seed=${SEED} ---"
