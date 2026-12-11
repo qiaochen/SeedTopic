@@ -80,7 +80,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | `R_vs_NR slide` / `spot` | **0.783 / 0.809** (ALR: 0.750 / 0.771) | 0.617 / 0.642 | 0.450 / 0.585 | 0.400 / 0.434 | 0.767 / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | `R_vs_NR spot` / `beta_auprc` | **0.769 / 0.082** | 0.655 / NaN | 0.641 / NaN | 0.453 / NaN | 0.588 / 0.049 | 0.560 / 0.025 | 0.543 / 0.077 |
 | **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.450 / **0.477** (ALR: 0.546 / 0.311) | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551** / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | `All_CRC_vs_NAT` / `beta_auprc` | 0.447 / **0.117** (ALR: 0.548 / 0.101) | **0.577** / NaN | 0.523 / NaN | 0.520 / NaN | 0.498 / 0.080 | 0.540 / 0.024 | >3h (running) |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | `All_CRC_vs_NAT` / `beta_auprc` | 0.447 / **0.117** (ALR: 0.548 / 0.101) | **0.577** / NaN | 0.523 / NaN | 0.520 / NaN | 0.498 / 0.080 | 0.540 / 0.024 | 0.495 / 0.055 |
 | **Xenium PF** (10x Xenium, 67.5k) | `full` | `PF_slide_auroc` / `cell_auroc` | 0.467 / 0.470 (**ALR: 0.669 / 0.546**) | **0.706** / 0.547 | 0.682 / 0.540 | 0.690 / **0.548** | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
 | **Xenium PF** (10x Xenium, 67.5k) | `drop50` | `PF_slide_auroc` / `beta_auprc` | 0.535 / 0.126 (**ALR: 0.727 / 0.140**) | 0.726 / NaN | 0.661 / NaN | 0.703 / NaN | 0.654 / 0.106 | 0.658 / 0.028 | 0.669 / 0.081 |
 
@@ -95,7 +95,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 | Perturb-map (Visium) | **0.109 / 0.170 / 0.045** | 0.068 / 0.080 / 0.018 | 0.042 / 0.033 / 0.012 | 0.023 / 0.023 / 0.004 | Cannot expand (`NaN`) |
 | Human GBM (Visium) | **0.147 / 0.297 / 0.071** | 0.080 / 0.134 / 0.027 | Timeout (>5.5h) | 0.024 / 0.024 / 0.006 | Cannot expand (`NaN`) |
 | Human HCC anti-PD-1 (Visium) | **0.082 / 0.093 / 0.015** | 0.049 / 0.050 / 0.008 | 0.077 / **0.114** / **0.031** | 0.025 / 0.000 / 0.000 | Cannot expand (`NaN`) |
-| Visium HD 8µm CRC | **0.117 / 0.175 / 0.053** | 0.080 / 0.110 / 0.027 | >3h | 0.024 / 0.000 / 0.000 | Cannot expand (`NaN`) |
+| Visium HD 8µm CRC | **0.117 / 0.175 / 0.053** | 0.080 / 0.110 / 0.027 | 0.055 / 0.111 / 0.034 | 0.024 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 | 10x Xenium PF (343-gene) | **0.140 / 0.251 / 0.243** (simplex: 0.126) | 0.106 / 0.201 / 0.174 | 0.081 / 0.171 / 0.158 | 0.028 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 
 ### 2.5 Runtime & Scalability
