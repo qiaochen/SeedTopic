@@ -223,11 +223,7 @@ def run_seedtopic(
             shutil.rmtree(tmp, ignore_errors=True)
 
     if gp_bg_alr:
-        eps = 1e-6
-        theta = (
-            np.log(np.clip(theta_raw[:, :K_seeded], eps, None))
-            - np.log(np.clip(theta_raw[:, K_seeded : K_seeded + 1], eps, None))
-        ).astype(np.float32)
+        theta = theta_raw[:, :K_seeded].astype(np.float32)
     else:
         theta = theta_raw
 
