@@ -464,7 +464,10 @@ def stage_evaluate(rd: Path, methods: list[str], scores: Path, cache: Path = CAC
         if "harmonics" in methods:
             lab = np.load(rd / "harmonics_labels.npz")
             diag = json.loads((rd / "harmonics_diag.json").read_text())["modes"]
-            for mode in HARMONICS_MODES:
+            modes = list(HARMONICS_MODES)
+            if "harmonics_commot" in lab.files and "harmonics_commot" in diag:
+                modes.append("harmonics_commot")
+            for mode in modes:
                 rows.append({**base, "estimator": mode,
                              **niche_metrics(lab[mode], sim, diag[mode])})
     res = {"run": rd.name, "methods": methods, "rows": rows, "seedtopic": prov,

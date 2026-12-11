@@ -33,7 +33,7 @@ PALETTE = ["#1B4965", "#4E79A7", "#E15759", "#2A9D8F", "#F28E2B", "#9C755F", "#B
            "#76B7B2", "#EDC948", "#59A14F", "#FF9DA7", "#BAB0AC", "#1F3A5F", "#8C564B"]
 EST_COLOR = dict(zip(ssg.P1_EST, PALETTE))
 H_COLOR = {"harmonics_seedtopic": "#4E79A7", "harmonics_model_free": "#F28E2B",
-           "harmonics_celltype": "#BAB0AC"}
+           "harmonics_commot": "#2A9D8F", "harmonics_celltype": "#BAB0AC"}
 P1_FDP_SCEN = gen.PILLARS[1]
 P1_POW_SCEN = ["closure_trap", "planted_2pw_med", "planted_4pw_mixed"]
 P3_ORDER = ["planted_2pw_med", "sparse_03x", "sparse_01x", "gene_drop_30", "gene_drop_50"]

@@ -54,7 +54,7 @@ FUTILE_EXIT = 3
 P1_EST = ["seedtopic_mclr_z", "seedtopic_mclr", "seedtopic_rate", "seedtopic_prop", "model_free",
           "model_free_mclr", "cellchat", "cellchat_mclr", "commot", "commot_mclr", "cpdb",
           "cpdb_mclr", "liana", "liana_mclr"]
-P2_EST = ["harmonics_seedtopic", "harmonics_model_free", "harmonics_celltype"]
+P2_EST = ["harmonics_seedtopic", "harmonics_model_free", "harmonics_commot", "harmonics_celltype"]
 ESTIMATORS = {1: P1_EST, 2: P2_EST, 3: P1_EST}
 FUTILITY_PATHS = {1: ["seedtopic_mclr_z", "seedtopic_mclr", "seedtopic_rate"],
                   2: ["harmonics_seedtopic"],
