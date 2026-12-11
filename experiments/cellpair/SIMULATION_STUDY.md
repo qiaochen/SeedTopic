@@ -6,7 +6,7 @@
 
 ## 1. Visual Walkthrough: How the Simulation Dataset Is Generated
 
-![Simulation Architecture Schematic](results_sim_gt/fig_sim_schematic.png)
+![Generative & Modeling Pipeline Flowchart](results_sim_gt/fig_sim_generative_flow.png)
 
 ### Step-by-Step Generative Pipeline
 
@@ -58,6 +58,8 @@ flowchart TD
 ---
 
 ## 2. Experimental Design: Three Benchmark Pillars
+
+![Three-Pillar Experimental Architecture Flowchart](results_sim_gt/fig_sim_pillars_flow.png)
 
 ```mermaid
 flowchart TB
