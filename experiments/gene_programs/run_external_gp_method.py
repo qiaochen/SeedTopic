@@ -34,12 +34,12 @@ def main() -> None:
     ap.add_argument("--method", choices=("nichecompass", "spectra"), required=True)
     a = ap.parse_args()
 
-    meta = json.loads((a.run_dir / "meta.json").read_text())
+    meta = json.loads((a.run_dir / "sim_params.json").read_text())
     sim = gen.simulate(
         meta["scenario"],
         int(meta["seed"]),
-        n_patients=int(meta["params"]["n_patients"]),
-        cells_per_slice=int(meta["params"]["cells_per_slice"]),
+        n_patients=int(meta["n_patients"]),
+        cells_per_slice=int(meta["cells_per_slice"]),
     )
     adata = ad.AnnData(
         X=sim.X.astype(np.float32),

@@ -62,12 +62,12 @@ for SEED in 0 1 2 3 4; do
     if [[ "$HAS_NICHECOMPASS" -eq 1 ]]; then
       echo "--- Adding NicheCompass for $SCEN seed=$SEED ---"
       "$PY_NC" experiments/gene_programs/run_external_gp_method.py \
-        --run-dir "$RUN_DIR" --method nichecompass
+        --run-dir "$RUN_DIR" --method nichecompass || echo "WARN: NicheCompass failed for $SCEN seed=$SEED"
     fi
     if [[ "$HAS_SPECTRA" -eq 1 ]]; then
       echo "--- Adding Spectra for $SCEN seed=$SEED ---"
       "$PY_SP" experiments/gene_programs/run_external_gp_method.py \
-        --run-dir "$RUN_DIR" --method spectra
+        --run-dir "$RUN_DIR" --method spectra || echo "WARN: Spectra failed for $SCEN seed=$SEED"
     fi
   done
 
