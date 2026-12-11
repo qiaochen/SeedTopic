@@ -110,7 +110,7 @@ writeLines(colnames(counts), file.path(out_dir, "cells.txt"))
 
 meta <- data.frame(
   cell_id = colnames(counts),
-  cell_type = sprintf("CT%d", res$cell_meta$pop),
+  cell_type = paste0("CT", res$cell_meta$pop),
   x = res$cci_locs[, 1],
   y = res$cci_locs[, 2]
 )

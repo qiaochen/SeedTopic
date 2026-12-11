@@ -388,12 +388,12 @@ def run_nichecompass(
         for g in seeds_dict[pname]["genes"]:
             mask[g2i[g], k] = 1.0
     a.varm["nichecompass_gp_targets"] = mask
-    a.varm["nichecompass_gp_sources"] = np.zeros_like(mask)
+    a.varm["nichecompass_gp_sources"] = mask.copy()
     a.uns["nichecompass_gp_names"] = np.array(names)
     masked_idx = np.where(mask.sum(axis=1) > 0)[0]
     a.uns["nichecompass_genes_idx"] = masked_idx
     a.uns["nichecompass_target_genes_idx"] = masked_idx
-    a.uns["nichecompass_source_genes_idx"] = np.array([], dtype=int)
+    a.uns["nichecompass_source_genes_idx"] = masked_idx.copy()
 
     model = NicheCompass(
         a,
