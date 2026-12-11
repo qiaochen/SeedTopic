@@ -27,19 +27,15 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
-sys.path.insert(0, str(REPO_ROOT / "experiments" / "benchmark_fair"))
+sys.path.insert(0, str(REPO_ROOT / "experiments" / "gene_programs"))
 
-from seededntm import preprocess_ST, run_perspot_dirichlet
-from run_fair_benchmark import (
-    CANONICAL_PARAMS,
-    compute_representation,
-    compute_topic_prior,
-)
+import gp_baselines as gpb
 
 
 def load_scmultisim_dir(sim_dir: Path) -> Tuple[ad.AnnData, pd.DataFrame]:
     X = scipy.io.mmread(sim_dir / "counts.mtx").T.tocsr().astype(np.float32)  # cells x genes
     genes = [g.strip() for g in (sim_dir / "genes.txt").read_text().splitlines() if g.strip()]
+    genes = [f"gene{g}" if g.isdigit() else g for g in genes]
     cells = [c.strip() for c in (sim_dir / "cells.txt").read_text().splitlines() if c.strip()]
     meta = pd.read_csv(sim_dir / "meta.csv")
     gt = pd.read_csv(sim_dir / "ground_truth.csv")
@@ -157,44 +153,9 @@ def score_pathway_recovery(
 
 
 def run_seedtopic_ccc(edge_adata: ad.AnnData, seeds: Dict[str, dict]) -> np.ndarray:
-    """Canonical SeedTopic (all canonical hyperparameters)."""
-    X_rep, rep_genes = compute_representation(
-        edge_adata, seeds, CANONICAL_PARAMS["representation"]
-    )
-    prior_df = compute_topic_prior(
-        X_rep, rep_genes, seeds,
-        prior_mode=CANONICAL_PARAMS["prior_mode"],
-        temperature=CANONICAL_PARAMS["temperature"],
-    )
-    adata_proc, gene_index, prior_arr = preprocess_ST(
-        edge_adata.copy(),
-        prior_df,
-        cell_types=list(prior_df.columns),
-        n_top_genes=edge_adata.n_vars,
-        k_neighbors=CANONICAL_PARAMS["k_neighbors"],
-    )
-    early_stop = bool(edge_adata.n_obs >= 50000)
-    res = run_perspot_dirichlet(
-        adata=adata_proc,
-        prior=prior_arr,
-        marker_genes=seeds,
-        gene_index=gene_index,
-        use_nb_obs=CANONICAL_PARAMS["use_nb_obs"],
-        enc_hid_dim=CANONICAL_PARAMS["enc_hid_dim"],
-        n_epochs=CANONICAL_PARAMS["n_epochs"],
-        batch_size=CANONICAL_PARAMS["batch_size"],
-        lr=CANONICAL_PARAMS["lr"],
-        wt_fusion_top_seed=CANONICAL_PARAMS["wt_fusion_top_seed"],
-        pos_scale=CANONICAL_PARAMS["pos_scale"],
-        dropout=CANONICAL_PARAMS["dropout"],
-        is_group_mode=CANONICAL_PARAMS["is_group_mode"],
-        seed=CANONICAL_PARAMS["seed"],
-        clip_norm=CANONICAL_PARAMS["clip_norm"],
-        base_alpha=CANONICAL_PARAMS["base_alpha"],
-        floor=CANONICAL_PARAMS["floor"],
-        early_stop=early_stop,
-    )
-    theta = np.asarray(res["theta"], dtype=np.float64)
+    """Canonical SeedTopic (all canonical hyperparameters via gp_baselines.run_seedtopic)."""
+    res = gpb.run_seedtopic(edge_adata, seeds, n_unseeded=0, device="cuda:0")
+    theta = np.asarray(res.usage, dtype=np.float64)
     # mCLR transform matching SeedTopic CCC pipeline
     eps = 1e-6
     log_t = np.log(np.clip(theta, eps, None))
