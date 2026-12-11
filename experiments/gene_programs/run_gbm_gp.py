@@ -168,6 +168,11 @@ def load_gbm_adata(n_hvg: int = 2000) -> tuple[ad.AnnData, dict[str, list[str]]]
     keep_genes = [g for g in adata.var_names if (g in hvgs or g in all_hm_genes)]
     adata = adata[:, keep_genes].copy()
     adata.X = sparse.csr_matrix(adata.X, dtype=np.float32)
+    # Drop spots with zero counts across kept genes (prevents 0/0 NaN in NB/log1p models)
+    spot_counts = np.asarray(adata.X.sum(axis=1)).ravel()
+    if (spot_counts <= 0).any():
+        logger.info("Dropping %d zero-count spots", int((spot_counts <= 0).sum()))
+        adata = adata[spot_counts > 0].copy()
     return adata, hallmark_genes_present
 
 
