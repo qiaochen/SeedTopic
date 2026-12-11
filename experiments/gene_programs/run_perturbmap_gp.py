@@ -387,7 +387,7 @@ def main() -> None:
         elif method == "ucell":
             res = gpb.run_ucell(adata, seeds_dict)
         elif method == "nmf":
-            res = gpb.run_nmf(adata, seeds_dict, n_unseeded=0)
+            res = gpb.run_nmf(adata, n_components=len(seeds_dict))
         elif method == "nichecompass":
             res = gpb.run_nichecompass(adata, seeds_dict, n_unseeded=0)
         elif method == "spectra":
