@@ -10,9 +10,8 @@ Scenarios:
   1. gp_overlap_clean   - 12 overlapping spatial GPs at 1x depth (smooth gradients + niches)
   2. gp_sparse_02x      - Same overlapping spatial GPs at 0.2x Visium HD / Xenium sparsity
   3. gp_seed_drop_50    - 50% of each program's genes held out from input seeds (tests beta recovery)
-  4. gp_denovo_unseeded - 10 seeded GPs + 2 unseeded de novo spatial GPs (tests hybrid mode)
-  5. gp_diff_case_ctrl  - Paired Case vs Control differential GPs (3 up, 1 down, 8 null)
-  6. gp_null            - Strict null (Case == Control, 0 differential GPs)
+  4. gp_diff_case_ctrl  - Paired Case vs Control differential GPs (3 up, 1 down, 8 null)
+  5. gp_null            - Strict null (Case == Control, 0 differential GPs)
 """
 from __future__ import annotations
 
@@ -28,7 +27,6 @@ SCENARIOS = (
     "gp_overlap_clean",
     "gp_sparse_02x",
     "gp_seed_drop_50",
-    "gp_denovo_unseeded",
     "gp_diff_case_ctrl",
     "gp_null",
 )

@@ -37,7 +37,6 @@ SCENARIOS=(
   gp_overlap_clean
   gp_sparse_02x
   gp_seed_drop_50
-  gp_denovo_unseeded
   gp_diff_case_ctrl
   gp_null
 )

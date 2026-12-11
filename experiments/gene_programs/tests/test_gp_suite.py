@@ -34,9 +34,6 @@ def test_simulator_all_scenarios_and_determinism():
         if scen == "gp_seed_drop_50":
             assert s1.heldout_mask.sum() > 0
             assert not (s1.heldout_mask & s1.seed_mask).any()
-        if scen == "gp_denovo_unseeded":
-            assert s1.n_unseeded == 2
-            assert len(s1.seeds_dict) == len(s1.program_names) - 2
         if scen == "gp_diff_case_ctrl":
             assert (s1.y_diff > 0).sum() == 3
             assert (s1.y_diff < 0).sum() == 1

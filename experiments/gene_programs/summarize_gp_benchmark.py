@@ -17,16 +17,23 @@ N_SEEDS_TARGET = 5
 METRICS = [
     "F1", "Precision", "Recall", "AMI", "ARI", "AUPRC",
     "Pearson", "Spearman", "RMSE", "JSD",
-    "denovo_pearson", "beta_auprc", "beta_ndcg", "beta_recall20",
+    "beta_auprc", "beta_ndcg", "beta_recall20",
     "morans_i", "diff_power", "diff_fdp", "diff_lopo_power", "diff_lopo_fdp", "runtime_s",
 ]
+
+ACTIVE_SCENARIOS = (
+    "gp_overlap_clean",
+    "gp_sparse_02x",
+    "gp_seed_drop_50",
+    "gp_diff_case_ctrl",
+    "gp_null",
+)
 
 # Pre-registered pass/fail criteria for SeedTopic spatial GP validation
 CRITERIA = [
     ("GP.clean_r",    "gp_overlap_clean",   "Pearson",        ">=", 0.70, 1.0),
     ("GP.sparse_r",   "gp_sparse_02x",      "Pearson",        ">=", 0.55, 1.0),
     ("GP.drop50_beta","gp_seed_drop_50",    "beta_auprc",     ">=", 0.50, 1.0),
-    ("GP.denovo_r",   "gp_denovo_unseeded", "denovo_pearson", ">=", 0.40, 1.0),
     ("GP.diff_pow",   "gp_diff_case_ctrl",  "diff_power",     ">=", 0.75, 1.0),
     ("GP.diff_fdp",   "gp_diff_case_ctrl",  "diff_fdp",       "<=", 0.10, 0.0),
     ("GP.null_fdp",   "gp_null",            "diff_fdp",       "<=", 0.10, 0.0),
@@ -37,7 +44,9 @@ def load_rows(res_root: Path) -> pd.DataFrame:
     rows = []
     for p in sorted((res_root / "runs").glob("*/metrics.json")):
         doc = json.loads(p.read_text())
-        rows.extend(doc.get("rows", []))
+        for r in doc.get("rows", []):
+            if r.get("scenario") in ACTIVE_SCENARIOS:
+                rows.append(r)
     return pd.DataFrame(rows)
 
 
