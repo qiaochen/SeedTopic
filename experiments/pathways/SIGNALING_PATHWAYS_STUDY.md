@@ -38,7 +38,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 - **Real Perturb-map `mean_ko_auroc`:** Mean spot-level binary AUROC separating wild-type tumor spots (`WT_tumor`, label `1`) from CRISPR knockout spots (label `0`) across the 3 targeted causal contrasts on the slides carrying each KO clone: (`Tgfbr2_KO → TGFb` on `KP_1, KP_2, KP_4` [note: biologically inverted `0.24–0.46` for all 9 methods due to stromal TGF-β/EMT remodeling in surrounding Visium spots, Dhainaut et al. *Cell* 2022]; `Ifngr2_KO → JAK-STAT` on `KP_2, KP_3`; `Jak2_KO → JAK-STAT` on `KP_1`).
 - **Real Perturb-map `mean_tn_auroc`:** Mean spot-level binary AUROC separating `WT_tumor` (label `1`) from `Normal` lung (label `0`) across all 4 slides on the 4 canonical tumor-activated pathways (`MAPK`, `EGFR`, `Hypoxia`, `VEGF`).
 - **Real HCC anti-PD-1 `spot_auroc`:** Mean spot-level binary AUROC separating Responder (`R`, label `1`) from Non-Responder (`NR`, label `0`) spots across the 4 immunotherapy pathways (`JAK-STAT`, `NFkB`, `TNFa`, `Trail`).
-- **Real Human GBM `Core_vs_Inf`:** For each of the 4 paired GBM patients (`UKF243`, `UKF248`, `UKF259`, `UKF269`) and each of the 6 core-enriched pathways (`Hypoxia`, `VEGF`, `NFkB`, `TNFa`, `EGFR`, `MAPK`), we compute the within-patient spot-level binary AUROC separating `core` (label `1`) from `infiltrating` margin (label `0`), then average across patients and pathways.
+- **Real Human GBM `Core_vs_Inf`:** For each of the 4 paired GBM patients (`ZH881`, `ZH916`, `ZH1007`, `ZH1019`) and each of the 6 core-enriched pathways (`Hypoxia`, `VEGF`, `NFkB`, `TNFa`, `EGFR`, `MAPK`), we compute the within-patient spot-level binary AUROC separating `core` (label `1`) from `infiltrating` margin (label `0`), then average across patients and pathways.
 
 #### B. Patient / Slide-Level Metrics (one aggregated value per patient or slide — zero spot pseudoreplication)
 - **Simulation `diff_power` & `diff_fdp` (Paired patient-level differential signaling):** For each patient $u \in \{1,\dots,6\}$, we compute the paired Case-minus-Control mean difference vector $d_u = \bar{U}_{u,\text{Case}} - \bar{U}_{u,\text{Control}} \in \mathbb{R}^{14}$ and median-center across pathways ($d_u \leftarrow d_u - \text{median}(d_u)$) to remove global shifts. For each pathway $p$, a two-sided one-sample $t$-test tests $H_0: \mathbb{E}[d_{u,p}] = 0$ across the 6 patients, followed by Benjamini-Hochberg FDR adjustment (`called` iff $q_p \le 0.10$). A call is a True Positive (`TP`) iff pathway $p$ is truly shifted AND $\text{sign}(\bar{d}_p) = \text{sign}(y_p^{\text{true}})$; otherwise it is a False Positive (`FP`). Then:
@@ -136,7 +136,22 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
 
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
-*Queued in `6074673` (all 9 PROGENy pathway baselines + universal SeedTopic readouts) and `6073646` (`seedtopic_k`).*
+| Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` |
+|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | 0.521 | 0.549 | 0.500 | 0.526 |
+| `seedtopic_alr` ($K+1$) | 0.417 | 0.464 | 0.396 | 0.448 |
+| `seedtopic_hk_alr_sp6` ($K+1$, HK-BG) | **0.625**¹ | 0.574 | **0.813**¹ | **0.718**¹ |
+| `seedtopic_k` ($K$) | 0.521 | 0.564 | *Running (`6074842`)* | *Running* |
+| `progeny_ulm` | 0.583² | 0.578² | 0.583² | 0.556 |
+| `progeny_mlm` | 0.562 | 0.527 | 0.542 | 0.534 |
+| `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 |
+| `score_genes` | 0.333 | 0.451 | 0.354 | 0.422 |
+| `aucell` | 0.208 | 0.361 | 0.250 | 0.344 |
+| `ucell` | 0.417 | 0.415 | 0.396 | 0.412 |
+| `nichecompass` | 0.271 | 0.401 | 0.042 | 0.187 |
+| `spectra` | 0.562 | **0.617**¹ | 0.542 | 0.571² |
 
-#### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
-*Queued in `6074673` (PROGENy pathway baselines + universal SeedTopic readouts) and `6073646` (`seedtopic_k`).*
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
+
+#### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,566 spots; Spot-level & Slide-level)
+*Running `seedtopic_k` (`6074842`) and queued all remaining baselines + universal SeedTopic readouts (`pw_gbm`).*

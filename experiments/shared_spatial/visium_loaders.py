@@ -30,32 +30,27 @@ GBM_DIR = REPO_ROOT / "experiments" / "gene_programs" / "data" / "gbm_greenwald"
 
 # External clinical/anatomical metadata for Greenwald et al. Cell 2024 (GSE237183)
 GBM_SLIDE_META: dict[str, tuple[str, str, str]] = {
-    "GSM7596550_UKF243_T_ST": ("UKF243", "core", "IDH_WT_GBM"),
-    "GSM7596551_UKF248_T_ST": ("UKF248", "core", "IDH_WT_GBM"),
-    "GSM7596552_UKF251_T_ST": ("UKF251", "core", "IDH_WT_GBM"),
-    "GSM7596553_UKF255_T_ST": ("UKF255", "core", "IDH_WT_GBM"),
-    "GSM7596554_UKF259_T_ST": ("UKF259", "core", "IDH_WT_GBM"),
-    "GSM7596555_UKF260_T_ST": ("UKF260", "core", "IDH_WT_GBM"),
-    "GSM7596556_UKF262_T_ST": ("UKF262", "core", "IDH_WT_GBM"),
-    "GSM7596557_UKF266_T_ST": ("UKF266", "core", "IDH_WT_GBM"),
-    "GSM7596558_UKF269_T_ST": ("UKF269", "core", "IDH_WT_GBM"),
-    "GSM7596559_UKF275_T_ST": ("UKF275", "core", "IDH_WT_GBM"),
-    "GSM7596560_UKF296_T_ST": ("UKF296", "core", "IDH_WT_GBM"),
-    "GSM7596561_UKF304_T_ST": ("UKF304", "core", "IDH_WT_GBM"),
-    "GSM7596562_UKF313_T_ST": ("UKF313", "core", "IDH_WT_GBM"),
-    "GSM7596563_UKF334_T_ST": ("UKF334", "core", "IDH_WT_GBM"),
-    "GSM7596564_UKF243_C_ST": ("UKF243", "infiltrating", "IDH_WT_GBM"),
-    "GSM7596565_UKF248_C_ST": ("UKF248", "infiltrating", "IDH_WT_GBM"),
-    "GSM7596566_UKF259_C_ST": ("UKF259", "infiltrating", "IDH_WT_GBM"),
-    "GSM7596567_UKF269_C_ST": ("UKF269", "infiltrating", "IDH_WT_GBM"),
-    "GSM7596568_MGH258_ST": ("MGH258", "core", "IDH_mut"),
-    "GSM7596569_ZH881_1A_ST": ("ZH881", "core", "IDH_mut"),
-    "GSM7596570_ZH881_1B_ST": ("ZH881", "core", "IDH_mut"),
-    "GSM7596571_ZH881_2_ST": ("ZH881", "core", "IDH_mut"),
-    "GSM7596572_ZH916_ST": ("ZH916", "core", "IDH_mut"),
-    "GSM7596573_ZH1007_ST": ("ZH1007", "core", "IDH_mut"),
+    "GSM7596587_mgh258":    ("MGH258", "unannotated",  "IDH_WT_GBM"),
+    "GSM7596588_zh881inf":  ("ZH881",  "infiltrating", "IDH_WT_GBM"),
+    "GSM7596589_zh881t1":   ("ZH881",  "core",         "IDH_WT_GBM"),
+    "GSM7596590_zh916bulk": ("ZH916",  "bulk",         "IDH_WT_GBM"),
+    "GSM7596591_zh916inf":  ("ZH916",  "infiltrating", "IDH_WT_GBM"),
+    "GSM7596592_zh916t1":   ("ZH916",  "core",         "IDH_WT_GBM"),
+    "GSM7596593_zh1007inf": ("ZH1007", "infiltrating", "IDH_WT_GBM"),
+    "GSM7596594_zh1007nec": ("ZH1007", "core",         "IDH_WT_GBM"),
+    "GSM7596595_zh1019inf": ("ZH1019", "infiltrating", "IDH_WT_GBM"),
+    "GSM7596596_zh1019t1":  ("ZH1019", "core",         "IDH_WT_GBM"),
+    "GSM7596597_zh8811a":   ("ZH881",  "bulk",         "IDH_WT_GBM"),
+    "GSM7596598_zh8811b":   ("ZH881",  "bulk",         "IDH_WT_GBM"),
+    "GSM7596599_zh8812":    ("ZH881",  "bulk",         "IDH_WT_GBM"),
+    "GSM7596600_bwh23":     ("BWH23",  "unannotated",  "IDH_mut"),
+    "GSM7596601_bwh24":     ("BWH24",  "unannotated",  "IDH_mut"),
+    "GSM7596602_bwh25":     ("BWH25",  "unannotated",  "IDH_mut"),
+    "GSM7596603_bwh28":     ("BWH28",  "unannotated",  "IDH_mut"),
+    "GSM7596604_bwh35":     ("BWH35",  "unannotated",  "IDH_mut"),
+    "GSM7596605_mgh259":    ("MGH259", "unannotated",  "IDH_mut"),
 }
-GBM_PAIRED_PATIENTS: tuple[str, ...] = ("UKF243", "UKF248", "UKF259", "UKF269")
+GBM_PAIRED_PATIENTS: tuple[str, ...] = ("ZH881", "ZH916", "ZH1007", "ZH1019")
 
 
 def _map_perturbmap_ko_group(kmeans: str, phenotypes: str) -> str:
@@ -142,6 +137,10 @@ def load_gbm_raw() -> ad.AnnData:
             header=None,
             names=["barcode", "in_tissue", "array_row", "array_col", "pxl_row", "pxl_col"],
         ).set_index("barcode")
+        if "barcode" in pos.index:
+            pos = pos.drop(index="barcode")
+        pos["pxl_col"] = pd.to_numeric(pos["pxl_col"], errors="coerce")
+        pos["pxl_row"] = pd.to_numeric(pos["pxl_row"], errors="coerce")
         common = [bc for bc in a.obs_names if bc in pos.index]
         a = a[common].copy()
         a.obs["slide"] = prefix
