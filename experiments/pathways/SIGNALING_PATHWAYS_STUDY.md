@@ -116,7 +116,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ---
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (All 3 Cohorts Complete; Spectra on 39.6k GBM Pending)
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (100% Complete Across All 3 Cohorts & All 9 Methods)
 
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` |
@@ -166,6 +166,6 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `aucell` | 0.621 | 0.763 | 0.579 | 0.654 |
 | `ucell` | 0.791² | **0.921**¹ | 0.766 | **0.897**¹ |
 | `nichecompass` | 0.731 | 0.825 | 0.837² | 0.846 |
-| `spectra` | *Pending* | *Pending* | *Pending* | *Pending* |
+| `spectra` | 0.771 | 0.833 | 0.768 | 0.823 |
 
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
