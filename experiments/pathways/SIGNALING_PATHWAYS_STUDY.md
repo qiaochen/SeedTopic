@@ -141,7 +141,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `seedtopic_simplex` ($K+1$) | 0.521 | 0.549 | 0.500 | 0.526 |
 | `seedtopic_alr` ($K+1$) | 0.417 | 0.464 | 0.396 | 0.448 |
 | `seedtopic_hk_alr_sp6` ($K+1$, HK-BG) | **0.625**¹ | 0.574 | **0.813**¹ | **0.718**¹ |
-| `seedtopic_k` ($K$) | 0.521 | 0.564 | *Running (`6074842`)* | *Running* |
+| `seedtopic_k` ($K$) | 0.521 | 0.564 | 0.521 | 0.526 |
 | `progeny_ulm` | 0.583² | 0.578² | 0.583² | 0.556 |
 | `progeny_mlm` | 0.562 | 0.527 | 0.542 | 0.534 |
 | `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 |
