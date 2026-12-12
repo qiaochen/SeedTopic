@@ -64,20 +64,32 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger("eval_gp_universal")
 
 
+CANONICAL_HK_EXACT = {
+    "ACTB", "GAPDH", "B2M", "EEF1A1", "TUBA1B", "TUBB", "H3F3B", "UBC",
+    "PPIA", "OAZ1", "FTL", "FTH1", "HSP90AB1", "RACK1", "TMSB4X", "TMSB10",
+    "EEF2", "EIF1", "FAU", "UBB", "UBA52", "HPRT1", "TBP", "GUSB", "YWHAZ",
+}
+
+
 def select_housekeeping_genes(
     X_dense: np.ndarray, var_names: list[str], seeds_dict: dict[str, dict], n_hk: int = 50
 ) -> list[str]:
-    """Select top `n_hk` most stably expressed non-seed genes (unsupervised, label-free)."""
+    """Select up to `n_hk` canonical housekeeping/ribosomal non-seed genes (human/mouse case-insensitive),
+    falling back to stably expressed non-seed genes on targeted panels lacking canonical HK genes."""
     seed_genes = {g for info in seeds_dict.values() for g in info["genes"]}
-    cand_idx = [i for i, g in enumerate(var_names) if g not in seed_genes]
-    if len(cand_idx) < 3:
+    non_seed = [i for i, g in enumerate(var_names) if g not in seed_genes]
+    if len(non_seed) < 3:
         return []
+    canon_idx = [
+        i for i in non_seed
+        if var_names[i].upper().startswith(("RPL", "RPS")) or var_names[i].upper() in CANONICAL_HK_EXACT
+    ]
+    cand_idx = canon_idx if len(canon_idx) >= 10 else non_seed
     lib = np.maximum(X_dense.sum(axis=1, keepdims=True), 1.0)
     X_log = np.log1p(X_dense[:, cand_idx] / lib * 1e4)
     det_rate = (X_dense[:, cand_idx] > 0).mean(axis=0)
     mu = X_log.mean(axis=0)
     sd = X_log.std(axis=0)
-    # Require expression in >=10% of spots if enough genes exist, then rank by stability (mean / (sd + 0.1))
     mask = det_rate >= 0.10
     if mask.sum() < min(n_hk, len(cand_idx)):
         mask = np.ones(len(cand_idx), dtype=bool)
@@ -86,15 +98,28 @@ def select_housekeeping_genes(
     return [var_names[cand_idx[i]] for i in order]
 
 
-def spatial_smooth_within_slide(U: np.ndarray, coords: np.ndarray, k: int = 6) -> np.ndarray:
-    """Canonical k=6 spatial kNN average (per-slide offset coordinates prevent cross-slide edges)."""
-    N = coords.shape[0]
-    k_eff = min(k + 1, N)  # include self + k neighbors
-    tree = cKDTree(coords.astype(np.float64))
-    _, idx = tree.query(coords.astype(np.float64), k=k_eff, workers=-1)
-    if idx.ndim == 1:
-        idx = idx[:, None]
-    return U[idx].mean(axis=1).astype(np.float32)
+def spatial_smooth_within_slide(U: np.ndarray, adata: ad.AnnData, k: int = 6) -> np.ndarray:
+    """Canonical k=6 spatial kNN average strictly within each tissue slide/sample."""
+    coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
+    out = np.empty_like(U, dtype=np.float32)
+    slide_col = next((c for c in ("slide", "sample", "sample_id", "library_id", "batch") if c in adata.obs.columns), None)
+    if slide_col is not None:
+        groups = adata.obs[slide_col].astype(str).to_numpy()
+        for g in np.unique(groups):
+            idx_g = np.where(groups == g)[0]
+            c_g = coords[idx_g]
+            k_eff = min(k + 1, len(idx_g))
+            _, nn = cKDTree(c_g).query(c_g, k=k_eff, workers=1)
+            if nn.ndim == 1:
+                nn = nn[:, None]
+            out[idx_g] = U[idx_g][nn].mean(axis=1).astype(np.float32)
+    else:
+        k_eff = min(k + 1, coords.shape[0])
+        _, nn = cKDTree(coords).query(coords, k=k_eff, workers=1)
+        if nn.ndim == 1:
+            nn = nn[:, None]
+        out[:] = U[nn].mean(axis=1).astype(np.float32)
+    return out
 
 
 def fit_and_extract_readouts(
@@ -191,24 +216,35 @@ def fit_and_extract_readouts(
     rt = round(time.time() - t0, 2)
     eps = 1e-6
     log_all = np.log(np.clip(theta_raw, eps, None))
+    log_k = log_all[:, :K_seeded]
+    log_bg = log_all[:, K_seeded : K_seeded + 1]
     u_simplex = theta_raw[:, :K_seeded].astype(np.float32)
-    u_alr = (log_all[:, :K_seeded] - log_all[:, K_seeded : K_seeded + 1]).astype(np.float32)
-    u_clr = (log_all[:, :K_seeded] - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
+    u_alr = (log_k - log_bg).astype(np.float32)
+    u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
+    z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
+    z_alr = (u_alr - u_alr.mean(axis=0, keepdims=True)) / np.maximum(u_alr.std(axis=0, keepdims=True), 1e-8)
+    u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
+    u_clr = (log_k - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
 
-    coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
     k_nn = int(gpb.CANONICAL_ST["k_neighbors"])
-    u_simplex_sp6 = spatial_smooth_within_slide(u_simplex, coords, k=k_nn)
-    u_alr_sp6 = spatial_smooth_within_slide(u_alr, coords, k=k_nn)
-    u_clr_sp6 = spatial_smooth_within_slide(u_clr, coords, k=k_nn)
+    u_simplex_sp6 = spatial_smooth_within_slide(u_simplex, adata, k=k_nn)
+    u_alr_sp6 = spatial_smooth_within_slide(u_alr, adata, k=k_nn)
+    u_alr_half_sp6 = spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)
+    u_zmix_sp6 = spatial_smooth_within_slide(u_zmix, adata, k=k_nn)
+    u_clr_sp6 = spatial_smooth_within_slide(u_clr, adata, k=k_nn)
 
     prefix = "hk" if anchor_hk else "unseeded"
     beta_simplex = alr5._compute_beta(X_dense, u_simplex)
     variants = [
         (f"{prefix}_simplex", u_simplex, beta_simplex),
         (f"{prefix}_alr", u_alr, alr5._compute_beta(X_dense, u_alr)),
+        (f"{prefix}_alr_half", u_alr_half, alr5._compute_beta(X_dense, u_alr_half)),
+        (f"{prefix}_zmix", u_zmix, alr5._compute_beta(X_dense, u_zmix)),
         (f"{prefix}_clr", u_clr, alr5._compute_beta(X_dense, u_clr)),
         (f"{prefix}_simplex_sp6", u_simplex_sp6, beta_simplex),
         (f"{prefix}_alr_sp6", u_alr_sp6, alr5._compute_beta(X_dense, u_alr_sp6)),
+        (f"{prefix}_alr_half_sp6", u_alr_half_sp6, alr5._compute_beta(X_dense, u_alr_half_sp6)),
+        (f"{prefix}_zmix_sp6", u_zmix_sp6, alr5._compute_beta(X_dense, u_zmix_sp6)),
         (f"{prefix}_clr_sp6", u_clr_sp6, alr5._compute_beta(X_dense, u_clr_sp6)),
     ]
     return [

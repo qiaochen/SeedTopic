@@ -316,9 +316,16 @@ def run_seedtopic_universal_candidates(
     X_log = np.log1p(X_dense / lib_p * 1e4)
     g2i = {g: i for i, g in enumerate(var_names)}
 
-    # Unsupervised top-50 stable non-seed housekeeping genes
+    # Canonical housekeeping/ribosomal non-seed genes (fallback to stable non-seed if <10)
+    canon_hk = {
+        "ACTB", "GAPDH", "B2M", "EEF1A1", "TUBA1B", "TUBB", "H3F3B", "UBC",
+        "PPIA", "OAZ1", "FTL", "FTH1", "HSP90AB1", "RACK1", "TMSB4X", "TMSB10",
+        "EEF2", "EIF1", "FAU", "UBB", "UBA52", "HPRT1", "TBP", "GUSB", "YWHAZ",
+    }
     seed_set = {g for info in seeds_dict.values() for g in info["genes"]}
-    cand_idx = [i for i, g in enumerate(var_names) if g not in seed_set]
+    non_seed = [i for i, g in enumerate(var_names) if g not in seed_set]
+    canon_idx = [i for i in non_seed if var_names[i].upper().startswith(("RPL", "RPS")) or var_names[i].upper() in canon_hk]
+    cand_idx = canon_idx if len(canon_idx) >= 10 else non_seed
     det = (X_dense[:, cand_idx] > 0).mean(axis=0)
     mu = X_log[:, cand_idx].mean(axis=0)
     sd = X_log[:, cand_idx].std(axis=0)
@@ -329,10 +336,26 @@ def run_seedtopic_universal_candidates(
     hk_genes = [var_names[cand_idx[i]] for i in np.argsort(-sc_hk)[: min(50, len(cand_idx))]]
 
     coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
-    k_eff = min(int(gpb.CANONICAL_ST["k_neighbors"]) + 1, coords.shape[0])
-    _, nn_idx = cKDTree(coords).query(coords, k=k_eff, workers=-1)
-    if nn_idx.ndim == 1:
-        nn_idx = nn_idx[:, None]
+    k_nn = int(gpb.CANONICAL_ST["k_neighbors"])
+    slide_col = next((c for c in ("slide", "sample", "sample_id", "library_id", "batch") if c in adata.obs.columns), None)
+
+    def _sp6(U: np.ndarray) -> np.ndarray:
+        out = np.empty_like(U, dtype=np.float32)
+        if slide_col is not None:
+            groups = adata.obs[slide_col].astype(str).to_numpy()
+            for g in np.unique(groups):
+                idx_g = np.where(groups == g)[0]
+                c_g = coords[idx_g]
+                _, nn = cKDTree(c_g).query(c_g, k=min(k_nn + 1, len(idx_g)), workers=1)
+                if nn.ndim == 1:
+                    nn = nn[:, None]
+                out[idx_g] = U[idx_g][nn].mean(axis=1).astype(np.float32)
+        else:
+            _, nn = cKDTree(coords).query(coords, k=min(k_nn + 1, coords.shape[0]), workers=1)
+            if nn.ndim == 1:
+                nn = nn[:, None]
+            out[:] = U[nn].mean(axis=1).astype(np.float32)
+        return out
 
     out_results: list[gpb.GPResult] = []
     for anchor_hk in (False, True):
@@ -388,19 +411,35 @@ def run_seedtopic_universal_candidates(
 
         rt = round(time.time() - t0, 2)
         log_all = np.log(np.clip(theta_raw, 1e-6, None))
-        u_alr = (log_all[:, :K_seeded] - log_all[:, K_seeded : K_seeded + 1]).astype(np.float32)
-        u_clr = (log_all[:, :K_seeded] - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
-        u_alr_sp6 = u_alr[nn_idx].mean(axis=1).astype(np.float32)
-        u_clr_sp6 = u_clr[nn_idx].mean(axis=1).astype(np.float32)
+        log_k = log_all[:, :K_seeded]
+        log_bg = log_all[:, K_seeded : K_seeded + 1]
+        u_alr = (log_k - log_bg).astype(np.float32)
+        u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
+        z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
+        z_alr = (u_alr - u_alr.mean(axis=0, keepdims=True)) / np.maximum(u_alr.std(axis=0, keepdims=True), 1e-8)
+        u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
+        u_clr = (log_k - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
 
         if not anchor_hk:
-            cands = [("seedtopic_clr", u_clr), ("seedtopic_clr_sp6", u_clr_sp6)]
+            cands = [
+                ("seedtopic_alr_half", u_alr_half),
+                ("seedtopic_alr_half_sp6", _sp6(u_alr_half)),
+                ("seedtopic_zmix", u_zmix),
+                ("seedtopic_zmix_sp6", _sp6(u_zmix)),
+                ("seedtopic_alr_sp6", _sp6(u_alr)),
+                ("seedtopic_clr", u_clr),
+                ("seedtopic_clr_sp6", _sp6(u_clr)),
+            ]
         else:
             cands = [
                 ("seedtopic_hk_alr", u_alr),
+                ("seedtopic_hk_alr_sp6", _sp6(u_alr)),
+                ("seedtopic_hk_alr_half", u_alr_half),
+                ("seedtopic_hk_alr_half_sp6", _sp6(u_alr_half)),
+                ("seedtopic_hk_zmix", u_zmix),
+                ("seedtopic_hk_zmix_sp6", _sp6(u_zmix)),
                 ("seedtopic_hk_clr", u_clr),
-                ("seedtopic_hk_alr_sp6", u_alr_sp6),
-                ("seedtopic_hk_clr_sp6", u_clr_sp6),
+                ("seedtopic_hk_clr_sp6", _sp6(u_clr)),
             ]
         for cname, U in cands:
             out_results.append(gpb.GPResult(cname, U, None, seeded_names, rt, {"anchor_hk": anchor_hk}))
