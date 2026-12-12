@@ -153,5 +153,19 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
 
-#### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,566 spots; Spot-level & Slide-level)
-*Running `seedtopic_k` (`6074842`) and queued all remaining baselines + universal SeedTopic readouts (`pw_gbm`).*
+#### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
+| Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` |
+|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | 0.614 | 0.652 | 0.577 | 0.605 |
+| `seedtopic_alr` ($K+1$) | **0.874**¹ | 0.887² | **0.845**¹ | 0.876² |
+| `seedtopic_k` ($K$) | 0.576 | 0.577 | 0.549 | 0.562 |
+| `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 |
+| `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 |
+| `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 |
+| `score_genes` | 0.575 | 0.635 | 0.575 | 0.628 |
+| `aucell` | 0.621 | 0.763 | 0.579 | 0.654 |
+| `ucell` | 0.791² | **0.921**¹ | 0.766 | **0.897**¹ |
+| `nichecompass` | 0.731 | 0.825 | 0.837² | 0.846 |
+| `spectra` | *Pending* | *Pending* | *Pending* | *Pending* |
+
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
