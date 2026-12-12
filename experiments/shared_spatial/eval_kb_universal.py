@@ -374,11 +374,15 @@ def main():
             adata, seeds_full, _, names = rpw.load_real_pathway_adata(ds, n_hvg=2000)
 
         for task in a.tasks:
+            seeds_norm = {
+                k: {"genes": list(v["genes"] if isinstance(v, dict) else v), "topic_index": i}
+                for i, (k, v) in enumerate(seeds_full.items())
+            }
             if task == "drop50":
-                seeds_obs, heldout = gpb.make_incomplete_seeds(seeds_full, drop_frac=0.5, seed=0)
+                seeds_obs, heldout = gpb.make_incomplete_seeds(seeds_norm, drop_frac=0.5, seed=0)
             else:
-                seeds_obs = {k: {"genes": list(v["genes"]), "topic_index": i} for i, (k, v) in enumerate(seeds_full.items())}
-                heldout = {k: [] for k in seeds_full}
+                seeds_obs = seeds_norm
+                heldout = {k: [] for k in seeds_norm}
 
             rows = []
             b_by_mode = {}
