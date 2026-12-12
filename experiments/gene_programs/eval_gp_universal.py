@@ -282,31 +282,31 @@ def main() -> None:
     a.out.mkdir(parents=True, exist_ok=True)
     for ds in a.datasets:
         if ds == "perturbmap":
-            adata, seeds_full = pmap.load_perturbmap_adata(n_hvg=2000)
-            ev_fn = lambda res, s_obs, ho, task: pmap.evaluate_perturbmap(res, adata, s_obs, ho, task)
+            adata, hm = pmap.load_perturbmap_adata(n_hvg=2000)
+            build_fn, eval_fn = pmap.build_seeds, pmap.evaluate_perturbmap
         elif ds == "hcc_pd1":
-            adata, seeds_full = hcc.load_hcc_adata(n_hvg=2000)
-            ev_fn = lambda res, s_obs, ho, task: hcc.evaluate_hcc(res, adata, s_obs, ho, task)
+            adata, hm = hcc.load_hcc_adata(n_hvg=2000)
+            build_fn, eval_fn = hcc.build_seeds, hcc.evaluate_hcc
         elif ds == "gbm":
-            adata, seeds_full = gbm.load_gbm_adata(n_hvg=2000)
-            ev_fn = lambda res, s_obs, ho, task: gbm.evaluate_gbm(res, adata, s_obs, ho, task)
+            adata, hm = gbm.load_gbm_adata(n_hvg=2000)
+            build_fn, eval_fn = gbm.build_seeds, gbm.evaluate_gbm
         elif ds == "vhd_crc":
-            adata, seeds_full = vhd.load_vhd_crc_adata(n_hvg=2000, max_bins_per_sample=10_000)
-            ev_fn = lambda res, s_obs, ho, task: vhd.evaluate_vhd_crc(res, adata, s_obs, ho, task)
+            adata, hm = vhd.load_vhd_crc_adata(bins_per_sample=10_000, n_hvg=2000)
+            build_fn, eval_fn = vhd.build_seeds, vhd.evaluate_vhd_crc
         elif ds == "xenium_pf":
-            adata, seeds_full = xpf.load_xenium_pf_adata(max_cells_per_sample=1500)
-            ev_fn = lambda res, s_obs, ho, task: xpf.evaluate_xenium_pf(res, adata, s_obs, ho, task)
+            adata, hm = xpf.load_xenium_pf_adata(cells_per_sample=1500)
+            build_fn, eval_fn = xpf.build_seeds, xpf.evaluate_xenium_pf
         else:
             raise ValueError(ds)
 
         for task in a.tasks:
-            seeds_obs, heldout = gpb.split_seeds_drop50(seeds_full, seed=0) if task == "drop50" else (seeds_full, {p: [] for p in seeds_full})
+            seeds_obs, heldout = build_fn(hm, task=task, seed=0)
             logger.info("=== %s / %s (shape=%s) ===", ds, task, adata.shape)
             rows = []
             for anchor_hk in (False, True):
                 results = fit_and_extract_readouts(adata, seeds_obs, anchor_hk=anchor_hk, device=a.device)
                 for res in results:
-                    rows.append(ev_fn(res, seeds_obs, heldout, task))
+                    rows.append(eval_fn(res, adata, seeds_obs, heldout, task=task))
             mpath = a.out / f"{ds}_{task}.json"
             mpath.write_text(json.dumps({
                 "dataset": ds, "task": task, "shape": list(adata.shape),
