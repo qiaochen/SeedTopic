@@ -212,7 +212,7 @@ def fit_and_extract_readouts(
         (f"{prefix}_clr_sp6", u_clr_sp6, alr5._compute_beta(X_dense, u_clr_sp6)),
     ]
     return [
-        gpb.GPResult(method=name, usage=U, loadings=B, program_names=seeded_names, runtime_s=rt)
+        gpb.GPResult(method=name, usage=U, loadings=B, program_names=seeded_names, runtime_s=rt, meta={"anchor_hk": anchor_hk})
         for name, U, B in variants
     ]
 

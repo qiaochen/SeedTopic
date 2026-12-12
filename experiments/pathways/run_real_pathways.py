@@ -293,6 +293,11 @@ def main() -> None:
             continue
         elif m == "seedtopic_k":
             res = pwb.run_seedtopic_k(adata, seeds_obs, device=a.device)
+        elif m == "seedtopic_univ":
+            for res in pwb.run_seedtopic_universal_candidates(adata, seeds_obs, device=a.device):
+                row = evaluate_real_pathways(a.dataset, res, adata, seeds_obs, heldout, pw_names, a.task)
+                rows = [r for r in rows if r["method"] != res.method] + [row]
+            continue
         elif m == "progeny_ulm":
             res = pwb.run_progeny_ulm(adata, W_obs, pw_names)
         elif m == "progeny_mlm":

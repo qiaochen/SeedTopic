@@ -281,6 +281,132 @@ def run_seedtopic_k(
     return gpb.GPResult("seedtopic_k", theta, _beta_corr(X_log, theta), seeded_names, rt, {"readout": "simplex_k", "n_topics": K_seeded})
 
 
+def run_seedtopic_universal_candidates(
+    adata: ad.AnnData,
+    seeds_dict: dict[str, dict],
+    device: str = "cuda:0",
+    n_epochs: int = gpb.CANONICAL_ST["n_epochs"],
+) -> list[gpb.GPResult]:
+    """Evaluate single-setting universal SeedTopic candidates for signaling pathways:
+    1) Unseeded BG + CLR (`seedtopic_clr`, `seedtopic_clr_sp6`)
+    2) Housekeeping-Anchored BG (top 50 stable non-seed genes, label-free) + ALR/CLR
+       (`seedtopic_hk_alr`, `seedtopic_hk_clr`, `seedtopic_hk_alr_sp6`, `seedtopic_hk_clr_sp6`).
+    """
+    import torch
+    from scipy.spatial import cKDTree
+    from seededntm.experiment import preprocess_ST
+    from experiments.run_seedtopic import compute_representation
+    from experiments.benchmark_fair import run_rep_prior_ablation as rpa
+
+    var_names = list(adata.var_names.astype(str))
+    seeded_names = gpb.validate_seeds(seeds_dict, var_names)
+    K_seeded = len(seeded_names)
+    K_model = K_seeded + 1
+
+    a = adata.copy()
+    if sparse.issparse(a.X):
+        X_dense = np.asarray(a.X.todense(), dtype=np.float32)
+        a.X = a.X.tocsr().astype(np.float32)
+    else:
+        X_dense = np.asarray(a.X, dtype=np.float32)
+        a.X = X_dense.copy()
+    a.obsm["rna_count"] = X_dense
+
+    lib_p = np.maximum(X_dense.sum(axis=1, keepdims=True), 1.0)
+    X_log = np.log1p(X_dense / lib_p * 1e4)
+    g2i = {g: i for i, g in enumerate(var_names)}
+
+    # Unsupervised top-50 stable non-seed housekeeping genes
+    seed_set = {g for info in seeds_dict.values() for g in info["genes"]}
+    cand_idx = [i for i, g in enumerate(var_names) if g not in seed_set]
+    det = (X_dense[:, cand_idx] > 0).mean(axis=0)
+    mu = X_log[:, cand_idx].mean(axis=0)
+    sd = X_log[:, cand_idx].std(axis=0)
+    mask = det >= 0.10
+    if mask.sum() < min(50, len(cand_idx)):
+        mask = np.ones(len(cand_idx), dtype=bool)
+    sc_hk = np.where(mask, mu / (sd + 0.1), -1e9)
+    hk_genes = [var_names[cand_idx[i]] for i in np.argsort(-sc_hk)[: min(50, len(cand_idx))]]
+
+    coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
+    k_eff = min(int(gpb.CANONICAL_ST["k_neighbors"]) + 1, coords.shape[0])
+    _, nn_idx = cKDTree(coords).query(coords, k=k_eff, workers=-1)
+    if nn_idx.ndim == 1:
+        nn_idx = nn_idx[:, None]
+
+    out_results: list[gpb.GPResult] = []
+    for anchor_hk in (False, True):
+        t0 = time.time()
+        seeds_full = {
+            pname: {"features": list(seeds_dict[pname]["genes"]), "genes": list(seeds_dict[pname]["genes"]), "topic_index": idx}
+            for idx, pname in enumerate(seeded_names)
+        }
+        raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
+        for idx, pname in enumerate(seeded_names):
+            fidx = [g2i[g] for g in seeds_full[pname]["genes"]]
+            raw_s[:, idx] = X_log[:, fidx].mean(axis=1)
+        z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
+
+        if anchor_hk and len(hk_genes) >= 3:
+            seeds_full["Background"] = {"features": hk_genes, "genes": hk_genes, "topic_index": K_seeded}
+            rep = compute_representation(a.X, np.array(var_names), seeds_full, gpb.CANONICAL_ST["representation"], K_model)
+            hk_raw = X_log[:, [g2i[g] for g in hk_genes]].mean(axis=1, keepdims=True)
+            z_bg = (hk_raw - hk_raw.mean(axis=0, keepdims=True)) / np.maximum(hk_raw.std(axis=0, keepdims=True), 1e-8)
+        else:
+            rep = compute_representation(a.X, np.array(var_names), seeds_full, gpb.CANONICAL_ST["representation"], K_seeded)
+            seeds_full["Background"] = {"features": [], "genes": [], "topic_index": K_seeded}
+            z_bg = np.zeros((a.n_obs, 1), dtype=np.float64)
+
+        a.obsm["seedtopic_input_rep"] = rep
+        topic_prior = scipy_softmax(np.hstack([z_s, z_bg]) / gpb.CANONICAL_ST["temperature"], axis=1)
+        per_spot_ent = scipy_entropy(topic_prior, axis=1)
+        confidence = np.clip(1.0 - per_spot_ent / np.log(K_model), 0.0, 1.0)
+        alpha_np = (
+            gpb.CANONICAL_ST["base_alpha"]
+            * (gpb.CANONICAL_ST["floor"] + (1.0 - gpb.CANONICAL_ST["floor"]) * confidence)
+        ).astype(np.float32)
+
+        early_stop = a.n_obs >= gpb.CANONICAL_ST["early_stop_min_cells"]
+        run_device = "cuda:0" if (device.startswith("cuda") and torch.cuda.is_available()) else "cpu"
+        tmp = Path(tempfile.mkdtemp(prefix="st_pwu_"))
+        try:
+            seeds_json = tmp / "seeds.json"
+            seeds_json.write_text(json.dumps(seeds_full))
+            exp_data = preprocess_ST(
+                adata=a, n_topics=K_model, input_rep=rep, out_counts=X_dense,
+                out_normal=None, condition_feat_path=str(seeds_json),
+                topic_prior=topic_prior.astype(np.float32),
+            )
+            df_topic = rpa.run_perspot_dirichlet(
+                exp_data, K_model, str(tmp), alpha_np, run_device,
+                early_stop=early_stop, n_epochs=int(n_epochs),
+                batch_size=gpb.CANONICAL_ST["batch_size"], seed=gpb.CANONICAL_ST["seed"],
+            )
+            theta_raw = df_topic.to_numpy(dtype=np.float32)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+        rt = round(time.time() - t0, 2)
+        log_all = np.log(np.clip(theta_raw, 1e-6, None))
+        u_alr = (log_all[:, :K_seeded] - log_all[:, K_seeded : K_seeded + 1]).astype(np.float32)
+        u_clr = (log_all[:, :K_seeded] - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
+        u_alr_sp6 = u_alr[nn_idx].mean(axis=1).astype(np.float32)
+        u_clr_sp6 = u_clr[nn_idx].mean(axis=1).astype(np.float32)
+
+        if not anchor_hk:
+            cands = [("seedtopic_clr", u_clr), ("seedtopic_clr_sp6", u_clr_sp6)]
+        else:
+            cands = [
+                ("seedtopic_hk_alr", u_alr),
+                ("seedtopic_hk_clr", u_clr),
+                ("seedtopic_hk_alr_sp6", u_alr_sp6),
+                ("seedtopic_hk_clr_sp6", u_clr_sp6),
+            ]
+        for cname, U in cands:
+            out_results.append(gpb.GPResult(cname, U, None, seeded_names, rt, {"anchor_hk": anchor_hk}))
+    return out_results
+
+
 # ---------------------------------------------------------------------------
 # 3. PROGENy / decoupleR ULM (exact closed-form OLS t-statistic per pathway)
 # ---------------------------------------------------------------------------

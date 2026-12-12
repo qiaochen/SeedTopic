@@ -59,18 +59,18 @@ GBM_PAIRED_PATIENTS: tuple[str, ...] = ("UKF243", "UKF248", "UKF259", "UKF269")
 
 
 def _map_perturbmap_ko_group(kmeans: str, phenotypes: str) -> str:
-    k = str(kmeans)
-    p = str(phenotypes)
-    if "Normal" in k or "Normal" in p:
-        return "Normal"
-    if "Tgfbr2" in p:
+    k = str(kmeans).strip().lower()
+    p = str(phenotypes).strip()
+    if p.startswith("Tgfbr2"):
         return "Tgfbr2_KO"
-    if "Ifngr2" in p:
+    if p.startswith("Ifngr2"):
         return "Ifngr2_KO"
-    if "Jak2" in p:
+    if p.startswith("Jak2"):
         return "Jak2_KO"
-    if "WT" in p or "Tumor" in k:
+    if k == "tumor" and p.startswith("KP_"):
         return "WT_tumor"
+    if k == "normal" and (p in ("NA", "nan", "", "None")):
+        return "Normal"
     return "Other"
 
 
