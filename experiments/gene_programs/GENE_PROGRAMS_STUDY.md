@@ -20,7 +20,7 @@ Unlike exhaustive cell-type deconvolution (where every spot belongs to one of $K
 1. **Topic prior scaling:** raw-count `compute_topic_prior()` vs. scale-invariant `log1p(normalize_total(1e4))` per-program mean z-scored across spots before `softmax(z / 0.8)`.
 2. **Unseeded `Background` topic:** off ($K$ topics) vs. on ($K + 1$ topics with a $0$-logit prior on the unseeded `Background` topic).
 3. **Posterior readout from the same $(K+1)$-topic model** (`eval_gp_alr_all5.py`): simplex usage $\theta_{n, 1:K}$ vs. Background-referenced **Additive Log-Ratio (ALR)** $\text{ALR}_{n,k} = \log(\theta_{n,k} + 10^{-6}) - \log(\theta_{n,\text{bg}} + 10^{-6})$, which removes simplex-closure competition when multiple programs co-activate in the same disease/core spots.
-4. **Consistency note (`K` vs. `K + 1`):** Table 2.1 (simulation) was run with **$K = 12$ topics** (standard raw-count prior, matching the exhaustive simulated simplex), whereas Table 2.3 (all 5 real datasets) uses **$K + 1 = 13$ topics** (`log1p` z-scored prior + 1 unseeded `Background` topic). Once the universal readout/Background ablation (`gp_univ`, Job `6072311`) selects one single non-conditional configuration across all 5 real datasets, Table 2.1 will be re-run with that exact same configuration for 100% consistency.
+4. **Consistency note (`K` vs. `K + 1`):** Table 2.1 (simulation) was run with **$K = 12$ topics** (standard raw-count prior, matching the exhaustive simulated simplex), whereas Table 2.2 (all 5 real datasets) uses **$K + 1 = 13$ topics** (`log1p` z-scored prior + 1 unseeded `Background` topic). Once the universal readout/Background ablation (`gp_univ`, Job `6074672`) selects one single non-conditional configuration across all 5 real datasets, Table 2.1 will be re-run with that exact same configuration for 100% consistency.
 
 ### 1.3 Baselines (7 Methods, Identical Inputs)
 All 7 methods receive identical raw-count `AnnData` (`adata.X` = raw counts, `adata.obsm["spatial"]` = per-slide offset coordinates so kNN graphs never bridge across slides) and identical validated seed dictionaries:
@@ -103,20 +103,7 @@ The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-regist
 
 *(Table notation: **bold**¹ = best [1st place] per metric; ² = second-best [2nd place]; ties share the same superscript. Higher is better unless marked `↓` [lower is better]. Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
-### 2.2 Prior & Background-Topic 2×2 Ablation + Simplex vs. ALR Readout (`BG_ABLATION.md`, `ALR_ALL5.md`)
-The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, mechanistic principles:
-1. **Scale-invariant `log1p` z-scored prior + unseeded `Background` topic is strictly required for multi-Hallmark real tissues:** On Human GBM `full`, raw-count priors collapse (`raw_bg_off = 0.433`, `raw_bg_on = 0.459`) because high-UMI Hallmarks saturate `softmax(mean_count / 0.8)`. Adding `log1p` z-scoring lifts Core-vs-Inf AUROC to `0.547` (`zscore_bg_off`) and adding the unseeded `Background` topic lifts it further to `0.611` (`zscore_bg_on`, `slide = 0.739`).
-2. **Simplex vs. Background-referenced ALR readout (`ALR_ALL5.md`) from the exact same trained $(K+1)$-topic model:**
-   - **Co-activated disease-vs-normal / core-vs-margin contrasts** (where 6 queried Hallmarks simultaneously activate in tumor/disease spots, competing on the simplex) benefit substantially from **ALR** ($\log\theta_k - \log\theta_{\text{bg}}$):
-     - **Human GBM:** Core-vs-Inf AUROC jumps **`0.611 → 0.895`** (`full`, `Cohen's d: 0.450 → 2.234`, `slide: 0.739 → 0.921`) and **`0.622 → 0.899`** (`drop50`, `slide: 0.763 → 0.947`).
-     - **10x Xenium PF:** Slide AUROC jumps **`0.467 → 0.669`** (`full`) and **`0.535 → 0.727`** (`drop50`, #1 across all 7 methods).
-     - **Visium HD CRC (`All_CRC_vs_NAT`):** AUROC jumps **`0.449 → 0.546`** (`full`) and **`0.444 → 0.548`** (`drop50`).
-   - **Within-tumor perturbation / immunotherapy response contrasts** (where an unseeded `Background` topic shifts across perturbations) perform best with the direct **simplex** readout $\theta_{:, 1:K}$:
-     - **Perturb-map:** `mean_ko_auroc = 0.660` (`simplex`) vs. `0.427` (`alr`) on `full`; `0.628` vs. `0.404` on `drop50`.
-     - **HCC anti-PD-1:** `slide_auroc = 0.767 / 0.767` (`simplex`) vs. `0.750 / 0.467` (`alr`) on `full / drop50`.
-   - **Next step (universal single-setting ablation, Job `6072311`):** To eliminate scenario-dependent `[S]`/`[A]` readout switching altogether, `eval_gp_universal.py` is queued to evaluate 12 single-formula candidates (unseeded vs. Housekeeping-Anchored `Background` × `simplex`/`ALR`/`CLR` × optional `k=6` spatial smoothing) by cross-dataset average rank across all 5 real datasets.
-
-### 2.3 Cross-Dataset Summary Across All 5 Real Spatial Benchmarks (3 Platforms)
+### 2.2 Cross-Dataset Summary Across All 5 Real Spatial Benchmarks (3 Platforms)
 
 | Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|---|
@@ -133,7 +120,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 
 *(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all metrics; sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. SeedTopic readouts come from the same trained $(K+1)$-topic model: `[S]` = simplex $\theta_{:,1:K}$, `[A]` = Background-referenced ALR; universal single-setting ablation queued in Job `6074672`.)*
 
-### 2.4 Runtime & Scalability
+### 2.3 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.7 min** on Perturb-map, **7.5 min** on HCC, **15 min** on 39.6k GBM, **19 min** on 50k Visium HD CRC, **3.8 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **2.45 hours** on 39.6k GBM `drop50` and **3.2 hours** on 50k Visium HD CRC).
 
 ---
@@ -143,5 +130,5 @@ On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (*
 1. **SeedTopic generalizes natively from cell-type deconvolution to spatial gene-program inference with zero architecture or hyperparameter changes.** Using the exact same Negative Binomial variational topic model (`CANONICAL_ST`), adding a scale-invariant `log1p` z-scored GP prior and a `Background` topic unlocks accurate multi-Hallmark inference across sequencing-based (55µm Visium, ultra-sparse 8µm Visium HD) and imaging-based (10x Xenium) spatial transcriptomics.
 2. **Strong biological validity and robustness under 50% missing seeds (`drop50`).** SeedTopic ranks **#1 across all 7 methods** on HCC anti-PD-1 immunotherapy response (`slide AUROC = 0.783`, `spot AUROC = 0.809` on `full`; `0.769` on `drop50`), **#1 on Human GBM** paired Core-vs-Infiltrating (`0.895` `full` / `0.899` `drop50`) and IDH-WT vs. IDH-mutant (`0.921` `full` / `0.947` `drop50`), **#1 on 10x Xenium Pulmonary Fibrosis `drop50`** (`slide AUROC = 0.727`), **#1 on spatial GP simulation** (`F1`, `AUPRC`, `Pearson` on Standard; `F1`, `AUPRC` on 5× sparser and `drop50`; lowest full-power FDP; `0.000` null FPR), and **#2 on Perturb-map CRISPR KO** (`0.660` vs. NicheCompass `0.689`, with `#1` effect size `Cohen's d = 0.723`).
 3. **Honest limitations.**
-   - *Universal readout & simulation consistency (in progress):* Replacing the `[S]`/`[A]` readout split with one universal non-conditional configuration (`gp_univ`, Job `6072311`) and re-running Table 2.1 with that exact same `K + 1` configuration are the immediate next steps.
+   - *Universal readout & simulation consistency (in progress):* Replacing the `[S]`/`[A]` readout split with one universal non-conditional configuration (`gp_univ`, Job `6074672`) and re-running Table 2.1 with that exact same `K + 1` configuration are the immediate next steps.
    - *Differential FDP & sparse imaging baselines:* Under 20% cross-program gene overlap in multi-patient differential testing, SeedTopic's 3-seed mean FDP (`0.178`) exceeded the strict `0.10` pre-registered threshold (though remaining the lowest of any full-power method); on targeted low-plex imaging panels (`Xenium PF full`), simple control-matched/rank scorers remain fast, competitive baselines; and NicheCompass's explicit GATv2 spatial smoothing provides an edge on small, spatially contiguous CRISPR KO clones (`Perturb-map`).
