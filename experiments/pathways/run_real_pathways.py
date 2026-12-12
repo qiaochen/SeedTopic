@@ -38,15 +38,22 @@ from sklearn.metrics import average_precision_score, ndcg_score, roc_auc_score
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 GP_DIR = REPO / "experiments" / "gene_programs"
-for p in (REPO, GP_DIR, HERE):
+EXP_DIR = REPO / "experiments"
+for p in (REPO, EXP_DIR, GP_DIR, HERE):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
 import gp_baselines as gpb
 import pathway_baselines as pwb
-import run_gbm_gp as gbm_mod
-import run_hcc_gp as hcc_mod
-import run_perturbmap_gp as pmap_mod
+from shared_spatial import (
+    GBM_PAIRED_PATIENTS,
+    eval_gene_level_heldout,
+    eval_patient_slide_auroc,
+    eval_spot_binary_auroc,
+    load_gbm_raw,
+    load_hcc_pd1_raw,
+    load_perturbmap_raw,
+)
 
 OUT_ROOT = HERE / "results_real_pathways"
 
@@ -65,69 +72,13 @@ def load_real_pathway_adata(dataset: str, n_hvg: int = 2000) -> tuple[ad.AnnData
     """Load raw-count spatial AnnData retaining top n_hvg HVGs + all PROGENy top-100 footprint genes."""
     if dataset == "perturbmap":
         species = "mouse"
-        slides = []
-        for h5 in sorted(pmap_mod.DATA_DIR.glob("*_filtered_feature_bc_matrix.h5")):
-            prefix = h5.name.replace("_filtered_feature_bc_matrix.h5", "")
-            slide_id = "_".join(prefix.split("_")[1:])
-            a = sc.read_10x_h5(h5)
-            a.var_names_make_unique()
-            a.X = a.X.tocsr().astype(np.float32)
-            ann = pd.read_csv(pmap_mod.DATA_DIR / f"{prefix}_spot_annotation.csv.gz").set_index("barcode")
-            pos = pd.read_csv(
-                pmap_mod.DATA_DIR / f"{prefix}_tissue_positions_list.csv.gz",
-                header=None, names=["barcode", "in_tissue", "array_row", "array_col", "pxl_row", "pxl_col"],
-            ).set_index("barcode")
-            common = [bc for bc in a.obs_names if bc in ann.index and bc in pos.index]
-            a = a[common].copy()
-            a.obs["slide"] = slide_id
-            a.obs["ko_group"] = [pmap_mod._map_ko_group(str(ann.loc[bc, "kmeans"]), str(ann.loc[bc, "phenotypes"])) for bc in common]
-            coords = pos.loc[common, ["pxl_row", "pxl_col"]].to_numpy(dtype=np.float32)
-            coords[:, 0] = coords[:, 0] - coords[:, 0].min() + float(len(slides) * 20_000.0)
-            coords[:, 1] = coords[:, 1] - coords[:, 1].min()
-            a.obsm["spatial"] = coords
-            a.obs_names = [f"{slide_id}_{bc}" for bc in common]
-            slides.append(a)
-        adata = ad.concat(slides, join="inner", merge="same")
+        adata = load_perturbmap_raw()
     elif dataset == "hcc_pd1":
         species = "human"
-        adata = ad.read_h5ad(hcc_mod.DATA_H5AD)
-        adata.var_names_make_unique()
-        adata.X = adata.X.tocsr().astype(np.float32) if sparse.issparse(adata.X) else sparse.csr_matrix(np.asarray(adata.X, dtype=np.float32))
-        coords = np.asarray(adata.obsm["spatial"], dtype=np.float32).copy()
-        for i, s in enumerate(sorted(adata.obs["sample"].astype(str).unique())):
-            m = adata.obs["sample"].astype(str).to_numpy() == s
-            coords[m, 0] = coords[m, 0] - coords[m, 0].min() + float(i * 30_000.0)
-            coords[m, 1] = coords[m, 1] - coords[m, 1].min()
-        adata.obsm["spatial"] = coords
-        adata.obs["slide"] = adata.obs["sample"].astype(str)
+        adata = load_hcc_pd1_raw()
     elif dataset == "gbm":
         species = "human"
-        slides = []
-        for h5 in sorted(gbm_mod.DATA_DIR.glob("*_filtered_feature_bc_matrix.h5")):
-            prefix = h5.name.replace("_filtered_feature_bc_matrix.h5", "")
-            if prefix not in gbm_mod.SLIDE_META:
-                continue
-            patient, region, subtype = gbm_mod.SLIDE_META[prefix]
-            a = sc.read_10x_h5(h5)
-            a.var_names_make_unique()
-            a.X = a.X.tocsr().astype(np.float32)
-            pos = pd.read_csv(
-                gbm_mod.DATA_DIR / f"{prefix}_tissue_positions_list.csv.gz",
-                header=None, names=["barcode", "in_tissue", "array_row", "array_col", "pxl_row", "pxl_col"],
-            ).set_index("barcode")
-            common = [bc for bc in a.obs_names if bc in pos.index]
-            a = a[common].copy()
-            a.obs["slide"] = prefix
-            a.obs["patient"] = patient
-            a.obs["region"] = region
-            a.obs["subtype"] = subtype
-            coords = pos.loc[common, ["pxl_row", "pxl_col"]].to_numpy(dtype=np.float32)
-            coords[:, 0] = coords[:, 0] - coords[:, 0].min() + float(len(slides) * 30_000.0)
-            coords[:, 1] = coords[:, 1] - coords[:, 1].min()
-            a.obsm["spatial"] = coords
-            a.obs_names = [f"{prefix}_{bc}" for bc in common]
-            slides.append(a)
-        adata = ad.concat(slides, join="inner", merge="same")
+        adata = load_gbm_raw()
     else:
         raise ValueError(f"Unknown dataset: {dataset}")
 
@@ -274,7 +225,7 @@ def evaluate_real_pathways(
                 continue
             col = U[:, p2i[pw]]
             p_aucs = []
-            for pt in gbm_mod.PAIRED_PATIENTS:
+            for pt in GBM_PAIRED_PATIENTS:
                 m = (pat == pt) & np.isin(reg, ["core", "infiltrating"])
                 y = (reg[m] == "core").astype(int)
                 p_aucs.append(float(roc_auc_score(y, col[m])))

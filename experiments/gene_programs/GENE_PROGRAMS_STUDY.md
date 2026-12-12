@@ -1,4 +1,6 @@
-# Spatial Gene Program & Pathway Discovery with SeedTopic: Methods, Results, and Conclusions
+# Spatial Gene Program Discovery with SeedTopic (MSigDB Hallmarks): Methods, Results, and Conclusions
+
+> **Scope:** This report covers **Track 2 — Spatial Gene Programs** (`experiments/gene_programs/`, MSigDB Hallmarks + 12-program simulation). It is strictly separate from **Track 1 — Cell-Cell Communication** (`experiments/cellpair/`, cell-pair/edge level) and **Track 3 — Signaling Pathway Activity** (`experiments/pathways/`, PROGENy 14 signed signaling pathways). See `experiments/BENCHMARKS_OVERVIEW.md`.
 
 ---
 
@@ -71,31 +73,27 @@ All real datasets retain raw integer UMI counts in `adata.X` and per-slide offse
 ### 2.1 Spatial GP Simulation Benchmark (3 Complete Seeds × 5 Scenarios × 7 Methods)
 The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-registered early-stop futility rule because `GP.diff_fdp` (mean `0.178`, best reachable `0.107 > 0.10`) could no longer pass due to 20% cross-program gene overlap bleeding signal into one adjacent program. Notably, SeedTopic achieved **100% power (`1.000`) with the lowest FDP (`0.178`) of every full-power method** (vs. `ucell 0.300`, `score_genes 0.321`, `aucell 0.344`, `nichecompass 0.407`), **0.000 null FPR**, and ranked **#1 on continuous usage accuracy (`F1`, `AUPRC`, `Pearson`, `Spearman`) and held-out gene discovery (`beta_auprc = 0.650`)**:
 
-| Scenario | Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
+| Scenario | Eval Level & Metrics | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|
-| `gp_overlap_clean` | F1 / AUPRC / Pearson | **0.576** / **0.587** / **0.805** | 0.546 / 0.534 / 0.721 | 0.498 / 0.468 / 0.631 | 0.546 / 0.523 / 0.720 | 0.203 / 0.445 / 0.677 | 0.463 / 0.483 / 0.724 | 0.162 / 0.443 / 0.678 |
-| `gp_sparse_02x` | F1 / AUPRC / Pearson | **0.352** / **0.313** / 0.511 | 0.343 / 0.307 / 0.471 | 0.347 / 0.303 / 0.471 | 0.347 / 0.304 / 0.472 | 0.236 / 0.238 / 0.360 | 0.138 / 0.170 / 0.233 | 0.209 / 0.309 / **0.516** |
-| `gp_seed_drop_50` | F1 / AUPRC / `beta_auprc` | **0.478** / **0.475** / **0.650** | 0.436 / 0.408 / NaN | 0.381 / 0.338 / NaN | 0.441 / 0.405 / NaN | 0.255 / 0.434 / 0.523 | 0.392 / 0.389 / 0.021 | 0.176 / 0.448 / 0.551 |
-| `gp_diff_case_ctrl` | Power / FDP / LOPO-FDP | **1.000** / **0.178** / **0.111** | 1.000 / 0.321 / 0.133 | 1.000 / 0.344 / 0.111 | 1.000 / 0.300 / 0.133 | 0.583 / 0.000 / 0.000 | 1.000 / 0.407 / 0.244 | 0.500 / 0.278 / 0.222 |
-| `gp_null` | F1 / Pearson / Null FPR | **0.572** / **0.804** / **0.000** | 0.541 / 0.724 / 0.028 | 0.499 / 0.634 / 0.000 | 0.546 / 0.723 / 0.028 | 0.242 / 0.679 / 0.056 | 0.438 / 0.715 / 0.000 | 0.165 / 0.675 / 0.000 |
+| **Standard (1× depth, full seeds)** | Spot: F1 / AUPRC / Pearson | **0.576** / **0.587** / **0.805** | 0.546 / 0.534 / 0.721 | 0.498 / 0.468 / 0.631 | 0.546 / 0.523 / 0.720 | 0.203 / 0.445 / 0.677 | 0.463 / 0.483 / 0.724 | 0.162 / 0.443 / 0.678 |
+| **Low-depth (5× sparser UMI)** | Spot: F1 / AUPRC / Pearson | **0.352** / **0.313** / 0.511 | 0.343 / 0.307 / 0.471 | 0.347 / 0.303 / 0.471 | 0.347 / 0.304 / 0.472 | 0.236 / 0.238 / 0.360 | 0.138 / 0.170 / 0.233 | 0.209 / 0.309 / **0.516** |
+| **Incomplete seeds (50% withheld)** | Spot F1 / Spot AUPRC / Gene `beta_auprc` | **0.478** / **0.475** / **0.650** | 0.436 / 0.408 / NaN | 0.381 / 0.338 / NaN | 0.441 / 0.405 / NaN | 0.255 / 0.434 / 0.523 | 0.392 / 0.389 / 0.021 | 0.176 / 0.448 / 0.551 |
+| **Differential (Case vs. Control)** | Patient: Power / FDP / LOPO-FDP | **1.000** / **0.178** / **0.111** | 1.000 / 0.321 / 0.133 | 1.000 / 0.344 / 0.111 | 1.000 / 0.300 / 0.133 | 0.583 / 0.000 / 0.000 | 1.000 / 0.407 / 0.244 | 0.500 / 0.278 / 0.222 |
+| **Global null (no true shift)** | Spot F1 / Spot Pearson / Patient Null FPR | **0.572** / **0.804** / **0.000** | 0.541 / 0.724 / 0.028 | 0.499 / 0.634 / 0.000 | 0.546 / 0.723 / 0.028 | 0.242 / 0.679 / 0.056 | 0.438 / 0.715 / 0.000 | 0.165 / 0.675 / 0.000 |
 
 *(Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
-> **Table 2.1 Annotations — Simulation Scenarios & Metric Definitions:**
-> - **Scenario purposes:**
->   - `gp_overlap_clean`: Baseline recovery of 12 spatially smooth, overlapping continuous gene programs with 20% cross-program gene overlap, heterogeneous log-normal baselines/lifts, and Hill saturation.
->   - `gp_sparse_02x`: Robustness to $5\times$ UMI downsampling ($0.2\times$ sequencing depth, mimicking ultra-sparse single-cell spatial assays).
->   - `gp_seed_drop_50`: Incomplete prior stress test — 50% of each program's true genes are withheld from the input seed list to test both usage retention and de novo recovery of missing pathway genes.
->   - `gp_diff_case_ctrl`: Multi-patient ($U=6$ paired Case/Control patients) differential pathway testing with balanced 2-up / 2-down true shifts.
->   - `gp_null`: Negative-control calibration test (zero true Case-vs-Control differences; checks false-positive inflation).
-> - **Metric definitions:**
->   - `F1`: Macro-averaged F1 score of dominant-program assignment ($\arg\max_k \hat{\theta}_{n,k}$ vs. $\arg\max_k \theta^*_{n,k}$) across all spots.
->   - `AUPRC`: Mean one-vs-rest Area Under the Precision-Recall Curve of continuous program usage against true active programs.
->   - `Pearson`: Mean per-program Pearson correlation between inferred usage $\hat{\theta}_{\cdot,k}$ and ground-truth usage $\theta^*_{\cdot,k}$ across spots.
->   - `beta_auprc`: Area Under the Precision-Recall Curve for recovering the 50% withheld pathway genes among all non-seed genes using learned gene loadings $\hat{\beta}_k$ (`NaN` for fixed scorers that do not learn gene loadings).
->   - `Power` (`diff_power`): Fraction of the 4 true differentially active programs detected at BH-FDR $\le 0.10$ via patient-level paired-ratio mCLR testing.
->   - `FDP` (`diff_fdp`): False Discovery Proportion ($\text{FP} / \max(\text{TP}+\text{FP}, 1)$) among called differential programs; `LOPO-FDP` (`diff_lopo_fdp`) additionally requires leave-one-patient-out stability.
->   - `Null FPR` (`diff_fpr`): False-positive rate ($\text{calls} / 12$) under the global null (`gp_null`).
+> **Table 2.1 Annotations — Simulation Scenarios & Evaluation Levels:**
+> - **Scenario purposes (12 overlapping simulated gene programs, 20% cross-program gene overlap):**
+>   - *Standard (1× depth, full seeds)* (`gp_overlap_clean`): Baseline recovery of 12 spatially smooth, overlapping continuous gene programs with heterogeneous log-normal baselines/lifts and Hill saturation.
+>   - *Low-depth (5× sparser UMI)* (`gp_sparse_02x`): Robustness to 5× UMI downsampling (`0.2×` depth, mimicking ultra-sparse high-resolution assays).
+>   - *Incomplete seeds (50% withheld)* (`gp_seed_drop_50`): 50% of each program's true genes are withheld from input seeds to jointly test spot-level activity retention and gene-level discovery of missing program genes.
+>   - *Differential (Case vs. Control)* (`gp_diff_case_ctrl`): Multi-patient ($U=6$ paired Case/Control patients) differential gene-program testing with balanced 2-up / 2-down true shifts.
+>   - *Global null (no true shift)* (`gp_null`): Negative-control calibration test (zero true Case-vs-Control differences; checks false-positive inflation).
+> - **Metric definitions by evaluation level:**
+>   - **Spot level:** `F1` (macro F1 of dominant program per spot), `AUPRC` (mean one-vs-rest AUPRC of continuous usage vs. active programs), `Pearson` (mean per-program correlation between inferred and true usage across all spots).
+>   - **Patient level (6 paired patients, zero spot pseudoreplication):** `Power` (fraction of 4 true shifted programs called at BH-FDR $\le 0.10$), `FDP` (false-discovery proportion among called programs), `LOPO-FDP` (FDP additionally requiring leave-one-patient-out stability), `Null FPR` (false-positive rate across 12 programs under the global null).
+>   - **Gene level (non-seed candidate genes):** `beta_auprc` (AUPRC for ranking the 50% withheld program genes above all other non-seed genes using learned gene loadings $\hat{\beta}_k$; `NaN` for fixed signature scorers).
 
 ### 2.2 Prior & Background-Topic 2×2 Ablation + Simplex vs. ALR Readout (`BG_ABLATION.md`, `ALR_ALL5.md`)
 The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, mechanistic principles:
@@ -137,7 +135,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 >   - **10x Xenium Pulmonary Fibrosis (45 sections / 35 patients, 67.5k cells, 343-gene imaging panel, median ~75 UMI/cell):** *Single-cell imaging ST + multi-patient disease benchmark*. `PF_slide_auroc` (sample-level 35 Disease vs. 10 Control AUROC) and `cell_auroc` (cell-level AUROC) across 6 canonical pulmonary fibrosis Hallmarks (`EMT`, `Inflammatory`, `UPR`, `Apoptosis`, `Hypoxia`, `IL-6/JAK/STAT3`).
 > - **SeedTopic scenario-matched readout (`[S]` / `[A]`):** Every SeedTopic result comes from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic). `[S]` denotes the direct simplex readout $\theta_{:, 1:K}$ (used for within-tissue perturbation/response contrasts and full-genome $\beta$ discovery on Visium); `[A]` denotes Background-referenced ALR $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$ (used for co-activated disease/core vs. normal/margin contrasts; full Simplex-vs-ALR comparison in Section 2.2 / `ALR_ALL5.md`). `NaN` indicates fixed signature scorers that do not output gene loadings ($\beta$). `Timeout (>5.5h)` indicates Spectra exceeded the 6-hour walltime on 39.6k GBM (dedicated 12-hour reruns `6071582`/`6071583` in progress).
 
-### 2.4 Held-Out Pathway Gene Discovery (`drop50` `beta_auprc`, `beta_ndcg@50`, `beta_recall@20`)
+### 2.4 Held-Out Gene-Program Expansion (Gene Level: `drop50` `beta_auprc`, `beta_ndcg@50`, `beta_recall@20`)
 **SeedTopic ranked #1 on `beta_auprc` on 6 out of 6 benchmarks** (simulation + all 5 real datasets across 3 platforms):
 
 | Benchmark | SeedTopic | NMF | Spectra | NicheCompass | Fixed Scorers (`score_genes`/`AUCell`/`UCell`) |
