@@ -268,31 +268,22 @@ def fit_kb_and_readouts(
     return B, results
 
 
-def _load_gp_dataset(ds: str):
+def _load_gp_bundle(ds: str):
     if ds == "perturbmap":
-        return pmap_gp.load_perturbmap_adata()
+        adata, hm = pmap_gp.load_perturbmap_adata(n_hvg=2000)
+        return adata, hm, pmap_gp.build_seeds, pmap_gp.evaluate_perturbmap
     if ds == "gbm":
-        return gbm_gp.load_gbm_adata()
+        adata, hm = gbm_gp.load_gbm_adata(n_hvg=2000)
+        return adata, hm, gbm_gp.build_seeds, gbm_gp.evaluate_gbm
     if ds == "hcc_pd1":
-        return hcc_gp.load_hcc_adata()
+        adata, hm = hcc_gp.load_hcc_adata(n_hvg=2000)
+        return adata, hm, hcc_gp.build_seeds, hcc_gp.evaluate_hcc
     if ds == "vhd_crc":
-        return vhd_gp.load_vhd_crc_adata()
+        adata, hm = vhd_gp.load_vhd_crc_adata(bins_per_sample=10_000, n_hvg=2000)
+        return adata, hm, vhd_gp.build_seeds, vhd_gp.evaluate_vhd_crc
     if ds == "xenium_pf":
-        return xpf_gp.load_xenium_pf_adata()
-    raise ValueError(ds)
-
-
-def _eval_gp(ds: str, res: gpb.GPResult, adata: ad.AnnData, seeds_obs, heldout, names, task: str) -> dict:
-    if ds == "perturbmap":
-        return pmap_gp.evaluate_perturbmap(res, adata, seeds_obs, heldout, names, task)
-    if ds == "gbm":
-        return gbm_gp.evaluate_gbm(res, adata, seeds_obs, heldout, names, task)
-    if ds == "hcc_pd1":
-        return hcc_gp.evaluate_hcc(res, adata, seeds_obs, heldout, names, task)
-    if ds == "vhd_crc":
-        return vhd_gp.evaluate_vhd_crc(res, adata, seeds_obs, heldout, names, task)
-    if ds == "xenium_pf":
-        return xpf_gp.evaluate_xenium_pf(res, adata, seeds_obs, heldout, names, task)
+        adata, hm = xpf_gp.load_xenium_pf_adata(cells_per_sample=1500)
+        return adata, hm, xpf_gp.build_seeds, xpf_gp.evaluate_xenium_pf
     raise ValueError(ds)
 
 
@@ -368,21 +359,19 @@ def main():
     )
     for ds in datasets:
         if a.track == "gp":
-            adata, seeds_full = _load_gp_dataset(ds)
-            names = list(seeds_full.keys())
+            adata, hm, build_fn, eval_fn = _load_gp_bundle(ds)
         else:
-            adata, seeds_full, _, names = rpw.load_real_pathway_adata(ds, n_hvg=2000)
+            adata, seeds_full, W_full, names = rpw.load_real_pathway_adata(ds, n_hvg=2000)
 
         for task in a.tasks:
-            seeds_norm = {
-                k: {"genes": list(v["genes"] if isinstance(v, dict) else v), "topic_index": i}
-                for i, (k, v) in enumerate(seeds_full.items())
-            }
-            if task == "drop50":
-                seeds_obs, heldout = gpb.make_incomplete_seeds(seeds_norm, drop_frac=0.5, seed=0)
+            out_json = a.out / f"{ds}_{task}.json"
+            if out_json.exists():
+                logger.info("Skipping already completed %s", out_json)
+                continue
+            if a.track == "gp":
+                seeds_obs, heldout = build_fn(hm, task=task, seed=0)
             else:
-                seeds_obs = seeds_norm
-                heldout = {k: [] for k in seeds_norm}
+                seeds_obs, _, heldout = rpw.apply_task_split(adata, seeds_full, W_full, names, task, seed=0)
 
             rows = []
             b_by_mode = {}
@@ -393,13 +382,12 @@ def main():
                 logger.info("  -> selected B=%d", B)
                 for res in results:
                     if a.track == "gp":
-                        row = _eval_gp(ds, res, adata, seeds_obs, heldout, names, task)
+                        row = eval_fn(res, adata, seeds_obs, heldout, task=task)
                     else:
                         row = rpw.evaluate_real_pathways(ds, res, adata, seeds_obs, heldout, names, task)
                     row["B"] = B
                     rows.append(row)
 
-            out_json = a.out / f"{ds}_{task}.json"
             tmp = out_json.with_suffix(".json.tmp")
             tmp.write_text(json.dumps({"track": a.track, "dataset": ds, "task": task, "B_by_mode": b_by_mode, "rows": rows}, indent=2))
             tmp.replace(out_json)
