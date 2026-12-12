@@ -11,23 +11,39 @@ To keep every scientific question, dataset, baseline set, and evaluation level s
 
 ---
 
-## Plain-English Naming Conventions
-
-### Evaluation Levels (never conflated in tables or text)
+## Evaluation Levels (Explicitly Separated in Every Report)
 1. **Cell-pair / edge level** *(Track 1 CCC only)*: Every directed spatial neighbor pair $(i, j)$ is one observation.
 2. **Spot / cell level** *(Tracks 2 & 3)*: Every spatial spot or single cell is one observation (`F1`, `AUPRC`, `Pearson`, `Spearman`, within-slide/spot binary `AUROC`).
 3. **Patient / slide level** *(Tracks 1, 2 & 3)*: One summary value per patient or tissue slide — zero spot-level pseudoreplication (cohort `slide_auroc`, paired patient-level differential `Power` & `FDP`).
 4. **Gene level** *(Tracks 2 & 3, incomplete-seed tasks)*: Every non-seed gene in the transcriptome is one candidate observation (`beta_auprc`, `beta_ndcg@50`, `beta_recall@20` measuring recovery of 50% withheld true genes).
 
-### Simulation Scenario Plain-English Labels
-- **Spatial Gene Programs (`experiments/gene_programs/`):**
-  - *Standard (1× depth, full seeds)* (`gp_overlap_clean`)
-  - *Low-depth (5× sparser UMI)* (`gp_sparse_02x`)
-  - *Incomplete seeds (50% withheld)* (`gp_seed_drop_50`)
-  - *Differential (Case vs. Control, 6 paired patients)* (`gp_diff_case_ctrl`)
-  - *Global null (false-positive check)* (`gp_null`)
-- **Signaling Pathway Activity (`experiments/pathways/`):**
-  - *Standard (1× depth, full footprints)* (`pw_clean`)
-  - *Low-depth (5× sparser UMI)* (`pw_sparse_02x`)
-  - *Incomplete targets (50% withheld)* (`pw_drop50`)
-  - *Differential (Case vs. Control, 6 paired patients)* (`pw_diff_case_ctrl`)
+---
+
+## Human-Understandable Simulation Scenario Descriptions
+
+### Track 2 — Spatial Gene Programs (`experiments/gene_programs/`)
+6 paired patients × 2 slides (Control + Case) × 2,000 spots = 24,000 spots, 12 overlapping gene programs (20 genes each, 20% cross-program gene overlap) + 300 background/cell-type genes, with sublinear Hill saturation and patient/slice batch effects:
+1. **Standard (normal depth, full seeds)** (`gp_overlap_clean`): Baseline recovery of 12 spatially smooth, overlapping continuous gene programs at `1×` sequencing depth when all 20 seed genes per program are provided.
+2. **Low-depth (5× sparser UMI counts)** (`gp_sparse_02x`): Same tissue and programs with sequencing depth downsampled to `0.2×` (5× fewer UMIs per spot), mimicking ultra-sparse high-resolution assays (Visium HD / Xenium).
+3. **Incomplete seeds (50% of genes hidden)** (`gp_seed_drop_50`): Half (10/20) of each program's true genes are randomly withheld from input seeds to test spot-level activity retention and gene-level discovery of missing program genes (`beta_auprc`).
+4. **Case vs. Control differential programs (6 paired patients)** (`gp_diff_case_ctrl`): 2 programs upregulated (`2.8×`) and 2 downregulated (`0.35×`) in Case vs. Control across 6 paired patients (8 unchanged), testing patient-level detection power and false-discovery control.
+5. **Global null (no true difference)** (`gp_null`): Identical Control and Case activity across all 12 programs; checks false-positive rate under the strict null.
+
+### Track 3 — Signaling Pathway Activity (`experiments/pathways/`)
+6 paired patients × 2 slides (Control + Case) × 1,500 spots = 18,000 spots, 14 signed signaling pathways (20 activating + 10 repressing target genes each, 15% cross-pathway target overlap) + 200 background/housekeeping genes, with sublinear Hill saturation and patient/slice batch effects:
+1. **Standard (normal depth, complete footprints)** (`pw_clean`): Baseline spot-level recovery of 14 overlapping signed signaling pathways at `1×` sequencing depth with full footprints provided.
+2. **Low-depth (5× sparser UMI counts)** (`pw_sparse_02x`): Sequencing depth downsampled to `0.2×` (5× fewer UMIs per spot) to test robustness against heavy single-gene dropout.
+3. **Incomplete target knowledge (50% of activating targets hidden)** (`pw_drop50`): Half of each pathway's activating target genes are withheld from input seeds and footprint matrix $W$, testing both spot-level activity retention and gene-level recovery of hidden targets (`beta_auprc`).
+4. **Case vs. Control differential signaling (6 paired patients)** (`pw_diff_case_ctrl`): 2 pathways upregulated (`2.5×`) and 2 downregulated (`0.4×`) in Case vs. Control across 6 paired patients (10 unchanged), testing patient-level detection power and false-discovery control.
+
+---
+
+## Live Slurm Job Sync & Pending Slots
+| Job ID | Name | Track | Status | Target Document Slot |
+|---|---|---|---|---|
+| `6071583` | `gp_gbm_sp_d50` | Track 2 | **COMPLETED** | Updated in `GENE_PROGRAMS_STUDY.md` Tables 2.3 & 2.4 (`ddc3647`) |
+| `6072002` | `pw_sim` | Track 3 | **COMPLETED** | Updated in `SIGNALING_PATHWAYS_STUDY.md` Section 2.1 (all 4 scenarios × 3 seeds) |
+| `6071582` | `gp_gbm_sp_full` | Track 2 | `RUNNING` (3h31m) | `GENE_PROGRAMS_STUDY.md` Table 2.3 (`Human GBM full`, Spectra) |
+| `6072003` | `pw_real` | Track 3 | `RUNNING` (1h03m) | `SIGNALING_PATHWAYS_STUDY.md` Section 2.2 (`Perturb-map` synced; `HCC` & `GBM` running) |
+| `6072311` | `gp_univ` | Track 2 | `PENDING` | Universal SeedTopic readout + HK-BG + `k=6` ablation → then unified Table 2.1 rerun |
+| `6073646` | `pw_stk` | Track 3 | `PENDING` | `SIGNALING_PATHWAYS_STUDY.md` `seedtopic_k` ($K$ topics, 0 background) rows |

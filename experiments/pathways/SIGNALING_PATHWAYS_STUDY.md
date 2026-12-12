@@ -1,28 +1,33 @@
 # Spatial Signaling Pathway Activity Benchmark (PROGENy 14 Signed Pathways): Methods & Results
 
-> **Scope:** This report covers **Track 3 — Signaling Pathway Activity** (`experiments/pathways/`, official PROGENy 14 signed signaling pathways + 14-pathway signed simulation). It is strictly separate from **Track 1 — Cell-Cell Communication** (`experiments/cellpair/`, cell-pair/edge level) and **Track 2 — Spatial Gene Programs** (`experiments/gene_programs/`, MSigDB Hallmarks). See `experiments/BENCHMARKS_OVERVIEW.md`.
+> **Scope:** This report covers **Track 3 — Signaling Pathway Activity** (`experiments/pathways/`, official PROGENy 14 signed signaling pathways + 14-pathway signed spatial simulation). It is strictly separate from **Track 1 — Cell-Cell Communication** (`experiments/cellpair/`, cell-pair/edge level) and **Track 2 — Spatial Gene Programs** (`experiments/gene_programs/`, MSigDB Hallmarks). See `experiments/BENCHMARKS_OVERVIEW.md`.
 
 ---
 
 ## 1. Methods
 
-### 1.1 Prior Knowledge: Official PROGENy 14 Signed Pathways
-- **Pathways ($K = 14$):** `Androgen`, `EGFR`, `Estrogen`, `Hypoxia`, `JAK-STAT`, `MAPK`, `NFkB`, `PI3K`, `TGFb`, `TNFa`, `Trail`, `VEGF`, `WNT`, `p53` (`experiments/pathways/data/progeny_human.csv`, downloaded from OmniPath).
-- **Signed vs. positive-target usage:** Linear footprint methods (`PROGENy ULM`, `PROGENy MLM`) receive the full signed top-100 footprint weight matrix $W \in \mathbb{R}^{G \times 14}$ (both positive and negative target weights). Gene-set / topic methods (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
-- **SeedTopic configuration (currently evaluated):** Canonical hyperparameters (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`), trained with **$K + 1 = 15$ topics** (`log1p` z-scored prior + 1 unseeded `Background` topic), reporting both `seedtopic_simplex` ($\theta_{:, 1:14}$) and `seedtopic_alr` ($\log\theta_{:, 1:14} - \log\theta_{\text{bg}}$) from a single training pass.
+### 1.1 Prior Knowledge: Official PROGENy 14 Signed Signaling Pathways
+- **14 canonical signaling pathways:** `Androgen`, `EGFR`, `Estrogen`, `Hypoxia`, `JAK-STAT`, `MAPK`, `NFkB`, `PI3K`, `TGFb`, `TNFa`, `Trail`, `VEGF`, `WNT`, `p53` (`experiments/pathways/data/progeny_human.csv`, downloaded from OmniPath; mapped to mouse symbols via title-case ortholog matching for Perturb-map).
+- **Signed footprint vs. positive-target input:**
+  - Linear footprint methods (`PROGENy ULM`, `PROGENy MLM`) receive the full signed top-100 footprint weight matrix $W \in \mathbb{R}^{G \times 14}$ (both activating/positive and repressing/negative target genes).
+  - Gene-set and topic models (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
+- **SeedTopic configurations compared:**
+  - `seedtopic_simplex` & `seedtopic_alr` (**$K + 1 = 15$ topics**): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with `log1p` z-scored prior + 1 unseeded `Background` topic (`features: []`), reporting both simplex usage $\theta_{:, 1:14}$ and Background-referenced ALR $\log\theta_{:, 1:14} - \log\theta_{\text{bg}}$ from one training pass.
+  - `seedtopic_k` (**$K = 14$ topics, 0 background topics**): Identical canonical SeedTopic trained with $K = 14$ pathway topics only (`Job 6073646`, pending).
 
 ### 1.2 Baselines (9 Methods, Identical Raw-Count Inputs)
-1. `seedtopic_simplex` / `seedtopic_alr` — Canonical SeedTopic (`K + 1` topics, single train)
-2. `progeny_ulm` — Univariate Linear Model (`decoupleR` / PROGENy standard, signed $W$)
-3. `progeny_mlm` — Multivariate Linear Model (`decoupleR` / PROGENy multivariate, signed $W$)
-4. `ssgsea` — Single-sample Gene Set Enrichment Analysis
-5. `score_genes` — Control-matched gene-set scoring (`scanpy.tl.score_genes`)
-6. `aucell` — Rank-based area-under-recovery-curve scoring
-7. `ucell` — Mann-Whitney $U$ rank signature scoring
-8. `nichecompass` — Spatial GNN-VAE with prior mask
-9. `spectra` — Knowledge-guided factor analysis
+`seedtopic_simplex` / `seedtopic_alr` ($K+1$), `seedtopic_k` ($K$, pending), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
 
-### 1.3 Evaluation Levels (Explicitly Separated)
+### 1.3 Signed 14-Pathway Spatial Simulation Design (`run_pathway_sim.py`)
+To benchmark intracellular signaling inference against exact ground truth without circularity, we generate a **multi-patient spatial Negative Binomial dataset** of **6 paired patients × 2 slides (Control + Case) × 1,500 spots/slide = 18,000 spots** and **558 genes** (14 signaling pathways of 20 activating + 10 repressing target genes each, with 15% cross-pathway target overlap, plus 200 background/housekeeping genes). Each pathway exhibits distinct spatial patterns (gradients, localized niches, and lineage-coupled activity), passed through sublinear Hill saturation and patient/slice batch effects before Gamma-Poisson NB count sampling.
+
+We evaluate **four human-interpretable stress scenarios** (3 independent random seeds each):
+1. **Standard (normal sequencing depth, complete footprints):** Baseline test asking how accurately each method recovers continuous spot-level activity of 14 overlapping, signed signaling pathways when all target genes are known and sequencing depth is standard (`1×` UMI depth).
+2. **Low-depth (5× sparser UMI counts):** Identical tissue and pathways, but sequencing depth is downsampled to `0.2×` (5× fewer UMIs per spot), mimicking ultra-sparse high-resolution spatial technologies where individual target genes frequently drop out to zero.
+3. **Incomplete target knowledge (50% of positive target genes hidden):** Half of each pathway's true activating target genes are randomly withheld from every method's input gene set and footprint matrix $W$. Jointly tests (a) how well spot-level pathway activity holds up with incomplete prior knowledge and (b) whether the method can discover the hidden target genes among all non-seed genes (`beta_auprc`, `beta_ndcg@50`, `beta_recall@20`).
+4. **Case vs. Control differential signaling (6 paired patients):** In the Case slide of each patient, 2 pathways are truly upregulated (`2.5×`) and 2 pathways are truly downregulated (`0.4×`), while the remaining 10 pathways are unchanged. Tests patient-level differential detection power (`diff_power`) and false-discovery control (`diff_fdp`) at BH-FDR $\le 0.10$ without spot-level pseudoreplication.
+
+### 1.4 Evaluation Levels (Explicitly Separated)
 - **Spot level:** Simulation (`F1`, `AUPRC`, `Pearson`, `Spearman` across 18,000 spots); real Perturb-map (`mean_ko_auroc`, `mean_tn_auroc`); real HCC anti-PD-1 (`spot_auroc`); real Human GBM (`Core_vs_Inf` within matched patients).
 - **Patient / slide level (zero spot pseudoreplication):** Simulation Case vs. Control test (6 paired patients: `diff_power`, `diff_fdp`); real HCC anti-PD-1 (`slide_auroc`, 4 R vs. 3 NR); real Human GBM (`IDH_slide`, 13 IDH-WT vs. 6 IDH-mutant).
 - **Gene level (incomplete-target recovery):** 50% withheld positive target genes ranked among all non-seed genes (`beta_auprc`, `beta_ndcg@50`, `beta_recall@20`).
@@ -31,8 +36,89 @@
 
 ## 2. Results
 
-### 2.1 Signed 14-Pathway Spatial Simulation (`experiments/pathways/results_sim_pathways/PATHWAY_SIM.md`)
-*Status: Job `6072002` in progress — 3/3 seeds complete for Standard & Low-depth; 2/3 seeds complete for Incomplete targets & Differential. Final 3-seed tables will be updated upon completion.*
+### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — Job `6072002` COMPLETED; `seedtopic_k` Pending `6073646`)
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`experiments/pathways/results_real_pathways/`)
-*Status: Job `6072003` running — `Perturb-map` (`full` & `drop50`), `HCC anti-PD-1` (`full` & `drop50`), and `Human GBM` (`full` & `drop50`) will be populated upon completion.*
+#### Scenario 1 — Standard (normal sequencing depth, complete footprints; Spot-level metrics)
+| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
+|---|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | 0.492 ± 0.012 | **0.702 ± 0.003** | **0.678 ± 0.005** | **0.546 ± 0.000** | 291.6 ± 20.8 |
+| `seedtopic_alr` ($K+1$) | 0.491 ± 0.014 | 0.610 ± 0.018 | 0.551 ± 0.006 | 0.484 ± 0.002 | 291.6 ± 20.8 |
+| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `progeny_ulm` | **0.495 ± 0.010** | 0.692 ± 0.004 | 0.632 ± 0.002 | 0.537 ± 0.004 | 0.3 ± 0.0 |
+| `progeny_mlm` | 0.493 ± 0.008 | 0.689 ± 0.002 | 0.630 ± 0.001 | 0.535 ± 0.004 | 0.4 ± 0.0 |
+| `ssgsea` | 0.437 ± 0.008 | 0.598 ± 0.003 | 0.502 ± 0.004 | 0.437 ± 0.001 | 2.2 ± 0.1 |
+| `score_genes` | 0.480 ± 0.010 | 0.684 ± 0.003 | 0.625 ± 0.002 | 0.528 ± 0.003 | 1.7 ± 0.1 |
+| `aucell` | 0.430 ± 0.012 | 0.575 ± 0.004 | 0.550 ± 0.005 | 0.399 ± 0.005 | 2.0 ± 0.0 |
+| `ucell` | 0.483 ± 0.010 | 0.684 ± 0.003 | 0.625 ± 0.001 | 0.529 ± 0.002 | 2.0 ± 0.0 |
+| `nichecompass` | 0.246 ± 0.073 | 0.484 ± 0.069 | 0.374 ± 0.058 | 0.351 ± 0.063 | 204.6 ± 67.7 |
+| `spectra` | 0.408 ± 0.046 | 0.602 ± 0.049 | 0.510 ± 0.074 | 0.434 ± 0.056 | 107.3 ± 50.1 |
+
+#### Scenario 2 — Low-depth (5× sparser UMI counts; Spot-level metrics)
+| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
+|---|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | 0.260 ± 0.008 | 0.448 ± 0.007 | 0.358 ± 0.009 | 0.279 ± 0.007 | 300.1 ± 25.5 |
+| `seedtopic_alr` ($K+1$) | 0.260 ± 0.008 | 0.444 ± 0.007 | 0.315 ± 0.009 | 0.264 ± 0.007 | 300.1 ± 25.5 |
+| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `progeny_ulm` | 0.284 ± 0.007 | **0.469 ± 0.006** | **0.379 ± 0.008** | **0.305 ± 0.006** | 0.3 ± 0.0 |
+| `progeny_mlm` | **0.285 ± 0.009** | 0.468 ± 0.004 | 0.378 ± 0.006 | 0.304 ± 0.002 | 0.4 ± 0.0 |
+| `ssgsea` | 0.230 ± 0.003 | 0.409 ± 0.003 | 0.273 ± 0.003 | 0.228 ± 0.004 | 2.3 ± 0.1 |
+| `score_genes` | 0.278 ± 0.007 | 0.467 ± 0.007 | **0.379 ± 0.009** | 0.299 ± 0.008 | 1.7 ± 0.1 |
+| `aucell` | 0.283 ± 0.009 | 0.448 ± 0.006 | 0.367 ± 0.008 | 0.287 ± 0.007 | 1.9 ± 0.0 |
+| `ucell` | 0.278 ± 0.007 | 0.466 ± 0.006 | 0.378 ± 0.008 | 0.300 ± 0.008 | 2.0 ± 0.1 |
+| `nichecompass` | 0.122 ± 0.023 | 0.363 ± 0.008 | 0.219 ± 0.008 | 0.206 ± 0.009 | 255.9 ± 29.7 |
+| `spectra` | 0.256 ± 0.017 | 0.444 ± 0.015 | 0.341 ± 0.024 | 0.265 ± 0.018 | 112.1 ± 38.1 |
+
+#### Scenario 3 — Incomplete target knowledge (50% positive target genes hidden; Spot-level + Gene-level metrics)
+| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Gene `beta_auprc` | Gene `beta_ndcg@50` | Gene `beta_recall@20` | Runtime (s) |
+|---|---|---|---|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | **0.403 ± 0.008** | **0.609 ± 0.010** | **0.567 ± 0.009** | **0.449 ± 0.003** | **0.970 ± 0.005** | **0.988 ± 0.003** | **0.974 ± 0.004** | 325.2 ± 30.0 |
+| `seedtopic_alr` ($K+1$) | 0.401 ± 0.008 | 0.514 ± 0.011 | 0.441 ± 0.009 | 0.407 ± 0.006 | 0.747 ± 0.031 | 0.821 ± 0.022 | 0.950 ± 0.021 | 325.2 ± 30.0 |
+| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `progeny_ulm` | 0.383 ± 0.005 | 0.580 ± 0.009 | 0.504 ± 0.010 | 0.425 ± 0.005 | NaN | NaN | NaN | 0.3 ± 0.1 |
+| `progeny_mlm` | 0.384 ± 0.005 | 0.580 ± 0.006 | 0.505 ± 0.007 | 0.426 ± 0.003 | NaN | NaN | NaN | 0.4 ± 0.0 |
+| `ssgsea` | 0.343 ± 0.007 | 0.520 ± 0.002 | 0.410 ± 0.002 | 0.351 ± 0.002 | NaN | NaN | NaN | 2.4 ± 0.2 |
+| `score_genes` | 0.362 ± 0.005 | 0.562 ± 0.007 | 0.487 ± 0.008 | 0.405 ± 0.004 | NaN | NaN | NaN | 1.5 ± 0.1 |
+| `aucell` | 0.316 ± 0.002 | 0.460 ± 0.007 | 0.416 ± 0.011 | 0.307 ± 0.008 | NaN | NaN | NaN | 2.1 ± 0.1 |
+| `ucell` | 0.368 ± 0.004 | 0.567 ± 0.006 | 0.492 ± 0.007 | 0.409 ± 0.003 | NaN | NaN | NaN | 2.2 ± 0.2 |
+| `nichecompass` | 0.259 ± 0.051 | 0.501 ± 0.026 | 0.374 ± 0.025 | 0.357 ± 0.019 | NaN | NaN | NaN | 223.3 ± 46.4 |
+| `spectra` | 0.305 ± 0.079 | 0.502 ± 0.072 | 0.386 ± 0.117 | 0.329 ± 0.091 | 0.205 ± 0.027 | 0.375 ± 0.038 | 0.255 ± 0.068 | 125.8 ± 16.5 |
+
+#### Scenario 4 — Case vs. Control differential signaling (6 paired patients; Spot-level + Patient-level metrics)
+| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp` | Runtime (s) |
+|---|---|---|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | **0.495 ± 0.026** | **0.682 ± 0.008** | **0.670 ± 0.019** | 0.529 ± 0.003 | **1.000 ± 0.000** | 0.167 ± 0.289 | 293.0 ± 19.5 |
+| `seedtopic_alr` ($K+1$) | **0.495 ± 0.026** | 0.611 ± 0.009 | 0.549 ± 0.018 | 0.478 ± 0.013 | **1.000 ± 0.000** | 0.395 ± 0.180 | 293.0 ± 19.5 |
+| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `progeny_ulm` | 0.494 ± 0.019 | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000** | 0.421 ± 0.084 | 0.3 ± 0.0 |
+| `progeny_mlm` | **0.495 ± 0.020** | 0.675 ± 0.008 | 0.624 ± 0.012 | **0.531 ± 0.003** | **1.000 ± 0.000** | 0.178 ± 0.168 | 0.4 ± 0.0 |
+| `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000** | **0.133 ± 0.115** | 2.2 ± 0.1 |
+| `score_genes` | 0.479 ± 0.017 | 0.661 ± 0.004 | 0.608 ± 0.007 | 0.509 ± 0.004 | **1.000 ± 0.000** | 0.376 ± 0.157 | 1.7 ± 0.1 |
+| `aucell` | 0.431 ± 0.018 | 0.561 ± 0.004 | 0.542 ± 0.014 | 0.388 ± 0.002 | 0.833 ± 0.144 | 0.440 ± 0.169 | 2.0 ± 0.1 |
+| `ucell` | 0.483 ± 0.018 | 0.663 ± 0.005 | 0.612 ± 0.008 | 0.517 ± 0.004 | **1.000 ± 0.000** | 0.395 ± 0.180 | 2.0 ± 0.0 |
+| `nichecompass` | 0.207 ± 0.054 | 0.437 ± 0.078 | 0.255 ± 0.139 | 0.242 ± 0.155 | 0.833 ± 0.144 | 0.672 ± 0.075 | 248.0 ± 12.0 |
+| `spectra` | 0.384 ± 0.136 | 0.570 ± 0.124 | 0.470 ± 0.186 | 0.407 ± 0.142 | 0.833 ± 0.289 | 0.267 ± 0.306 | 107.0 ± 35.2 |
+
+---
+
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6072003` running; `seedtopic_k` Pending `6073646`)
+
+#### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level & Gene-level metrics)
+| Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `drop50` Gene `beta_auprc` / `ndcg@50` / `recall@20` |
+|---|---|---|---|---|---|
+| `seedtopic_simplex` ($K+1$) | 0.644 | 0.688 | **0.660** | 0.689 | **0.041 / 0.072 / 0.026** |
+| `seedtopic_alr` ($K+1$) | 0.472 | 0.920 | 0.493 | 0.887 | 0.023 / 0.030 / 0.014 |
+| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
+| `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | NaN |
+| `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | NaN |
+| `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | NaN |
+| `score_genes` | 0.529 | 0.833 | 0.527 | 0.763 | NaN |
+| `aucell` | **0.666** | 0.725 | 0.637 | 0.729 | NaN |
+| `ucell` | 0.535 | 0.948 | 0.559 | 0.914 | NaN |
+| `nichecompass` | 0.642 | **0.957** | 0.545 | **0.934** | NaN |
+| `spectra` | 0.540 | 0.904 | *Running (`6072003`)* | *Running* | *Running* |
+
+#### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level, Spot-level & Gene-level)
+*Pending completion of `6072003` (`K + 1` + 8 baselines) and `6073646` (`seedtopic_k`).*
+
+#### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level, Slide-level & Gene-level)
+*Pending completion of `6072003` (`K + 1` + 8 baselines) and `6073646` (`seedtopic_k`).*
