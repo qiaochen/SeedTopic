@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=pw_stk
-#SBATCH --partition=gpu,gpu_12h
+#SBATCH --partition=gpu
 #SBATCH --account=default
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=16
