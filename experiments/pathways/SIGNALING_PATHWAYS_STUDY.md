@@ -116,7 +116,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ---
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6074673` running)
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (All 3 Cohorts Complete; Spectra on 39.6k GBM Pending)
 
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` |
