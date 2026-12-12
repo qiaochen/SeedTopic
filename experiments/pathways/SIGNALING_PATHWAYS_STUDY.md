@@ -13,10 +13,10 @@
   - Gene-set and topic models (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
 - **SeedTopic configurations compared:**
   - `seedtopic_simplex` & `seedtopic_alr` (**$K + 1 = 15$ topics**): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with `log1p` z-scored prior + 1 unseeded `Background` topic (`features: []`), reporting both simplex usage $\theta_{:, 1:14}$ and Background-referenced ALR $\log\theta_{:, 1:14} - \log\theta_{\text{bg}}$ from one training pass.
-  - `seedtopic_k` (**$K = 14$ topics, 0 background topics**): Identical canonical SeedTopic trained with $K = 14$ pathway topics only (`Job 6073646`, running).
+  - `seedtopic_k` (**$K = 14$ topics, 0 background topics**): Identical canonical SeedTopic trained with $K = 14$ pathway topics only (complete on Simulation + Perturb-map; remaining real cohorts queued).
 
 ### 1.2 Baselines (9 Methods, Identical Raw-Count Inputs)
-`seedtopic_simplex` / `seedtopic_alr` ($K+1$), `seedtopic_k` ($K$, running), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
+`seedtopic_simplex` / `seedtopic_alr` ($K+1$), `seedtopic_k` ($K$), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
 
 ### 1.3 Signed 14-Pathway Spatial Simulation Design (`run_pathway_sim.py`)
 To benchmark intracellular signaling inference against exact ground truth without circularity, we generate a **multi-patient spatial Negative Binomial dataset** of **6 paired patients × 2 slides (Control + Case) × 1,500 spots/slide = 18,000 spots** and **558 genes** (14 signaling pathways of 20 activating + 10 repressing target genes each, with 20% cross-pathway positive-target overlap, plus 200 background/housekeeping genes). Each pathway exhibits distinct spatial patterns (gradients and localized signaling niches), passed through sublinear Hill saturation and patient/slice batch effects before Gamma-Poisson NB count sampling.
@@ -50,17 +50,17 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ## 2. Results
 
-### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — Job `6072002` COMPLETED; `seedtopic_k` Running `6073646`)
+### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — 100% Complete, All 9 Methods + `seedtopic_k`)
 
 *(Table notation for Section 2.1 & 2.2: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all metrics except `diff_fdp↓` [lower is better].)*
 
 #### Scenario 1 — Standard (normal sequencing depth, complete footprints; Spot-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | 0.492 ± 0.012 | **0.702 ± 0.003**¹ | **0.678 ± 0.005**¹ | **0.546 ± 0.000**¹ | 291.6 ± 20.8 |
+| `seedtopic_simplex` ($K+1$) | 0.492 ± 0.012 | **0.702 ± 0.003**¹ | 0.678 ± 0.005² | 0.546 ± 0.000² | 291.6 ± 20.8 |
 | `seedtopic_alr` ($K+1$) | 0.491 ± 0.014 | 0.610 ± 0.018 | 0.551 ± 0.006 | 0.484 ± 0.002 | 291.6 ± 20.8 |
-| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
-| `progeny_ulm` | **0.495 ± 0.010**¹ | 0.692 ± 0.004² | 0.632 ± 0.002² | 0.537 ± 0.004² | 0.3 ± 0.0 |
+| `seedtopic_k` ($K$) | 0.492 ± 0.013 | **0.702 ± 0.003**¹ | **0.680 ± 0.005**¹ | **0.547 ± 0.000**¹ | 277.6 ± 4.1 |
+| `progeny_ulm` | **0.495 ± 0.010**¹ | 0.692 ± 0.004² | 0.632 ± 0.002 | 0.537 ± 0.004 | 0.3 ± 0.0 |
 | `progeny_mlm` | 0.493 ± 0.008² | 0.689 ± 0.002 | 0.630 ± 0.001 | 0.535 ± 0.004 | 0.4 ± 0.0 |
 | `ssgsea` | 0.437 ± 0.008 | 0.598 ± 0.003 | 0.502 ± 0.004 | 0.437 ± 0.001 | 2.2 ± 0.1 |
 | `score_genes` | 0.480 ± 0.010 | 0.684 ± 0.003 | 0.625 ± 0.002 | 0.528 ± 0.003 | 1.7 ± 0.1 |
@@ -74,7 +74,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 |---|---|---|---|---|---|
 | `seedtopic_simplex` ($K+1$) | 0.260 ± 0.008 | 0.448 ± 0.007 | 0.358 ± 0.009 | 0.279 ± 0.007 | 300.1 ± 25.5 |
 | `seedtopic_alr` ($K+1$) | 0.260 ± 0.008 | 0.444 ± 0.007 | 0.315 ± 0.009 | 0.264 ± 0.007 | 300.1 ± 25.5 |
-| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
+| `seedtopic_k` ($K$) | 0.259 ± 0.007 | 0.448 ± 0.007 | 0.358 ± 0.009 | 0.280 ± 0.007 | 277.7 ± 7.1 |
 | `progeny_ulm` | 0.284 ± 0.007² | **0.469 ± 0.006**¹ | **0.379 ± 0.008**¹ | **0.305 ± 0.006**¹ | 0.3 ± 0.0 |
 | `progeny_mlm` | **0.285 ± 0.009**¹ | 0.468 ± 0.004² | 0.378 ± 0.006² | 0.304 ± 0.002² | 0.4 ± 0.0 |
 | `ssgsea` | 0.230 ± 0.003 | 0.409 ± 0.003 | 0.273 ± 0.003 | 0.228 ± 0.004 | 2.3 ± 0.1 |
@@ -87,11 +87,11 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 3 — Incomplete target knowledge (50% activating target genes hidden; Spot-level robustness)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | **0.403 ± 0.008**¹ | **0.609 ± 0.010**¹ | **0.567 ± 0.009**¹ | **0.449 ± 0.003**¹ | 325.2 ± 30.0 |
-| `seedtopic_alr` ($K+1$) | 0.401 ± 0.008² | 0.514 ± 0.011 | 0.441 ± 0.009 | 0.407 ± 0.006 | 325.2 ± 30.0 |
-| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
+| `seedtopic_simplex` ($K+1$) | 0.403 ± 0.008² | **0.609 ± 0.010**¹ | 0.567 ± 0.009² | 0.449 ± 0.003² | 325.2 ± 30.0 |
+| `seedtopic_alr` ($K+1$) | 0.401 ± 0.008 | 0.514 ± 0.011 | 0.441 ± 0.009 | 0.407 ± 0.006 | 325.2 ± 30.0 |
+| `seedtopic_k` ($K$) | **0.404 ± 0.008**¹ | **0.609 ± 0.010**¹ | **0.569 ± 0.009**¹ | **0.450 ± 0.004**¹ | 280.7 ± 6.0 |
 | `progeny_ulm` | 0.383 ± 0.005 | 0.580 ± 0.009² | 0.504 ± 0.010 | 0.425 ± 0.005 | 0.3 ± 0.1 |
-| `progeny_mlm` | 0.384 ± 0.005 | 0.580 ± 0.006² | 0.505 ± 0.007² | 0.426 ± 0.003² | 0.4 ± 0.0 |
+| `progeny_mlm` | 0.384 ± 0.005 | 0.580 ± 0.006² | 0.505 ± 0.007 | 0.426 ± 0.003 | 0.4 ± 0.0 |
 | `ssgsea` | 0.343 ± 0.007 | 0.520 ± 0.002 | 0.410 ± 0.002 | 0.351 ± 0.002 | 2.4 ± 0.2 |
 | `score_genes` | 0.362 ± 0.005 | 0.562 ± 0.007 | 0.487 ± 0.008 | 0.405 ± 0.004 | 1.5 ± 0.1 |
 | `aucell` | 0.316 ± 0.002 | 0.460 ± 0.007 | 0.416 ± 0.011 | 0.307 ± 0.008 | 2.1 ± 0.1 |
@@ -102,11 +102,11 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 4 — Case vs. Control differential signaling (6 paired patients; Spot-level + Patient-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp`↓ | Runtime (s) |
 |---|---|---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | **0.495 ± 0.026**¹ | **0.682 ± 0.008**¹ | **0.670 ± 0.019**¹ | 0.529 ± 0.003² | **1.000 ± 0.000**¹ | 0.167 ± 0.289² | 293.0 ± 19.5 |
+| `seedtopic_simplex` ($K+1$) | **0.495 ± 0.026**¹ | 0.682 ± 0.008² | 0.670 ± 0.019² | 0.529 ± 0.003 | **1.000 ± 0.000**¹ | 0.167 ± 0.289² | 293.0 ± 19.5 |
 | `seedtopic_alr` ($K+1$) | **0.495 ± 0.026**¹ | 0.611 ± 0.009 | 0.549 ± 0.018 | 0.478 ± 0.013 | **1.000 ± 0.000**¹ | 0.395 ± 0.180 | 293.0 ± 19.5 |
-| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* | *Running* | *Running* |
+| `seedtopic_k` ($K$) | **0.495 ± 0.026**¹ | **0.683 ± 0.008**¹ | **0.673 ± 0.019**¹ | **0.532 ± 0.004**¹ | **1.000 ± 0.000**¹ | 0.167 ± 0.289² | 285.2 ± 9.5 |
 | `progeny_ulm` | 0.494 ± 0.019² | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000**¹ | 0.421 ± 0.084 | 0.3 ± 0.0 |
-| `progeny_mlm` | **0.495 ± 0.020**¹ | 0.675 ± 0.008² | 0.624 ± 0.012² | **0.531 ± 0.003**¹ | **1.000 ± 0.000**¹ | 0.178 ± 0.168 | 0.4 ± 0.0 |
+| `progeny_mlm` | **0.495 ± 0.020**¹ | 0.675 ± 0.008 | 0.624 ± 0.012 | 0.531 ± 0.003² | **1.000 ± 0.000**¹ | 0.178 ± 0.168 | 0.4 ± 0.0 |
 | `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000**¹ | **0.133 ± 0.115**¹ | 2.2 ± 0.1 |
 | `score_genes` | 0.479 ± 0.017 | 0.661 ± 0.004 | 0.608 ± 0.007 | 0.509 ± 0.004 | **1.000 ± 0.000**¹ | 0.376 ± 0.157 | 1.7 ± 0.1 |
 | `aucell` | 0.431 ± 0.018 | 0.561 ± 0.004 | 0.542 ± 0.014 | 0.388 ± 0.002 | 0.833 ± 0.144² | 0.440 ± 0.169 | 2.0 ± 0.1 |
@@ -116,22 +116,22 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ---
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6074673` queued; `seedtopic_k` Running `6073646`)
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6074673` running)
 
-#### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics)
+#### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` |
 |---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | 0.644² | 0.688 | **0.660**¹ | 0.689 |
+| `seedtopic_simplex` ($K+1$) | 0.644 | 0.688 | **0.660**¹ | 0.689 |
 | `seedtopic_alr` ($K+1$) | 0.472 | 0.920 | 0.493 | 0.887 |
-| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* |
+| `seedtopic_k` ($K$) | 0.656² | 0.630 | 0.658² | 0.644 |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 |
 | `score_genes` | 0.529 | 0.833 | 0.527 | 0.763 |
-| `aucell` | **0.666**¹ | 0.725 | 0.637² | 0.729 |
+| `aucell` | **0.666**¹ | 0.725 | 0.637 | 0.729 |
 | `ucell` | 0.535 | 0.948² | 0.559 | 0.914² |
 | `nichecompass` | 0.642 | **0.957**¹ | 0.545 | **0.934**¹ |
-| `spectra` | 0.540 | 0.904 | *Queued (`6074673`)* | *Queued* |
+| `spectra` | 0.540 | 0.904 | 0.560 | 0.781 |
 
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
 
