@@ -66,6 +66,33 @@ All real datasets retain raw integer UMI counts in `adata.X` and per-slide offse
 - **Two zero-circularity tasks on every real dataset:** `full` (100% of Hallmark seed genes) and `drop50` (50% of each Hallmark's genes randomly withheld from input seeds to benchmark **held-out pathway gene discovery** via `beta_auprc`, `beta_ndcg@50`, and `beta_recall@20` alongside biological contrast retention).
 - **Biological note on Perturb-map `Tgfbr2_KO_vs_WT__EMT`:** As reported in Dhainaut et al. (*Cell* 2022), `Tgfbr2_KO` tumors trigger heavy stromal/fibroblast EMT remodeling in the surrounding TME, so `Tgfbr2_KO` spots express higher EMT genes than WT (`AUROC ~0.06–0.19` for all 7 methods, shifting every method's `mean_ko_auroc` downward equally by ~0.13).
 
+### 1.5 Exact Evaluation Metric Definitions (Grouped by Evaluation Level)
+
+Let $\hat{U} \in \mathbb{R}^{N \times K}$ be a method's inferred spot/cell-by-program activity matrix ($N$ spots/cells, $K = 12$ programs), $\theta^* \in \Delta^{11}$ the ground-truth program simplex in simulation, and $\hat{B} \in \mathbb{R}^{K \times G}$ the learned program-by-gene loading matrix. Every metric in Section 2 is computed at one of three strictly separated levels:
+
+#### A. Spot / Cell-Level Metrics (each spatial spot or single cell is one observation)
+- **Simulation `F1`:** Macro-averaged F1 comparing dominant predicted program $\arg\max_k \hat{U}_{n,k}$ against dominant true program $\arg\max_k \theta^*_{n,k}$ across all $N=24,000$ spots.
+- **Simulation `AUPRC`:** For each program $k$, spots with true usage above threshold ($\theta^*_{n,k} \ge \tau_k$) are labeled active; `AUPRC` is the mean Area Under the Precision-Recall Curve across all 12 programs.
+- **Simulation `Pearson` / `Spearman`:** Mean per-program Pearson ($r$) and Spearman ($\rho$) correlation between $\hat{U}_{:,k}$ and $\theta^*_{:,k}$ across all $N=24,000$ spots.
+- **Real Perturb-map `mean_ko_auroc` & `Cohen's d`:** Mean spot-level binary AUROC and standardized effect size $d = (\mu_{\text{WT}} - \mu_{\text{KO}}) / s_{\text{pooled}}$ separating `WT_tumor` (`1`) from targeted CRISPR KO spots (`0`) across 6 causal contrasts (`Tgfbr2→TGFb`, `Tgfbr2→EMT`, `Ifngr2→IFNg`, `Ifngr2→IFNa`, `Jak2→IFNg`, `Jak2→JAK/STAT3`) on the slides carrying each KO clone.
+- **Real Human GBM `Core_vs_Inf`:** Within each of the 4 paired GBM patients (`UKF243`, `UKF248`, `UKF259`, `UKF269`), spot-level binary AUROC separating `core` (`1`) from `infiltrating` margin (`0`), averaged across patients and 6 core-enriched Hallmarks (`Hypoxia`, `Glycolysis`, `Angiogenesis`, `EMT`, `G2-M`, `TNFα`).
+- **Real HCC anti-PD-1 `spot`:** Spot-level binary AUROC separating Responder (`R`, `1`) from Non-Responder (`NR`, `0`) spots across 5 immune Hallmarks (`IFNg`, `IFNa`, `Inflammatory`, `IL-6/JAK/STAT3`, `TNFα`).
+- **Real Visium HD CRC `All_CRC_vs_NAT` & `P5_CRC_vs_NAT`:** Bin-level binary AUROC separating CRC bins (`1`) from NAT bins (`0`) across all 5 samples (`All_CRC_vs_NAT`) and within matched patient `P5` (`P5_CRC_vs_NAT`) over the 6 solid-tumor Hallmarks.
+- **Real Xenium PF `cell_auroc`:** Cell-level binary AUROC separating Disease (`1`) from Control (`0`) cells across 6 fibrosis Hallmarks (`EMT`, `Inflammatory`, `UPR`, `Apoptosis`, `Hypoxia`, `IL-6/JAK/STAT3`).
+
+#### B. Patient / Slide-Level Metrics (one aggregated value per patient or tissue slide — zero spot pseudoreplication)
+- **Simulation `Power`, `FDP`, `LOPO-FDP`, `Null FPR`:** For each of the 6 paired patients, Case and Control mean program usages are transformed via median-centered log-ratio (`mCLR`) and tested with a paired patient-level $t$-test + Benjamini-Hochberg FDR $\le 0.10$. `Power` = fraction of the 4 truly shifted programs called with correct sign; `FDP` = $\text{FP} / \max(\text{TP}+\text{FP}, 1)$; `LOPO-FDP` additionally requires each called program to remain significant under every leave-one-patient-out subset; `Null FPR` = fraction of the 12 programs falsely called under the global null (`gp_null`).
+- **Real Human GBM `IDH_slide`:** Mean spot usage per slide $\bar{U}_{s,k}$ evaluated via slide-level binary AUROC separating 13 IDH-WT GBM slides (`1`) from 6 IDH-mutant glioma slides (`0`) across the 6 core Hallmarks.
+- **Real HCC anti-PD-1 `R_vs_NR slide`:** Mean spot usage per patient slide $\bar{U}_{s,k}$ evaluated via slide-level binary AUROC separating 4 Responder patients (`1`) from 3 Non-Responder patients (`0`) across the 5 immune Hallmarks.
+- **Real Xenium PF `PF_slide_auroc`:** Mean cell usage per section $\bar{U}_{s,k}$ evaluated via section-level binary AUROC separating 35 Disease sections (`1`) from 10 Control sections (`0`) across the 6 fibrosis Hallmarks.
+
+#### C. Gene-Level Metrics (each non-seed gene in the transcriptome is one candidate observation; `drop50` task only)
+For each program $k$, restricting strictly to non-seed candidate genes $C_k = \{1,\dots,G\} \setminus S_k$ (zero seed-gene leakage) with binary labels $y_g = \mathbb{1}[g \in H_k]$ indicating the 50% randomly withheld true Hallmark/program genes and ranked by learned gene loadings $\hat{B}_{k,g}$:
+- **`beta_auprc`:** Mean per-program Area Under the Precision-Recall Curve $\frac{1}{K}\sum_{k=1}^K \text{AP}(y_{C_k}, \hat{B}_{k, C_k})$.
+- **`beta_ndcg@50`:** Mean Normalized Discounted Cumulative Gain across the top 50 highest-loading candidate genes in $C_k$.
+- **`beta_recall@20`:** Mean fraction of withheld genes $H_k$ recovered in the top 20 highest-loading candidate genes in $C_k$.
+- Fixed scorers (`score_genes`, `AUCell`, `UCell`) do not learn gene loadings and report `NaN`.
+
 ---
 
 ## 2. Results
