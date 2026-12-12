@@ -13,10 +13,10 @@
   - Gene-set and topic models (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
 - **SeedTopic configurations compared:**
   - `seedtopic_simplex` & `seedtopic_alr` (**$K + 1 = 15$ topics**): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with `log1p` z-scored prior + 1 unseeded `Background` topic (`features: []`), reporting both simplex usage $\theta_{:, 1:14}$ and Background-referenced ALR $\log\theta_{:, 1:14} - \log\theta_{\text{bg}}$ from one training pass.
-  - `seedtopic_k` (**$K = 14$ topics, 0 background topics**): Identical canonical SeedTopic trained with $K = 14$ pathway topics only (`Job 6073646`, pending).
+  - `seedtopic_k` (**$K = 14$ topics, 0 background topics**): Identical canonical SeedTopic trained with $K = 14$ pathway topics only (`Job 6073646`, running).
 
 ### 1.2 Baselines (9 Methods, Identical Raw-Count Inputs)
-`seedtopic_simplex` / `seedtopic_alr` ($K+1$), `seedtopic_k` ($K$, pending), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
+`seedtopic_simplex` / `seedtopic_alr` ($K+1$), `seedtopic_k` ($K$, running), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
 
 ### 1.3 Signed 14-Pathway Spatial Simulation Design (`run_pathway_sim.py`)
 To benchmark intracellular signaling inference against exact ground truth without circularity, we generate a **multi-patient spatial Negative Binomial dataset** of **6 paired patients × 2 slides (Control + Case) × 1,500 spots/slide = 18,000 spots** and **558 genes** (14 signaling pathways of 20 activating + 10 repressing target genes each, with 20% cross-pathway positive-target overlap, plus 200 background/housekeeping genes). Each pathway exhibits distinct spatial patterns (gradients and localized signaling niches), passed through sublinear Hill saturation and patient/slice batch effects before Gamma-Poisson NB count sampling.

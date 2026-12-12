@@ -15,12 +15,12 @@ SeedTopic is evaluated as **one single model** across all synthetic and real spa
 - **Early stopping:** Enabled strictly by dataset size (`n_obs >= 50,000` spots/cells; `early_stop=False` on Perturb-map, GBM, and HCC; `early_stop=True` on Visium HD CRC `50,000` bins and Xenium PF `67,500` cells).
 - **Mandatory anti-collapse & gene-existence validation:** Every seed gene set is validated before training (`validate_seeds()`): every gene must exist in `adata.var_names` and every program must retain $\ge 3$ genes.
 
-### 1.2 Gene-Program Prior Formulation & Compositional Readout (2×2 + Readout Ablation)
-Unlike exhaustive cell-type deconvolution (where every spot belongs to one of $K$ mutually exclusive cell types with balanced marker sets), real-world MSigDB Hallmark gene programs exhibit (i) large baseline expression-scale differences across pathways and (ii) non-exhaustive tissue coverage (e.g., normal lung or infiltrating brain cortex outside active cancer Hallmarks). We therefore evaluated a **2×2 factorial ablation** (`ablate_gp_bg.py`) over:
-1. **Topic prior scaling:** raw-count `compute_topic_prior()` vs. scale-invariant `log1p(normalize_total(1e4))` per-program mean z-scored across spots before `softmax(z / 0.8)`.
-2. **Unseeded `Background` topic:** off ($K$ topics) vs. on ($K + 1$ topics with a $0$-logit prior on the unseeded `Background` topic).
-3. **Posterior readout from the same $(K+1)$-topic model** (`eval_gp_alr_all5.py`): simplex usage $\theta_{n, 1:K}$ vs. Background-referenced **Additive Log-Ratio (ALR)** $\text{ALR}_{n,k} = \log(\theta_{n,k} + 10^{-6}) - \log(\theta_{n,\text{bg}} + 10^{-6})$, which removes simplex-closure competition when multiple programs co-activate in the same disease/core spots.
-4. **Consistency note (`K` vs. `K + 1`):** Table 2.1 (simulation) was run with **$K = 12$ topics** (standard raw-count prior, matching the exhaustive simulated simplex), whereas Table 2.2 (all 5 real datasets) uses **$K + 1 = 13$ topics** (`log1p` z-scored prior + 1 unseeded `Background` topic). Once the universal readout/Background ablation (`gp_univ`, Job `6074672`) selects one single non-conditional configuration across all 5 real datasets, Table 2.1 will be re-run with that exact same configuration for 100% consistency.
+### 1.2 Gene-Program Prior Formulation & Compositional Readout
+Unlike exhaustive cell-type deconvolution (where every spot belongs to one of $K$ mutually exclusive cell types with balanced marker sets), real-world MSigDB Hallmark gene programs exhibit (i) large baseline expression-scale differences across pathways and (ii) non-exhaustive tissue coverage (e.g., normal lung or infiltrating brain cortex outside active cancer Hallmarks). Accordingly, on all 5 real datasets (Table 2.2), SeedTopic uses:
+1. **Scale-invariant topic prior:** `log1p(normalize_total(1e4))` per-program mean expression, z-scored across spots before `softmax(z / 0.8)`.
+2. **Unseeded `Background` topic ($K + 1 = 13$ topics):** One unseeded `Background` topic with a $0$-logit prior absorbs non-Hallmark tissue variance.
+3. **Posterior readout:** From the same trained $(K+1)$-topic model, we report simplex usage $\theta_{n, 1:K}$ (`[S]`) for within-tissue perturbation/response contrasts and Background-referenced **Additive Log-Ratio (ALR)** $\text{ALR}_{n,k} = \log(\theta_{n,k} + 10^{-6}) - \log(\theta_{n,\text{bg}} + 10^{-6})$ (`[A]`) for co-activated disease/core vs. normal/margin contrasts (removing simplex-closure competition).
+4. **Consistency note (`K` vs. `K + 1`):** Table 2.1 (simulation) was run with **$K = 12$ topics** (standard raw-count prior, matching the exhaustive simulated simplex), whereas Table 2.2 (all 5 real datasets) uses **$K + 1 = 13$ topics** (`log1p` z-scored prior + 1 unseeded `Background` topic). Once the universal readout evaluation (`gp_univ`, Job `6074672`) selects one single non-conditional configuration across all 5 real datasets, Table 2.1 will be re-run with that exact same configuration for 100% consistency.
 
 ### 1.3 Baselines (7 Methods, Identical Inputs)
 All 7 methods receive identical raw-count `AnnData` (`adata.X` = raw counts, `adata.obsm["spatial"]` = per-slide offset coordinates so kNN graphs never bridge across slides) and identical validated seed dictionaries:
@@ -47,7 +47,7 @@ To evaluate continuous program recovery, sparsity robustness, incomplete-seed ro
 - **Five benchmark scenarios:**
   1. `gp_overlap_clean`: $1\times$ depth, all 20 seed genes/program provided, no Case-vs-Control shift.
   2. `gp_sparse_02x`: $0.2\times$ sequencing depth ($5\times$ sparser UMI counts, mimicking Visium HD / Xenium sparsity).
-  3. `gp_seed_drop_50`: 50% ($10/20$) of each program's genes randomly withheld from input seeds (ground-truth `heldout_mask` tests gene-set expansion in $\hat{\beta}$).
+  3. `gp_seed_drop_50`: 50% ($10/20$) of each program's genes randomly withheld from input seeds (evaluates spot-level activity-inference robustness under incomplete prior knowledge).
   4. `gp_diff_case_ctrl`: Balanced Case-vs-Control differential activity on 4 programs (`GP02`, `GP05` multiplied by $2.8\times$; `GP09`, `GP11` multiplied by $0.35\times$; 8 null programs), tested via patient-level paired-ratio mCLR with BH-FDR $\le 0.10$.
   5. `gp_null`: Strict global null (Case = Control across all 12 programs; measures false-positive calibration).
 
@@ -68,7 +68,7 @@ All real datasets retain raw integer UMI counts in `adata.X` and per-slide offse
 
 ### 1.5 Exact Evaluation Metric Definitions (Grouped by Evaluation Level)
 
-Let $\hat{U} \in \mathbb{R}^{N \times K}$ be a method's inferred spot/cell-by-program activity matrix ($N$ spots/cells, $K = 12$ programs), $\theta^* \in \Delta^{11}$ the ground-truth program simplex in simulation, and $\hat{B} \in \mathbb{R}^{K \times G}$ the learned program-by-gene loading matrix. Every metric in Section 2 is computed at one of three strictly separated levels:
+Let $\hat{U} \in \mathbb{R}^{N \times K}$ be a method's inferred spot/cell-by-program activity matrix ($N$ spots/cells, $K = 12$ programs) and $\theta^* \in \Delta^{11}$ the ground-truth program simplex in simulation. Every metric in Section 2 is computed at one of two strictly separated levels:
 
 #### A. Spot / Cell-Level Metrics (each spatial spot or single cell is one observation)
 - **Simulation `F1`:** Macro-averaged F1 comparing dominant predicted program $\arg\max_k \hat{U}_{n,k}$ against dominant true program $\arg\max_k \theta^*_{n,k}$ across all $N=24,000$ spots.
