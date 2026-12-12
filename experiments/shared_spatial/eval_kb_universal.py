@@ -153,7 +153,10 @@ def fit_kb_and_readouts(
     X_log = np.log1p(X_dense / lib_p * 1e4)
     g2i = {g: i for i, g in enumerate(var_names)}
 
-    if mode == "leiden_seeded":
+    if mode == "k_only":
+        B = 0
+        bg_lists = []
+    elif mode == "leiden_seeded":
         B, bg_lists = determine_b_leiden_seeded(X_log, var_names, seeds_dict, b_max=8, n_markers=20)
     elif mode == "svd_unseeded":
         B = determine_b_svd(X_log, var_names, seeds_dict, b_max=8)
@@ -236,31 +239,38 @@ def fit_kb_and_readouts(
     rt = round(time.time() - t0, 2)
     eps = 1e-6
     u_simplex = theta_raw[:, :K_seeded].astype(np.float32)
-    theta_bg_sum = theta_raw[:, K_seeded:].sum(axis=1, keepdims=True)
-    log_k = np.log(np.clip(u_simplex, eps, None))
-    log_bg = np.log(np.clip(theta_bg_sum, eps, None))
     log_all = np.log(np.clip(theta_raw, eps, None))
-
-    u_alr = (log_k - log_bg).astype(np.float32)
-    u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
-    z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
-    z_alr = (u_alr - u_alr.mean(axis=0, keepdims=True)) / np.maximum(u_alr.std(axis=0, keepdims=True), 1e-8)
-    u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
+    log_k = log_all[:, :K_seeded]
     u_clr = (log_k - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
-
     k_nn = int(gpb.CANONICAL_ST["k_neighbors"])
-    raw_variants = [
-        (f"{mode}_simplex", u_simplex),
-        (f"{mode}_alr", u_alr),
-        (f"{mode}_alr_half", u_alr_half),
-        (f"{mode}_zmix", u_zmix),
-        (f"{mode}_clr", u_clr),
-        (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
-        (f"{mode}_alr_sp6", gpu.spatial_smooth_within_slide(u_alr, adata, k=k_nn)),
-        (f"{mode}_alr_half_sp6", gpu.spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)),
-        (f"{mode}_zmix_sp6", gpu.spatial_smooth_within_slide(u_zmix, adata, k=k_nn)),
-        (f"{mode}_clr_sp6", gpu.spatial_smooth_within_slide(u_clr, adata, k=k_nn)),
-    ]
+
+    if B == 0:
+        raw_variants = [
+            (f"{mode}_simplex", u_simplex),
+            (f"{mode}_clr", u_clr),
+            (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
+            (f"{mode}_clr_sp6", gpu.spatial_smooth_within_slide(u_clr, adata, k=k_nn)),
+        ]
+    else:
+        theta_bg_sum = theta_raw[:, K_seeded:].sum(axis=1, keepdims=True)
+        log_bg = np.log(np.clip(theta_bg_sum, eps, None))
+        u_alr = (log_k - log_bg).astype(np.float32)
+        u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
+        z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
+        z_alr = (u_alr - u_alr.mean(axis=0, keepdims=True)) / np.maximum(u_alr.std(axis=0, keepdims=True), 1e-8)
+        u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
+        raw_variants = [
+            (f"{mode}_simplex", u_simplex),
+            (f"{mode}_alr", u_alr),
+            (f"{mode}_alr_half", u_alr_half),
+            (f"{mode}_zmix", u_zmix),
+            (f"{mode}_clr", u_clr),
+            (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
+            (f"{mode}_alr_sp6", gpu.spatial_smooth_within_slide(u_alr, adata, k=k_nn)),
+            (f"{mode}_alr_half_sp6", gpu.spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)),
+            (f"{mode}_zmix_sp6", gpu.spatial_smooth_within_slide(u_zmix, adata, k=k_nn)),
+            (f"{mode}_clr_sp6", gpu.spatial_smooth_within_slide(u_clr, adata, k=k_nn)),
+        ]
     results = [
         gpb.GPResult(method=name, usage=U, loadings=None, program_names=seeded_names, runtime_s=rt, meta={"mode": mode, "B": B})
         for name, U in raw_variants
