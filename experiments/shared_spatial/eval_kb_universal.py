@@ -254,8 +254,14 @@ def fit_kb_and_readouts(
     else:
         theta_bg_sum = theta_raw[:, K_seeded:].sum(axis=1, keepdims=True)
         log_bg = np.log(np.clip(theta_bg_sum, eps, None))
+        mean_bg = float(np.mean(theta_bg_sum))
+        med_bg = float(np.median(theta_bg_sum))
         u_alr = (log_k - log_bg).astype(np.float32)
         u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
+        u_alr_eb = (log_k - np.log(np.clip(theta_bg_sum + mean_bg, eps, None))).astype(np.float32)
+        u_alr_med = (log_k - np.log(np.clip(theta_bg_sum + med_bg, eps, None))).astype(np.float32)
+        u_alr_soft25 = (log_k - np.log(np.clip(theta_bg_sum + 0.25 * mean_bg, eps, None))).astype(np.float32)
+        u_logit = (log_k - np.log(np.clip(1.0 - u_simplex, eps, None))).astype(np.float32)
         z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
         z_alr = (u_alr - u_alr.mean(axis=0, keepdims=True)) / np.maximum(u_alr.std(axis=0, keepdims=True), 1e-8)
         u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
@@ -263,11 +269,19 @@ def fit_kb_and_readouts(
             (f"{mode}_simplex", u_simplex),
             (f"{mode}_alr", u_alr),
             (f"{mode}_alr_half", u_alr_half),
+            (f"{mode}_alr_eb", u_alr_eb),
+            (f"{mode}_alr_med", u_alr_med),
+            (f"{mode}_alr_soft25", u_alr_soft25),
+            (f"{mode}_logit", u_logit),
             (f"{mode}_zmix", u_zmix),
             (f"{mode}_clr", u_clr),
             (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
             (f"{mode}_alr_sp6", gpu.spatial_smooth_within_slide(u_alr, adata, k=k_nn)),
             (f"{mode}_alr_half_sp6", gpu.spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)),
+            (f"{mode}_alr_eb_sp6", gpu.spatial_smooth_within_slide(u_alr_eb, adata, k=k_nn)),
+            (f"{mode}_alr_med_sp6", gpu.spatial_smooth_within_slide(u_alr_med, adata, k=k_nn)),
+            (f"{mode}_alr_soft25_sp6", gpu.spatial_smooth_within_slide(u_alr_soft25, adata, k=k_nn)),
+            (f"{mode}_logit_sp6", gpu.spatial_smooth_within_slide(u_logit, adata, k=k_nn)),
             (f"{mode}_zmix_sp6", gpu.spatial_smooth_within_slide(u_zmix, adata, k=k_nn)),
             (f"{mode}_clr_sp6", gpu.spatial_smooth_within_slide(u_clr, adata, k=k_nn)),
         ]
@@ -275,7 +289,7 @@ def fit_kb_and_readouts(
         gpb.GPResult(method=name, usage=U, loadings=None, program_names=seeded_names, runtime_s=rt, meta={"mode": mode, "B": B})
         for name, U in raw_variants
     ]
-    return B, results
+    return B, results, theta_raw
 
 
 def _load_gp_bundle(ds: str):
@@ -361,9 +375,12 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--n-epochs", type=int, default=gpb.CANONICAL_ST["n_epochs"])
+    ap.add_argument("--save-theta", action="store_true")
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.save_theta:
+        (a.out / "thetas").mkdir(parents=True, exist_ok=True)
     datasets = a.datasets or (
         ["perturbmap", "hcc_pd1", "gbm", "vhd_crc", "xenium_pf"] if a.track == "gp" else ["perturbmap", "hcc_pd1", "gbm"]
     )
@@ -387,7 +404,9 @@ def main():
             b_by_mode = {}
             for mode in a.modes:
                 logger.info("[%s] ds=%s task=%s mode=%s", a.track, ds, task, mode)
-                B, results = fit_kb_and_readouts(adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs)
+                B, results, theta_raw = fit_kb_and_readouts(adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs)
+                if a.save_theta:
+                    np.save(a.out / "thetas" / f"theta_{mode}_{ds}_{task}.npy", theta_raw)
                 b_by_mode[mode] = B
                 logger.info("  -> selected B=%d", B)
                 for res in results:
