@@ -103,17 +103,6 @@ The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-regist
 
 *(Table notation: **bold**¹ = best [1st place] per metric; ² = second-best [2nd place]; ties share the same superscript. Higher is better unless marked `↓` [lower is better]. Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
-> **Table 2.1 Annotations — Simulation Scenarios & Evaluation Levels:**
-> - **Scenario purposes (12 overlapping simulated gene programs, 20% cross-program gene overlap):**
->   - *Standard (1× depth, full seeds)* (`gp_overlap_clean`): Baseline recovery of 12 spatially smooth, overlapping continuous gene programs with heterogeneous log-normal baselines/lifts and Hill saturation.
->   - *Low-depth (5× sparser UMI)* (`gp_sparse_02x`): Robustness to 5× UMI downsampling (`0.2×` depth, mimicking ultra-sparse high-resolution assays).
->   - *Incomplete seeds (50% withheld)* (`gp_seed_drop_50`): 50% of each program's true genes are withheld from input seeds to test spot-level activity-inference robustness under incomplete prior knowledge.
->   - *Differential (Case vs. Control)* (`gp_diff_case_ctrl`): Multi-patient ($U=6$ paired Case/Control patients) differential gene-program testing with balanced 2-up / 2-down true shifts.
->   - *Global null (no true shift)* (`gp_null`): Negative-control calibration test (zero true Case-vs-Control differences; checks false-positive inflation).
-> - **Metric definitions by evaluation level:**
->   - **Spot level:** `F1` (macro F1 of dominant program per spot), `AUPRC` (mean one-vs-rest AUPRC of continuous usage vs. active programs), `Pearson` (mean per-program correlation between inferred and true usage across all spots).
->   - **Patient level (6 paired patients, zero spot pseudoreplication):** `Power` (fraction of 4 true shifted programs called at BH-FDR $\le 0.10$), `FDP` (false-discovery proportion among called programs), `LOPO-FDP` (FDP additionally requiring leave-one-patient-out stability), `Null FPR` (false-positive rate across 12 programs under the global null).
-
 ### 2.2 Prior & Background-Topic 2×2 Ablation + Simplex vs. ALR Readout (`BG_ABLATION.md`, `ALR_ALL5.md`)
 The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, mechanistic principles:
 1. **Scale-invariant `log1p` z-scored prior + unseeded `Background` topic is strictly required for multi-Hallmark real tissues:** On Human GBM `full`, raw-count priors collapse (`raw_bg_off = 0.433`, `raw_bg_on = 0.459`) because high-UMI Hallmarks saturate `softmax(mean_count / 0.8)`. Adding `log1p` z-scoring lifts Core-vs-Inf AUROC to `0.547` (`zscore_bg_off`) and adding the unseeded `Background` topic lifts it further to `0.611` (`zscore_bg_on`, `slide = 0.739`).
