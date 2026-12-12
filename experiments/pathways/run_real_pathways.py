@@ -320,11 +320,13 @@ def main() -> None:
         row = evaluate_real_pathways(a.dataset, res, adata, seeds_obs, heldout, pw_names, a.task)
         rows = [r for r in rows if r["method"] != res.method] + [row]
 
-    mpath.write_text(json.dumps({
+    tmp_mpath = mpath.with_suffix(".json.tmp")
+    tmp_mpath.write_text(json.dumps({
         "dataset": a.dataset, "task": a.task, "git_commit": git_commit(),
         "shape": list(adata.shape), "n_pathways": len(pw_names),
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "rows": rows,
     }, indent=2))
+    tmp_mpath.replace(mpath)
     md = write_report(a.out, a.dataset)
     logger.info("Saved %s and %s", mpath, md)
 
