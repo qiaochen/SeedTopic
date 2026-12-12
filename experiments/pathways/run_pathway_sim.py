@@ -359,6 +359,8 @@ def main() -> None:
                             res.method, row["F1"], row["AUPRC"], row["Pearson"],
                             row["beta_auprc"] if np.isfinite(row["beta_auprc"]) else -1.0, row["runtime_s"])
             continue
+        elif m == "seedtopic_k":
+            res = pwb.run_seedtopic_k(adata, sim["seeds_dict"], device=a.device, n_epochs=a.n_epochs)
         elif m == "progeny_ulm":
             res = pwb.run_progeny_ulm(adata, sim["W_obs"], sim["pw_names"])
         elif m == "progeny_mlm":

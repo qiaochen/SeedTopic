@@ -198,9 +198,87 @@ def run_seedtopic_both(
         - np.log(np.clip(theta_raw[:, K_seeded : K_seeded + 1], eps, None))
     ).astype(np.float32)
 
-    res_s = gpb.GPResult("seedtopic_simplex", theta_s, _beta_corr(X_log, theta_s), seeded_names, rt, {"readout": "simplex"})
-    res_a = gpb.GPResult("seedtopic_alr", theta_a, _beta_corr(X_log, theta_a), seeded_names, rt, {"readout": "alr"})
+    res_s = gpb.GPResult("seedtopic_simplex", theta_s, _beta_corr(X_log, theta_s), seeded_names, rt, {"readout": "simplex", "n_topics": K_model})
+    res_a = gpb.GPResult("seedtopic_alr", theta_a, _beta_corr(X_log, theta_a), seeded_names, rt, {"readout": "alr", "n_topics": K_model})
     return res_s, res_a
+
+
+def run_seedtopic_k(
+    adata: ad.AnnData,
+    seeds_dict: dict[str, dict],
+    device: str = "cuda:0",
+    n_epochs: int = gpb.CANONICAL_ST["n_epochs"],
+) -> gpb.GPResult:
+    """Canonical SeedTopic with K topics (0 background topics) and scale-invariant log1p z-scored prior."""
+    import torch
+    from seededntm.experiment import preprocess_ST
+    from experiments.run_seedtopic import compute_representation
+    from experiments.benchmark_fair import run_rep_prior_ablation as rpa
+
+    t0 = time.time()
+    var_names = list(adata.var_names.astype(str))
+    seeded_names = gpb.validate_seeds(seeds_dict, var_names)
+    K_seeded = len(seeded_names)
+
+    a = adata.copy()
+    if sparse.issparse(a.X):
+        X_dense = np.asarray(a.X.todense(), dtype=np.float32)
+        a.X = a.X.tocsr().astype(np.float32)
+    else:
+        X_dense = np.asarray(a.X, dtype=np.float32)
+        a.X = X_dense.copy()
+    a.obsm["rna_count"] = X_dense
+
+    seeds_full = {
+        pname: {"features": list(seeds_dict[pname]["genes"]), "genes": list(seeds_dict[pname]["genes"]), "topic_index": idx}
+        for idx, pname in enumerate(seeded_names)
+    }
+
+    rep = compute_representation(
+        a.X, np.array(var_names), seeds_full, gpb.CANONICAL_ST["representation"], K_seeded
+    )
+    a.obsm["seedtopic_input_rep"] = rep
+
+    lib_p = np.maximum(X_dense.sum(axis=1, keepdims=True), 1.0)
+    X_log = np.log1p(X_dense / lib_p * 1e4)
+    g2i = {g: i for i, g in enumerate(var_names)}
+    raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
+    for idx, pname in enumerate(seeded_names):
+        fidx = [g2i[g] for g in seeds_full[pname]["genes"]]
+        raw_s[:, idx] = X_log[:, fidx].mean(axis=1)
+    z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
+    topic_prior = scipy_softmax(z_s / gpb.CANONICAL_ST["temperature"], axis=1)
+
+    per_spot_ent = scipy_entropy(topic_prior, axis=1)
+    confidence = np.clip(1.0 - per_spot_ent / np.log(K_seeded), 0.0, 1.0)
+    alpha_np = (
+        gpb.CANONICAL_ST["base_alpha"]
+        * (gpb.CANONICAL_ST["floor"] + (1.0 - gpb.CANONICAL_ST["floor"]) * confidence)
+    ).astype(np.float32)
+
+    early_stop = a.n_obs >= gpb.CANONICAL_ST["early_stop_min_cells"]
+    run_device = "cuda:0" if (device.startswith("cuda") and torch.cuda.is_available()) else "cpu"
+
+    tmp = Path(tempfile.mkdtemp(prefix="st_pwk_"))
+    try:
+        seeds_json = tmp / "seeds.json"
+        seeds_json.write_text(json.dumps(seeds_full))
+        exp_data = preprocess_ST(
+            adata=a, n_topics=K_seeded, input_rep=rep, out_counts=X_dense,
+            out_normal=None, condition_feat_path=str(seeds_json),
+            topic_prior=topic_prior.astype(np.float32),
+        )
+        df_topic = rpa.run_perspot_dirichlet(
+            exp_data, K_seeded, str(tmp), alpha_np, run_device,
+            early_stop=early_stop, n_epochs=int(n_epochs),
+            batch_size=gpb.CANONICAL_ST["batch_size"], seed=gpb.CANONICAL_ST["seed"],
+        )
+        theta = df_topic.to_numpy(dtype=np.float32)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    rt = round(time.time() - t0, 2)
+    return gpb.GPResult("seedtopic_k", theta, _beta_corr(X_log, theta), seeded_names, rt, {"readout": "simplex_k", "n_topics": K_seeded})
 
 
 # ---------------------------------------------------------------------------
