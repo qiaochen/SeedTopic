@@ -117,7 +117,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 | **Perturb-map** (Visium 55µm, 6.4k) | `full` | `mean_ko_auroc` / `d` | 0.660 / **0.723** `[S]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689** / 0.721 | 0.531 / 0.130 |
 | **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | `mean_ko_auroc` / `beta_auprc` | 0.616 / **0.109** `[S]` | 0.574 / NaN | 0.614 / NaN | 0.553 / NaN | 0.581 / 0.068 | **0.691** / 0.023 | 0.525 / 0.042 |
 | **Human GBM** (Visium 55µm, 39.6k) | `full` | `Core_vs_Inf` / `IDH_slide` | **0.895 / 0.921** `[A]` | 0.748 / 0.803 | 0.724 / 0.874 | 0.850 / 0.917 | 0.604 / 0.609 | 0.718 / 0.596 | Timeout (>5.5h) |
-| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | `Core_vs_Inf` / `beta_auprc` | **0.899** `[A]` / **0.147** `[S]` | 0.715 / NaN | 0.685 / NaN | 0.840 / NaN | 0.601 / 0.080 | 0.792 / 0.024 | Timeout (>5.5h) |
+| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | `Core_vs_Inf` / `beta_auprc` | **0.899** `[A]` / **0.147** `[S]` | 0.715 / NaN | 0.685 / NaN | 0.840 / NaN | 0.601 / 0.080 | 0.792 / 0.024 | 0.716 / 0.039 |
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | `R_vs_NR slide` / `spot` | **0.783 / 0.809** `[S]` | 0.617 / 0.642 | 0.450 / 0.585 | 0.400 / 0.434 | 0.767 / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | `R_vs_NR spot` / `beta_auprc` | **0.769 / 0.082** `[S]` | 0.655 / NaN | 0.641 / NaN | 0.453 / NaN | 0.588 / 0.049 | 0.560 / 0.025 | 0.543 / 0.077 |
 | **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546 `[A]` / 0.311 `[A]` | 0.538 / **0.443** | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551** / 0.315 | 0.485 / 0.313 |
@@ -144,7 +144,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 |---|---|---|---|---|---|
 | Simulation `gp_seed_drop_50` | **0.650 / 0.635 / 0.625** | 0.523 / 0.497 / 0.503 | 0.551 / 0.555 / 0.544 | 0.021 / 0.032 / 0.000 | Cannot expand (`NaN`) |
 | Perturb-map (Visium) | **0.109 / 0.170 / 0.045** | 0.068 / 0.080 / 0.018 | 0.042 / 0.033 / 0.012 | 0.023 / 0.023 / 0.004 | Cannot expand (`NaN`) |
-| Human GBM (Visium) | **0.147 / 0.297 / 0.071** | 0.080 / 0.134 / 0.027 | Timeout (>5.5h) | 0.024 / 0.024 / 0.006 | Cannot expand (`NaN`) |
+| Human GBM (Visium) | **0.147 / 0.297 / 0.071** | 0.080 / 0.134 / 0.027 | 0.039 / 0.076 / 0.013 | 0.024 / 0.024 / 0.006 | Cannot expand (`NaN`) |
 | Human HCC anti-PD-1 (Visium) | **0.082 / 0.093 / 0.015** | 0.049 / 0.050 / 0.008 | 0.077 / **0.114** / **0.031** | 0.025 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 | Visium HD 8µm CRC | **0.117 / 0.175 / 0.053** | 0.080 / 0.110 / 0.027 | 0.055 / 0.111 / 0.034 | 0.024 / 0.000 / 0.000 | Cannot expand (`NaN`) |
 | 10x Xenium PF (343-gene) | **0.140 / 0.251 / 0.243** (simplex: 0.126) | 0.106 / 0.201 / 0.174 | 0.081 / 0.171 / 0.158 | 0.028 / 0.000 / 0.000 | Cannot expand (`NaN`) |
