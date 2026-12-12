@@ -50,16 +50,18 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ## 2. Results
 
-### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — Job `6072002` COMPLETED; `seedtopic_k` Pending `6073646`)
+### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — Job `6072002` COMPLETED; `seedtopic_k` Running `6073646`)
+
+*(Table notation for Section 2.1 & 2.2: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all metrics except `diff_fdp↓` [lower is better].)*
 
 #### Scenario 1 — Standard (normal sequencing depth, complete footprints; Spot-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | 0.492 ± 0.012 | **0.702 ± 0.003** | **0.678 ± 0.005** | **0.546 ± 0.000** | 291.6 ± 20.8 |
+| `seedtopic_simplex` ($K+1$) | 0.492 ± 0.012 | **0.702 ± 0.003**¹ | **0.678 ± 0.005**¹ | **0.546 ± 0.000**¹ | 291.6 ± 20.8 |
 | `seedtopic_alr` ($K+1$) | 0.491 ± 0.014 | 0.610 ± 0.018 | 0.551 ± 0.006 | 0.484 ± 0.002 | 291.6 ± 20.8 |
-| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
-| `progeny_ulm` | **0.495 ± 0.010** | 0.692 ± 0.004 | 0.632 ± 0.002 | 0.537 ± 0.004 | 0.3 ± 0.0 |
-| `progeny_mlm` | 0.493 ± 0.008 | 0.689 ± 0.002 | 0.630 ± 0.001 | 0.535 ± 0.004 | 0.4 ± 0.0 |
+| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
+| `progeny_ulm` | **0.495 ± 0.010**¹ | 0.692 ± 0.004² | 0.632 ± 0.002² | 0.537 ± 0.004² | 0.3 ± 0.0 |
+| `progeny_mlm` | 0.493 ± 0.008² | 0.689 ± 0.002 | 0.630 ± 0.001 | 0.535 ± 0.004 | 0.4 ± 0.0 |
 | `ssgsea` | 0.437 ± 0.008 | 0.598 ± 0.003 | 0.502 ± 0.004 | 0.437 ± 0.001 | 2.2 ± 0.1 |
 | `score_genes` | 0.480 ± 0.010 | 0.684 ± 0.003 | 0.625 ± 0.002 | 0.528 ± 0.003 | 1.7 ± 0.1 |
 | `aucell` | 0.430 ± 0.012 | 0.575 ± 0.004 | 0.550 ± 0.005 | 0.399 ± 0.005 | 2.0 ± 0.0 |
@@ -72,24 +74,24 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 |---|---|---|---|---|---|
 | `seedtopic_simplex` ($K+1$) | 0.260 ± 0.008 | 0.448 ± 0.007 | 0.358 ± 0.009 | 0.279 ± 0.007 | 300.1 ± 25.5 |
 | `seedtopic_alr` ($K+1$) | 0.260 ± 0.008 | 0.444 ± 0.007 | 0.315 ± 0.009 | 0.264 ± 0.007 | 300.1 ± 25.5 |
-| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
-| `progeny_ulm` | 0.284 ± 0.007 | **0.469 ± 0.006** | **0.379 ± 0.008** | **0.305 ± 0.006** | 0.3 ± 0.0 |
-| `progeny_mlm` | **0.285 ± 0.009** | 0.468 ± 0.004 | 0.378 ± 0.006 | 0.304 ± 0.002 | 0.4 ± 0.0 |
+| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
+| `progeny_ulm` | 0.284 ± 0.007² | **0.469 ± 0.006**¹ | **0.379 ± 0.008**¹ | **0.305 ± 0.006**¹ | 0.3 ± 0.0 |
+| `progeny_mlm` | **0.285 ± 0.009**¹ | 0.468 ± 0.004² | 0.378 ± 0.006² | 0.304 ± 0.002² | 0.4 ± 0.0 |
 | `ssgsea` | 0.230 ± 0.003 | 0.409 ± 0.003 | 0.273 ± 0.003 | 0.228 ± 0.004 | 2.3 ± 0.1 |
-| `score_genes` | 0.278 ± 0.007 | 0.467 ± 0.007 | **0.379 ± 0.009** | 0.299 ± 0.008 | 1.7 ± 0.1 |
+| `score_genes` | 0.278 ± 0.007 | 0.467 ± 0.007 | **0.379 ± 0.009**¹ | 0.299 ± 0.008 | 1.7 ± 0.1 |
 | `aucell` | 0.283 ± 0.009 | 0.448 ± 0.006 | 0.367 ± 0.008 | 0.287 ± 0.007 | 1.9 ± 0.0 |
-| `ucell` | 0.278 ± 0.007 | 0.466 ± 0.006 | 0.378 ± 0.008 | 0.300 ± 0.008 | 2.0 ± 0.1 |
+| `ucell` | 0.278 ± 0.007 | 0.466 ± 0.006 | 0.378 ± 0.008² | 0.300 ± 0.008 | 2.0 ± 0.1 |
 | `nichecompass` | 0.122 ± 0.023 | 0.363 ± 0.008 | 0.219 ± 0.008 | 0.206 ± 0.009 | 255.9 ± 29.7 |
 | `spectra` | 0.256 ± 0.017 | 0.444 ± 0.015 | 0.341 ± 0.024 | 0.265 ± 0.018 | 112.1 ± 38.1 |
 
 #### Scenario 3 — Incomplete target knowledge (50% activating target genes hidden; Spot-level robustness)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | **0.403 ± 0.008** | **0.609 ± 0.010** | **0.567 ± 0.009** | **0.449 ± 0.003** | 325.2 ± 30.0 |
-| `seedtopic_alr` ($K+1$) | 0.401 ± 0.008 | 0.514 ± 0.011 | 0.441 ± 0.009 | 0.407 ± 0.006 | 325.2 ± 30.0 |
-| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* |
-| `progeny_ulm` | 0.383 ± 0.005 | 0.580 ± 0.009 | 0.504 ± 0.010 | 0.425 ± 0.005 | 0.3 ± 0.1 |
-| `progeny_mlm` | 0.384 ± 0.005 | 0.580 ± 0.006 | 0.505 ± 0.007 | 0.426 ± 0.003 | 0.4 ± 0.0 |
+| `seedtopic_simplex` ($K+1$) | **0.403 ± 0.008**¹ | **0.609 ± 0.010**¹ | **0.567 ± 0.009**¹ | **0.449 ± 0.003**¹ | 325.2 ± 30.0 |
+| `seedtopic_alr` ($K+1$) | 0.401 ± 0.008² | 0.514 ± 0.011 | 0.441 ± 0.009 | 0.407 ± 0.006 | 325.2 ± 30.0 |
+| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* |
+| `progeny_ulm` | 0.383 ± 0.005 | 0.580 ± 0.009² | 0.504 ± 0.010 | 0.425 ± 0.005 | 0.3 ± 0.1 |
+| `progeny_mlm` | 0.384 ± 0.005 | 0.580 ± 0.006² | 0.505 ± 0.007² | 0.426 ± 0.003² | 0.4 ± 0.0 |
 | `ssgsea` | 0.343 ± 0.007 | 0.520 ± 0.002 | 0.410 ± 0.002 | 0.351 ± 0.002 | 2.4 ± 0.2 |
 | `score_genes` | 0.362 ± 0.005 | 0.562 ± 0.007 | 0.487 ± 0.008 | 0.405 ± 0.004 | 1.5 ± 0.1 |
 | `aucell` | 0.316 ± 0.002 | 0.460 ± 0.007 | 0.416 ± 0.011 | 0.307 ± 0.008 | 2.1 ± 0.1 |
@@ -98,41 +100,43 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `spectra` | 0.305 ± 0.079 | 0.502 ± 0.072 | 0.386 ± 0.117 | 0.329 ± 0.091 | 125.8 ± 16.5 |
 
 #### Scenario 4 — Case vs. Control differential signaling (6 paired patients; Spot-level + Patient-level metrics)
-| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp` | Runtime (s) |
+| Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp`↓ | Runtime (s) |
 |---|---|---|---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | **0.495 ± 0.026** | **0.682 ± 0.008** | **0.670 ± 0.019** | 0.529 ± 0.003 | **1.000 ± 0.000** | 0.167 ± 0.289 | 293.0 ± 19.5 |
-| `seedtopic_alr` ($K+1$) | **0.495 ± 0.026** | 0.611 ± 0.009 | 0.549 ± 0.018 | 0.478 ± 0.013 | **1.000 ± 0.000** | 0.395 ± 0.180 | 293.0 ± 19.5 |
-| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* | *Pending* |
-| `progeny_ulm` | 0.494 ± 0.019 | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000** | 0.421 ± 0.084 | 0.3 ± 0.0 |
-| `progeny_mlm` | **0.495 ± 0.020** | 0.675 ± 0.008 | 0.624 ± 0.012 | **0.531 ± 0.003** | **1.000 ± 0.000** | 0.178 ± 0.168 | 0.4 ± 0.0 |
-| `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000** | **0.133 ± 0.115** | 2.2 ± 0.1 |
-| `score_genes` | 0.479 ± 0.017 | 0.661 ± 0.004 | 0.608 ± 0.007 | 0.509 ± 0.004 | **1.000 ± 0.000** | 0.376 ± 0.157 | 1.7 ± 0.1 |
-| `aucell` | 0.431 ± 0.018 | 0.561 ± 0.004 | 0.542 ± 0.014 | 0.388 ± 0.002 | 0.833 ± 0.144 | 0.440 ± 0.169 | 2.0 ± 0.1 |
-| `ucell` | 0.483 ± 0.018 | 0.663 ± 0.005 | 0.612 ± 0.008 | 0.517 ± 0.004 | **1.000 ± 0.000** | 0.395 ± 0.180 | 2.0 ± 0.0 |
-| `nichecompass` | 0.207 ± 0.054 | 0.437 ± 0.078 | 0.255 ± 0.139 | 0.242 ± 0.155 | 0.833 ± 0.144 | 0.672 ± 0.075 | 248.0 ± 12.0 |
-| `spectra` | 0.384 ± 0.136 | 0.570 ± 0.124 | 0.470 ± 0.186 | 0.407 ± 0.142 | 0.833 ± 0.289 | 0.267 ± 0.306 | 107.0 ± 35.2 |
+| `seedtopic_simplex` ($K+1$) | **0.495 ± 0.026**¹ | **0.682 ± 0.008**¹ | **0.670 ± 0.019**¹ | 0.529 ± 0.003² | **1.000 ± 0.000**¹ | 0.167 ± 0.289² | 293.0 ± 19.5 |
+| `seedtopic_alr` ($K+1$) | **0.495 ± 0.026**¹ | 0.611 ± 0.009 | 0.549 ± 0.018 | 0.478 ± 0.013 | **1.000 ± 0.000**¹ | 0.395 ± 0.180 | 293.0 ± 19.5 |
+| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* | *Running* | *Running* | *Running* |
+| `progeny_ulm` | 0.494 ± 0.019² | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000**¹ | 0.421 ± 0.084 | 0.3 ± 0.0 |
+| `progeny_mlm` | **0.495 ± 0.020**¹ | 0.675 ± 0.008² | 0.624 ± 0.012² | **0.531 ± 0.003**¹ | **1.000 ± 0.000**¹ | 0.178 ± 0.168 | 0.4 ± 0.0 |
+| `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000**¹ | **0.133 ± 0.115**¹ | 2.2 ± 0.1 |
+| `score_genes` | 0.479 ± 0.017 | 0.661 ± 0.004 | 0.608 ± 0.007 | 0.509 ± 0.004 | **1.000 ± 0.000**¹ | 0.376 ± 0.157 | 1.7 ± 0.1 |
+| `aucell` | 0.431 ± 0.018 | 0.561 ± 0.004 | 0.542 ± 0.014 | 0.388 ± 0.002 | 0.833 ± 0.144² | 0.440 ± 0.169 | 2.0 ± 0.1 |
+| `ucell` | 0.483 ± 0.018 | 0.663 ± 0.005 | 0.612 ± 0.008 | 0.517 ± 0.004 | **1.000 ± 0.000**¹ | 0.395 ± 0.180 | 2.0 ± 0.0 |
+| `nichecompass` | 0.207 ± 0.054 | 0.437 ± 0.078 | 0.255 ± 0.139 | 0.242 ± 0.155 | 0.833 ± 0.144² | 0.672 ± 0.075 | 248.0 ± 12.0 |
+| `spectra` | 0.384 ± 0.136 | 0.570 ± 0.124 | 0.470 ± 0.186 | 0.407 ± 0.142 | 0.833 ± 0.289² | 0.267 ± 0.306 | 107.0 ± 35.2 |
 
 ---
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6072003` running; `seedtopic_k` Pending `6073646`)
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (`Job 6074673` queued; `seedtopic_k` Running `6073646`)
 
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` |
 |---|---|---|---|---|
-| `seedtopic_simplex` ($K+1$) | 0.644 | 0.688 | **0.660** | 0.689 |
+| `seedtopic_simplex` ($K+1$) | 0.644² | 0.688 | **0.660**¹ | 0.689 |
 | `seedtopic_alr` ($K+1$) | 0.472 | 0.920 | 0.493 | 0.887 |
-| `seedtopic_k` ($K$) | *Pending (`6073646`)* | *Pending* | *Pending* | *Pending* |
+| `seedtopic_k` ($K$) | *Running (`6073646`)* | *Running* | *Running* | *Running* |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 |
 | `score_genes` | 0.529 | 0.833 | 0.527 | 0.763 |
-| `aucell` | **0.666** | 0.725 | 0.637 | 0.729 |
-| `ucell` | 0.535 | 0.948 | 0.559 | 0.914 |
-| `nichecompass` | 0.642 | **0.957** | 0.545 | **0.934** |
-| `spectra` | 0.540 | 0.904 | *Running (`6072003`)* | *Running* |
+| `aucell` | **0.666**¹ | 0.725 | 0.637² | 0.729 |
+| `ucell` | 0.535 | 0.948² | 0.559 | 0.914² |
+| `nichecompass` | 0.642 | **0.957**¹ | 0.545 | **0.934**¹ |
+| `spectra` | 0.540 | 0.904 | *Queued (`6074673`)* | *Queued* |
+
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
 
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
-*Pending completion of `6072003` (`K + 1` + 8 baselines) and `6073646` (`seedtopic_k`).*
+*Queued in `6074673` (all 9 PROGENy pathway baselines + universal SeedTopic readouts) and `6073646` (`seedtopic_k`).*
 
 #### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
-*Pending completion of `6072003` (`K + 1` + 8 baselines) and `6073646` (`seedtopic_k`).*
+*Queued in `6074673` (PROGENy pathway baselines + universal SeedTopic readouts) and `6073646` (`seedtopic_k`).*

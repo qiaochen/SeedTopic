@@ -95,13 +95,13 @@ The 5-seed launcher stopped cleanly after Seed 2 (15/25 runs) per the pre-regist
 
 | Scenario | Eval Level & Metrics | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|
-| **Standard (1× depth, full seeds)** | Spot: F1 / AUPRC / Pearson | **0.576** / **0.587** / **0.805** | 0.546 / 0.534 / 0.721 | 0.498 / 0.468 / 0.631 | 0.546 / 0.523 / 0.720 | 0.203 / 0.445 / 0.677 | 0.463 / 0.483 / 0.724 | 0.162 / 0.443 / 0.678 |
-| **Low-depth (5× sparser UMI)** | Spot: F1 / AUPRC / Pearson | **0.352** / **0.313** / 0.511 | 0.343 / 0.307 / 0.471 | 0.347 / 0.303 / 0.471 | 0.347 / 0.304 / 0.472 | 0.236 / 0.238 / 0.360 | 0.138 / 0.170 / 0.233 | 0.209 / 0.309 / **0.516** |
-| **Incomplete seeds (50% withheld)** | Spot: F1 / AUPRC / Pearson | **0.478** / **0.475** / 0.676 | 0.436 / 0.408 / 0.593 | 0.381 / 0.338 / 0.505 | 0.441 / 0.405 / 0.597 | 0.255 / 0.434 / 0.669 | 0.392 / 0.389 / 0.617 | 0.176 / 0.448 / **0.706** |
-| **Differential (Case vs. Control)** | Patient: Power / FDP / LOPO-FDP | **1.000** / **0.178** / **0.111** | 1.000 / 0.321 / 0.133 | 1.000 / 0.344 / 0.111 | 1.000 / 0.300 / 0.133 | 0.583 / 0.000 / 0.000 | 1.000 / 0.407 / 0.244 | 0.500 / 0.278 / 0.222 |
-| **Global null (no true shift)** | Spot F1 / Spot Pearson / Patient Null FPR | **0.572** / **0.804** / **0.000** | 0.541 / 0.724 / 0.028 | 0.499 / 0.634 / 0.000 | 0.546 / 0.723 / 0.028 | 0.242 / 0.679 / 0.056 | 0.438 / 0.715 / 0.000 | 0.165 / 0.675 / 0.000 |
+| **Standard (1× depth, full seeds)** | Spot: F1 / AUPRC / Pearson | **0.576**¹ / **0.587**¹ / **0.805**¹ | 0.546² / 0.534² / 0.721 | 0.498 / 0.468 / 0.631 | 0.546² / 0.523 / 0.720 | 0.203 / 0.445 / 0.677 | 0.463 / 0.483 / 0.724² | 0.162 / 0.443 / 0.678 |
+| **Low-depth (5× sparser UMI)** | Spot: F1 / AUPRC / Pearson | **0.352**¹ / **0.313**¹ / 0.511² | 0.343 / 0.307 / 0.471 | 0.347² / 0.303 / 0.471 | 0.347² / 0.304 / 0.472 | 0.236 / 0.238 / 0.360 | 0.138 / 0.170 / 0.233 | 0.209 / 0.309² / **0.516**¹ |
+| **Incomplete seeds (50% withheld)** | Spot: F1 / AUPRC / Pearson | **0.478**¹ / **0.475**¹ / 0.676² | 0.436 / 0.408 / 0.593 | 0.381 / 0.338 / 0.505 | 0.441² / 0.405 / 0.597 | 0.255 / 0.434 / 0.669 | 0.392 / 0.389 / 0.617 | 0.176 / 0.448² / **0.706**¹ |
+| **Differential (Case vs. Control)** | Patient: Power / FDP↓ / LOPO-FDP↓ | **1.000**¹ / 0.178² / 0.111² | **1.000**¹ / 0.321 / 0.133 | **1.000**¹ / 0.344 / 0.111² | **1.000**¹ / 0.300 / 0.133 | 0.583² / **0.000**¹ / **0.000**¹ | **1.000**¹ / 0.407 / 0.244 | 0.500 / 0.278 / 0.222 |
+| **Global null (no true shift)** | Spot F1 / Spot Pearson / Patient Null FPR↓ | **0.572**¹ / **0.804**¹ / **0.000**¹ | 0.541 / 0.724² / 0.028² | 0.499 / 0.634 / **0.000**¹ | 0.546² / 0.723 / 0.028² | 0.242 / 0.679 / 0.056 | 0.438 / 0.715 / **0.000**¹ | 0.165 / 0.675 / **0.000**¹ |
 
-*(Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
+*(Table notation: **bold**¹ = best [1st place] per metric; ² = second-best [2nd place]; ties share the same superscript. Higher is better unless marked `↓` [lower is better]. Full 10-metric mean ± SD tables in `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
 > **Table 2.1 Annotations — Simulation Scenarios & Evaluation Levels:**
 > - **Scenario purposes (12 overlapping simulated gene programs, 20% cross-program gene overlap):**
@@ -131,16 +131,18 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 
 | Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|---|
-| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.660 / **0.723** `[S]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689** / 0.721 | 0.531 / 0.130 |
-| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.616 `[S]` | 0.574 | 0.614 | 0.553 | 0.581 | **0.691** | 0.525 |
-| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | **0.895 / 0.921** `[A]` | 0.748 / 0.803 | 0.724 / 0.874 | 0.850 / 0.917 | 0.604 / 0.609 | 0.718 / 0.596 | 0.831 / 0.803 |
-| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.899 / 0.947** `[A]` | 0.715 / 0.774 | 0.685 / 0.831 | 0.840 / 0.919 | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.783 / 0.809** `[S]` | 0.617 / 0.642 | 0.450 / 0.585 | 0.400 / 0.434 | 0.767 / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.769** `[S]` | 0.655 | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546 / 0.311 `[A]` | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551** / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.548 `[A]` | **0.577** | 0.523 | 0.520 | 0.498 | 0.540 | 0.495 |
-| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | 0.669 / 0.546 `[A]` | **0.706** / 0.547 | 0.682 / 0.540 | 0.690 / **0.548** | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
-| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | **0.727** `[A]` | 0.726 | 0.661 | 0.703 | 0.654 | 0.658 | 0.669 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.660² / **0.723**¹ `[S]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / 0.721² | 0.531 / 0.130 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.616² `[S]` | 0.574 | 0.614 | 0.553 | 0.581 | **0.691**¹ | 0.525 |
+| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | **0.895**¹ / **0.921**¹ `[A]` | 0.748 / 0.803 | 0.724 / 0.874 | 0.850² / 0.917² | 0.604 / 0.609 | 0.718 / 0.596 | 0.831 / 0.803 |
+| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.899**¹ / **0.947**¹ `[A]` | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / 0.919² | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.783**¹ / **0.809**¹ `[S]` | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.769**¹ `[S]` | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546² / 0.311 `[A]` | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.548² `[A]` | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540 | 0.495 |
+| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | 0.669 / 0.546 `[A]` | **0.706**¹ / 0.547² | 0.682 / 0.540 | 0.690² / **0.548**¹ | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
+| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | **0.727**¹ `[A]` | 0.726² | 0.661 | 0.703 | 0.654 | 0.658 | 0.669 |
+
+*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Sub-chance `< 0.50` metrics [`P5_CRC_vs_NAT`] are unannotated. Higher is better for all metrics.)*
 
 > **Table 2.3 Annotations — Dataset Purposes, Task Definitions & Metric Definitions:**
 > - **Task definitions (applied identically to every real dataset):**
@@ -152,7 +154,7 @@ The 2×2 factorial ablation on Perturb-map and Human GBM established two clear, 
 >   - **HCC anti-PD-1 (Liu et al. 2023, 10x Visium 55µm, 7 patients, 16.1k spots):** *Clinical immunotherapy response benchmark*. `R_vs_NR slide` (4 Responders vs. 3 Non-Responders patient-level AUROC) and `spot` (spot-level AUROC) across 5 canonical IFN/immune response Hallmarks (`IFNg`, `IFNa`, `Inflammatory`, `IL-6/JAK/STAT3`, `TNFα`).
 >   - **Visium HD 8µm Human CRC (5 samples, 50k contiguous bins, median ~223 UMI/bin):** *Ultra-sparse high-resolution sequencing ST benchmark*. `All_CRC_vs_NAT` (3 CRC vs. 2 NAT samples) and `P5_CRC_vs_NAT` (matched patient `P5`) mean AUROC across the same 6 solid-tumor Hallmarks as GBM. *(Note: all 7 methods scored below chance `0.29–0.44` on `P5_CRC_vs_NAT` because the central 10k crop of `P5CRC` contains predominantly normal colonic epithelium [`Goblet` + `Enterocyte`] with only ~17.5% `Tumor` bins; sub-chance values are intentionally not bolded.)*
 >   - **10x Xenium Pulmonary Fibrosis (45 sections / 35 patients, 67.5k cells, 343-gene imaging panel, median ~75 UMI/cell):** *Single-cell imaging ST + multi-patient disease benchmark*. `PF_slide_auroc` (sample-level 35 Disease vs. 10 Control AUROC) and `cell_auroc` (cell-level AUROC) across 6 canonical pulmonary fibrosis Hallmarks (`EMT`, `Inflammatory`, `UPR`, `Apoptosis`, `Hypoxia`, `IL-6/JAK/STAT3`).
-> - **SeedTopic interim study-design readout (`[S]` / `[A]`):** Every SeedTopic result comes from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic). `[S]` denotes simplex usage $\theta_{:, 1:K}$ (within-tissue perturbation/response contrasts); `[A]` denotes Background-referenced ALR $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$ (co-activated disease/core vs. normal/margin contrasts; full Simplex-vs-ALR comparison in Section 2.2 / `ALR_ALL5.md`). Job `6072311` (`gp_univ`) is queued to test whether a single universal setting eliminates this readout split. `Running (6071582)` indicates Spectra's dedicated 12-hour rerun on 39.6k GBM `full` (after timing out at 5.5h in the combined job).
+> - **SeedTopic interim study-design readout (`[S]` / `[A]`):** Every SeedTopic result comes from the **exact same trained $(K+1)$-topic model** (`log1p` z-scored prior + 1 unseeded `Background` topic). `[S]` denotes simplex usage $\theta_{:, 1:K}$ (within-tissue perturbation/response contrasts); `[A]` denotes Background-referenced ALR $\log(\theta_{:, 1:K} + 10^{-6}) - \log(\theta_{:, \text{bg}} + 10^{-6})$ (co-activated disease/core vs. normal/margin contrasts; full Simplex-vs-ALR comparison in Section 2.2 / `ALR_ALL5.md`). Job `6074672` (`gp_univ`) is queued to test whether a single universal setting eliminates this readout split.
 
 ### 2.4 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.7 min** on Perturb-map, **7.5 min** on HCC, **15 min** on 39.6k GBM, **19 min** on 50k Visium HD CRC, **3.8 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **2.45 hours** on 39.6k GBM `drop50` and **3.2 hours** on 50k Visium HD CRC).
