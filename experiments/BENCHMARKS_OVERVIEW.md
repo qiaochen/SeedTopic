@@ -16,8 +16,6 @@ To keep every scientific question, dataset, baseline set, and evaluation level s
 2. **Spot / cell level** *(Tracks 2 & 3)*: Every spatial spot or single cell is one observation (`F1`, `AUPRC`, `Pearson`, `Spearman`, within-slide/spot binary `AUROC`).
 3. **Patient / slide level** *(Tracks 1, 2 & 3)*: One summary value per patient or tissue slide — zero spot-level pseudoreplication (cohort `slide_auroc`, paired patient-level differential `Power` & `FDP`).
 
-*(Scope note: At canonical `wt_fusion_top_seed=1.0`, SeedTopic's non-seed decoder weights are turned off by design, so de novo target-gene expansion is out of scope. The 50%-missing-genes `drop50` task strictly evaluates **robustness of spot-level and patient/slide-level activity inference** under incomplete prior knowledge.)*
-
 ---
 
 ## Human-Understandable Simulation Scenario Descriptions
