@@ -109,20 +109,20 @@ Using the exact same universal `K+3, alr_med_sp6` configuration as Table 2.2, Se
 
 | Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|---|
-| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.530 / 0.170 | 0.578 / 0.317 | 0.641² / 0.609² | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
-| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.513 | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.530⁷ / 0.170⁵ | 0.578 / 0.317 | 0.641² / 0.609² | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.513⁷ | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
 | **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | **0.892**¹ / 0.885² | 0.748 / 0.803 | 0.724 / 0.874 | 0.850² / **0.917**¹ | 0.604 / 0.609 | 0.718 / 0.596 | 0.831 / 0.803 |
 | **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.885**¹ / 0.904² | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / **0.919**¹ | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.800**¹ / **0.822**¹ | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
 | **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.701**¹ | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.512 / 0.298 | 0.538² / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.508 | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
-| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | 0.562 / 0.529 | **0.706**¹ / 0.547² | 0.682 / 0.540 | 0.690² / **0.548**¹ | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
-| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.639 | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.512⁵ / 0.298 | 0.538² / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.508⁵ | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
+| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | 0.562⁵ / 0.529⁴ | **0.706**¹ / 0.547² | 0.682 / 0.540 | 0.690² / **0.548**¹ | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
+| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.639⁷ | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
 | **Summary (all 10 primary rows)** | `full+drop50` | **Mean Primary AUROC** | **0.654**¹ | 0.643² | 0.613 | 0.606 | 0.572 | 0.610 | 0.581 |
-| **Summary (all 10 primary rows)** | `full+drop50` | **Average Rank↓** *(1 = best)* | 4.00 | **2.70**¹ | 3.70 | 4.20 | 4.80 | 3.40² | 5.20 |
+| **Summary (all 10 primary rows)** | `full+drop50` | **Average Rank↓** *(1 = best)* | 4.00⁴ | **2.70**¹ | 3.70 | 4.20 | 4.80 | 3.40² | 5.20 |
 
-*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC metrics; lower is better for `Average Rank↓` [computed across the 10 primary contrast metrics: 5 `full` + 5 `drop50`]. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. All SeedTopic results in Tables 2.1 and 2.2 use the single universal `K+3, alr_med_sp6` configuration with zero dataset-specific switching.)*
+*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Additional superscripts [³–⁷] in the `SeedTopic` column show SeedTopic's exact rank across all 7 methods on every metric. Higher is better for all AUROC metrics; lower is better for `Average Rank↓` [computed across the 10 primary contrast metrics: 5 `full` + 5 `drop50`]. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. All SeedTopic results in Tables 2.1 and 2.2 use the single universal `K+3, alr_med_sp6` configuration with zero dataset-specific switching.)*
 
 ### 2.3 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.5 min** on Perturb-map, **6.0 min** on HCC, **13.2 min** on 39.6k GBM, **17.3 min** on 50k Visium HD CRC, **3.8 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **2.45 hours** on 39.6k GBM `drop50` and **3.2 hours** on 50k Visium HD CRC).

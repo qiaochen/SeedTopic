@@ -51,7 +51,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — 100% Complete, All 9 Methods; Universal `SeedTopic K+3 alr_med_sp6`)
 
-*(Table notation for Section 2.1 & 2.2: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all metrics except `diff_fdp↓` [lower is better].)*
+*(Table notation for Section 2.1 & 2.2: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Additional superscripts [³–⁹] on the `seedtopic` row show SeedTopic's exact rank across all 9 methods in every column. Higher is better for all metrics except `diff_fdp↓` and `Avg Rank↓` [lower is better].)*
 
 #### Scenario 1 — Standard (normal sequencing depth, complete footprints; Spot-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
@@ -95,7 +95,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 4 — Case vs. Control differential signaling (6 paired patients; Spot-level + Patient-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp`↓ | Runtime (s) |
 |---|---|---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.681 ± 0.018**¹ | **0.878 ± 0.003**¹ | **0.832 ± 0.008**¹ | **0.739 ± 0.010**¹ | **1.000 ± 0.000**¹ | 0.344 ± 0.150 | 280.5 ± 2.3 |
+| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.681 ± 0.018**¹ | **0.878 ± 0.003**¹ | **0.832 ± 0.008**¹ | **0.739 ± 0.010**¹ | **1.000 ± 0.000**¹ | 0.344 ± 0.150⁴ | 280.5 ± 2.3 |
 | `progeny_ulm` | 0.494 ± 0.019 | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000**¹ | 0.421 ± 0.084 | 0.3 ± 0.0 |
 | `progeny_mlm` | 0.495 ± 0.020² | 0.675 ± 0.008² | 0.624 ± 0.012² | 0.531 ± 0.003² | **1.000 ± 0.000**¹ | 0.178 ± 0.168² | 0.4 ± 0.0 |
 | `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000**¹ | **0.133 ± 0.115**¹ | 2.2 ± 0.1 |
@@ -112,7 +112,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.544 | 0.875 | 0.568² | 0.850 | 3.50 |
+| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.544³ | 0.875⁵ | 0.568² | 0.850⁴ | 3.50³ |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | 7.50 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | 8.75 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | 3.38² |
@@ -127,7 +127,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
 | Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.521 | 0.520 | 0.438 | 0.476 | 4.00 |
+| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.521⁴ | 0.520⁴ | 0.438⁴ | 0.476⁴ | 4.00⁴ |
 | `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² | **1.50**¹ |
 | `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 | 2.75 |
 | `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 | 5.62 |
@@ -142,7 +142,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
 | Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.834**¹ | 0.835² | 0.801² | 0.803 | 2.25² |
+| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.834**¹ | 0.835² | 0.801² | 0.803⁴ | 2.25² |
 | `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 | 5.75 |
 | `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 | 6.25 |
 | `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 | 9.00 |
