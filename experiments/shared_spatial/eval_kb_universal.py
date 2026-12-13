@@ -169,6 +169,81 @@ def select_constitutive_nonseed_genes(
     return [var_names[non_seed[i]] for i in order]
 
 
+def sgcn_aggregate_within_slide(
+    X: np.ndarray, adata: ad.AnnData, k: int = 6, alpha: float = 0.5
+) -> np.ndarray:
+    """1-hop Simplified Graph Convolution (STAMP-style) strictly within each slide.
+
+    Returns (1 - alpha) * X + alpha * mean_{j in kNN(i)} X_j with zero cross-slide edges.
+    """
+    from scipy.spatial import cKDTree
+
+    X = np.asarray(X, dtype=np.float32)
+    coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
+    slide_col = "slide" if "slide" in adata.obs.columns else ("sample" if "sample" in adata.obs.columns else None)
+    slides = adata.obs[slide_col].astype(str).to_numpy() if slide_col else np.zeros(adata.n_obs, dtype=str)
+    out = np.empty_like(X)
+    for s in np.unique(slides):
+        idx = np.where(slides == s)[0]
+        if len(idx) <= 1:
+            out[idx] = X[idx]
+            continue
+        k_eff = min(k, len(idx) - 1)
+        tree = cKDTree(coords[idx])
+        _, nn = tree.query(coords[idx], k=k_eff + 1)
+        nbr = X[idx[nn[:, 1:]]].mean(axis=1)
+        out[idx] = (1.0 - alpha) * X[idx] + alpha * nbr
+    return out
+
+
+def _extract_logtheta_loc(
+    exp_data, K_model: int, ckpt_path: Path, run_device: str, batch_size: int
+) -> np.ndarray:
+    """Extract unconstrained Logistic-Normal posterior mean logtheta_loc from saved model.ckpt."""
+    import torch
+    from torch.utils.data import DataLoader
+    from seededntm.model import SeededNTM
+    from experiments.benchmark_fair import run_rep_prior_ablation as rpa
+
+    n_batches = 1 if exp_data.batch_labels is None else int(np.unique(exp_data.batch_labels).shape[0])
+    model = SeededNTM(
+        input_dim=exp_data.input_rep.shape[1],
+        out_dim_rna=exp_data.out_counts.shape[1] if exp_data.out_counts is not None else 0,
+        out_dim_normal=exp_data.out_normal.shape[1] if exp_data.out_normal is not None else 0,
+        init_bg_count=exp_data.init_bg_rna,
+        init_bg_normal=exp_data.init_bg_gau,
+        condition_mask=exp_data.condition_mask,
+        n_topics=K_model,
+        enc_hid_dim=rpa.CANONICAL_PARAMS["enc_hid_dim"],
+        clamp_logvar_max=None,
+        scale_normal_feat=-1,
+        wt_fusion_top_seed=rpa.CANONICAL_PARAMS["wt_fusion_top_seed"],
+        is_group_mode=rpa.CANONICAL_PARAMS["is_group_mode"],
+        pos_scale=rpa.CANONICAL_PARAMS["pos_scale"],
+        device=run_device,
+        n_batches=n_batches,
+        use_nb_obs=rpa.CANONICAL_PARAMS["use_nb_obs"],
+    )
+    state = torch.load(str(ckpt_path), map_location="cpu", weights_only=True)
+    model.load_state_dict(state)
+    model.to(run_device)
+    model.eval()
+    ds = rpa.MyDataset(
+        input=exp_data.input_rep,
+        out_counts=exp_data.out_counts,
+        out_normal=exp_data.out_normal,
+        batch_labels=exp_data.batch_labels,
+        topic_prior=exp_data.topic_prior,
+    )
+    loader = DataLoader(dataset=ds, batch_size=batch_size, shuffle=False)
+    chunks = []
+    with torch.no_grad():
+        for batch in loader:
+            kw = {k: v.to(run_device) for k, v in batch.items() if k in {"input", "batch_labels"}}
+            chunks.append(model.encode(**kw).cpu().numpy())
+    return np.concatenate(chunks, axis=0).astype(np.float32)
+
+
 def fit_kb_and_readouts(
     adata: ad.AnnData,
     seeds_dict: dict[str, dict],
@@ -176,6 +251,7 @@ def fit_kb_and_readouts(
     device: str = "cuda:0",
     n_epochs: int = gpb.CANONICAL_ST["n_epochs"],
     W_prior: np.ndarray | None = None,
+    sgcn: bool = False,
 ) -> tuple[int, list[gpb.GPResult], np.ndarray]:
     """Train ONE canonical SeedTopic (K + B) model under `mode` and return all readout variants."""
     import torch
@@ -240,16 +316,22 @@ def fit_kb_and_readouts(
     rep = compute_representation(
         a.X, np.array(var_names), seeded_only_dict, gpb.CANONICAL_ST["representation"], n_rep_topics
     )
+    k_nn = int(gpb.CANONICAL_ST["k_neighbors"])
+    if sgcn:
+        rep = sgcn_aggregate_within_slide(rep, adata, k=k_nn, alpha=0.5)
+        X_log_prior = sgcn_aggregate_within_slide(X_log, adata, k=k_nn, alpha=0.5)
+    else:
+        X_log_prior = X_log
     a.obsm["seedtopic_input_rep"] = rep
 
     # Complete seeds_full with all B background topics
     z_blocks = []
     if W_prior is not None:
-        raw_s = X_log.astype(np.float64) @ np.asarray(W_prior, dtype=np.float64)
+        raw_s = X_log_prior.astype(np.float64) @ np.asarray(W_prior, dtype=np.float64)
     else:
         raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
         for idx, pname in enumerate(seeded_names):
-            raw_s[:, idx] = X_log[:, [g2i[g] for g in seeds_full[pname]["genes"]]].mean(axis=1)
+            raw_s[:, idx] = X_log_prior[:, [g2i[g] for g in seeds_full[pname]["genes"]]].mean(axis=1)
     z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
     z_blocks.append(z_s)
 
@@ -258,7 +340,7 @@ def fit_kb_and_readouts(
             "features": list(b_genes), "genes": list(b_genes), "topic_index": K_seeded + b_idx
         }
         if len(b_genes) >= 3:
-            b_raw = X_log[:, [g2i[g] for g in b_genes]].mean(axis=1, keepdims=True)
+            b_raw = X_log_prior[:, [g2i[g] for g in b_genes]].mean(axis=1, keepdims=True)
             z_b = (b_raw - b_raw.mean(axis=0, keepdims=True)) / np.maximum(b_raw.std(axis=0, keepdims=True), 1e-8)
         else:
             z_b = np.zeros((a.n_obs, 1), dtype=np.float64)
@@ -288,22 +370,27 @@ def fit_kb_and_readouts(
             batch_size=gpb.CANONICAL_ST["batch_size"], seed=gpb.CANONICAL_ST["seed"],
         )
         theta_raw = df_topic.to_numpy(dtype=np.float32)
+        logtheta_loc = _extract_logtheta_loc(
+            exp_data, K_model, tmp / "model.ckpt", run_device, gpb.CANONICAL_ST["batch_size"]
+        )
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
     rt = round(time.time() - t0, 2)
     eps = 1e-6
     u_simplex = theta_raw[:, :K_seeded].astype(np.float32)
+    u_logtheta = logtheta_loc[:, :K_seeded].astype(np.float32)
     log_all = np.log(np.clip(theta_raw, eps, None))
     log_k = log_all[:, :K_seeded]
     u_clr = (log_k - log_all.mean(axis=1, keepdims=True)).astype(np.float32)
-    k_nn = int(gpb.CANONICAL_ST["k_neighbors"])
 
     if B == 0:
         raw_variants = [
             (f"{mode}_simplex", u_simplex),
+            (f"{mode}_logtheta", u_logtheta),
             (f"{mode}_clr", u_clr),
             (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
+            (f"{mode}_logtheta_sp6", gpu.spatial_smooth_within_slide(u_logtheta, adata, k=k_nn)),
             (f"{mode}_clr_sp6", gpu.spatial_smooth_within_slide(u_clr, adata, k=k_nn)),
         ]
     else:
@@ -324,6 +411,7 @@ def fit_kb_and_readouts(
         u_zmix = (0.5 * z_logk + 0.5 * z_alr).astype(np.float32)
         raw_variants = [
             (f"{mode}_simplex", u_simplex),
+            (f"{mode}_logtheta", u_logtheta),
             (f"{mode}_alr", u_alr),
             (f"{mode}_alr_half", u_alr_half),
             (f"{mode}_alr_eb", u_alr_eb),
@@ -334,6 +422,7 @@ def fit_kb_and_readouts(
             (f"{mode}_zmix", u_zmix),
             (f"{mode}_clr", u_clr),
             (f"{mode}_simplex_sp6", gpu.spatial_smooth_within_slide(u_simplex, adata, k=k_nn)),
+            (f"{mode}_logtheta_sp6", gpu.spatial_smooth_within_slide(u_logtheta, adata, k=k_nn)),
             (f"{mode}_alr_sp6", gpu.spatial_smooth_within_slide(u_alr, adata, k=k_nn)),
             (f"{mode}_alr_half_sp6", gpu.spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)),
             (f"{mode}_alr_eb_sp6", gpu.spatial_smooth_within_slide(u_alr_eb, adata, k=k_nn)),
@@ -436,6 +525,7 @@ def main():
     ap.add_argument("--n-epochs", type=int, default=gpb.CANONICAL_ST["n_epochs"])
     ap.add_argument("--save-theta", action="store_true")
     ap.add_argument("--signed-prior", action="store_true", help="Use signed footprint matrix W_obs for pathway topic prior")
+    ap.add_argument("--sgcn", action="store_true", help="STAMP-style 1-hop per-slide k=6 SGCN aggregation on encoder input and prior")
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
@@ -464,10 +554,11 @@ def main():
             rows = []
             b_by_mode = {}
             for mode in a.modes:
-                logger.info("[%s] ds=%s task=%s mode=%s signed_prior=%s", a.track, ds, task, mode, a.signed_prior)
+                logger.info("[%s] ds=%s task=%s mode=%s signed_prior=%s sgcn=%s", a.track, ds, task, mode, a.signed_prior, a.sgcn)
                 B, results, theta_raw = fit_kb_and_readouts(
                     adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs,
                     W_prior=(W_obs if (a.signed_prior and W_obs is not None) else None),
+                    sgcn=a.sgcn,
                 )
                 if a.save_theta:
                     np.save(a.out / "thetas" / f"theta_{mode}_{ds}_{task}.npy", theta_raw)
