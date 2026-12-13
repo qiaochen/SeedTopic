@@ -122,6 +122,53 @@ def determine_b_svd(
     return int(np.clip(n_sig, 1, b_max))
 
 
+def select_constitutive_nonseed_genes(
+    X_dense: np.ndarray,
+    X_log: np.ndarray,
+    var_names: list[str],
+    seeds_dict: dict[str, dict],
+    n_bg: int = 50,
+) -> list[str]:
+    """Select up to `n_bg` constitutively expressed, program-orthogonal non-seed genes.
+
+    Purely data-driven (zero hardcoded gene lists, species- and panel-agnostic):
+    ranks expressed non-seed genes by stability mu / (sd + 0.1) penalized by
+    max |corr(gene, seeded_program_mean)| so proliferation/tumor-coupled genes
+    (e.g. ribosomal RPL/RPS) are not selected as the background denominator.
+    """
+    seed_genes = {g for info in seeds_dict.values() for g in info["genes"]}
+    non_seed = [i for i, g in enumerate(var_names) if g not in seed_genes]
+    if len(non_seed) < 3:
+        return []
+    g2i = {g: i for i, g in enumerate(var_names)}
+    N = X_log.shape[0]
+    rng = np.random.default_rng(0)
+    sub = rng.choice(N, size=min(N, 15000), replace=False) if N > 15000 else np.arange(N)
+
+    X_ns = X_log[sub][:, non_seed].astype(np.float64)
+    det_rate = (X_dense[sub][:, non_seed] > 0).mean(axis=0)
+    mu = X_ns.mean(axis=0)
+    sd = X_ns.std(axis=0)
+
+    # Compute max |corr| between each non-seed gene and the K seeded program mean profiles
+    S = np.column_stack([
+        X_log[sub][:, [g2i[g] for g in info["genes"]]].mean(axis=1)
+        for info in seeds_dict.values()
+    ]).astype(np.float64)
+    S_c = S - S.mean(axis=0, keepdims=True)
+    S_n = S_c / np.maximum(np.linalg.norm(S_c, axis=0, keepdims=True), 1e-8)
+    X_c = X_ns - mu[None, :]
+    X_n = X_c / np.maximum(np.linalg.norm(X_c, axis=0, keepdims=True), 1e-8)
+    max_abs_corr = np.max(np.abs(X_n.T @ S_n), axis=1)
+
+    mask = det_rate >= 0.10
+    if mask.sum() < min(n_bg, len(non_seed)):
+        mask = np.ones(len(non_seed), dtype=bool)
+    score = np.where(mask, (mu / (sd + 0.1)) / (1.0 + 3.0 * max_abs_corr), -1e9)
+    order = np.argsort(-score)[: min(n_bg, len(non_seed))]
+    return [var_names[non_seed[i]] for i in order]
+
+
 def fit_kb_and_readouts(
     adata: ad.AnnData,
     seeds_dict: dict[str, dict],
@@ -169,6 +216,10 @@ def fit_kb_and_readouts(
         B = 3
         hk_genes = gpu.select_housekeeping_genes(X_dense, var_names, seeds_dict, n_hk=50)
         bg_lists = [hk_genes, [], []]
+    elif mode == "auto_const_2unseeded":
+        B = 3
+        const_genes = select_constitutive_nonseed_genes(X_dense, X_log, var_names, seeds_dict, n_bg=50)
+        bg_lists = [const_genes, [], []]
     else:
         raise ValueError(f"Unknown mode: {mode}")
 
