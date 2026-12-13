@@ -106,6 +106,7 @@ def main() -> None:
     ap.add_argument("--n-epochs", type=int, default=gpb.CANONICAL_ST["n_epochs"])
     ap.add_argument("--signed-prior", action="store_true", help="Use signed W_obs for pathway simulation prior")
     ap.add_argument("--sgcn", action="store_true", help="STAMP-style 1-hop per-slide k=6 SGCN aggregation on encoder input and prior")
+    ap.add_argument("--bg-logit", type=float, default=0.0, help="Prior logit offset for unseeded background topics")
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
@@ -149,6 +150,7 @@ def main() -> None:
                 adata, seeds_dict, mode=a.mode, device=a.device, n_epochs=a.n_epochs,
                 W_prior=(W_obs if (a.signed_prior and W_obs is not None) else None),
                 sgcn=a.sgcn,
+                bg_logit=a.bg_logit,
             )
             np.save(a.out / "thetas" / f"theta_{a.mode}_{scen}_s{seed}.npy", theta_raw)
 
