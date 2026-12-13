@@ -110,64 +110,49 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 ### 2.2 Real-Data PROGENy 14-Pathway Cohorts (100% Complete Across All 3 Cohorts & All 9 Methods; Universal `SeedTopic K+3 alr_med_sp6`)
 
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
-| Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` |
-|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.544 | 0.875 | 0.568² | 0.850 |
-| `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 |
-| `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 |
-| `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 |
-| `score_genes` | 0.529 | 0.833 | 0.527 | 0.763 |
-| `aucell` | **0.666**¹ | 0.725 | **0.637**¹ | 0.729 |
-| `ucell` | 0.535 | 0.948² | 0.559 | 0.914² |
-| `nichecompass` | 0.642² | **0.957**¹ | 0.545 | **0.934**¹ |
-| `spectra` | 0.540 | 0.904 | 0.560 | 0.781 |
+| Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `Avg Rank`↓ |
+|---|---|---|---|---|---|
+| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.544 | 0.875 | 0.568² | 0.850 | 3.50 |
+| `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | 7.50 |
+| `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | 8.75 |
+| `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | 3.38² |
+| `score_genes` | 0.529 | 0.833 | 0.527 | 0.763 | 6.50 |
+| `aucell` | **0.666**¹ | 0.725 | **0.637**¹ | 0.729 | 4.75 |
+| `ucell` | 0.535 | 0.948² | 0.559 | 0.914² | 3.75 |
+| `nichecompass` | 0.642² | **0.957**¹ | 0.545 | **0.934**¹ | **2.50**¹ |
+| `spectra` | 0.540 | 0.904 | 0.560 | 0.781 | 4.38 |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`.)*
 
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
-| Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` |
-|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.521 | 0.520 | 0.438 | 0.476 |
-| `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² |
-| `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 |
-| `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 |
-| `score_genes` | 0.333 | 0.451 | 0.354 | 0.422 |
-| `aucell` | 0.208 | 0.361 | 0.250 | 0.344 |
-| `ucell` | 0.417 | 0.415 | 0.396 | 0.412 |
-| `nichecompass` | 0.271 | 0.401 | 0.042 | 0.187 |
-| `spectra` | 0.562² | **0.617**¹ | 0.542² | **0.571**¹ |
+| Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` | `Avg Rank`↓ |
+|---|---|---|---|---|---|
+| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.521 | 0.520 | 0.438 | 0.476 | 4.00 |
+| `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² | **1.50**¹ |
+| `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 | 2.75 |
+| `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 | 5.62 |
+| `score_genes` | 0.333 | 0.451 | 0.354 | 0.422 | 6.25 |
+| `aucell` | 0.208 | 0.361 | 0.250 | 0.344 | 8.50 |
+| `ucell` | 0.417 | 0.415 | 0.396 | 0.412 | 6.12 |
+| `nichecompass` | 0.271 | 0.401 | 0.042 | 0.187 | 8.50 |
+| `spectra` | 0.562² | **0.617**¹ | 0.542² | **0.571**¹ | 1.75² |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns.)*
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`.)*
 
 #### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
-| Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` |
-|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.834**¹ | 0.835² | 0.801² | 0.803 |
-| `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 |
-| `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 |
-| `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 |
-| `score_genes` | 0.575 | 0.635 | 0.575 | 0.628 |
-| `aucell` | 0.621 | 0.763 | 0.579 | 0.654 |
-| `ucell` | 0.791² | **0.921**¹ | 0.766 | **0.897**¹ |
-| `nichecompass` | 0.731 | 0.825 | **0.837**¹ | 0.846² |
-| `spectra` | 0.771 | 0.833 | 0.768 | 0.823 |
+| Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` | `Avg Rank`↓ |
+|---|---|---|---|---|---|
+| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.834**¹ | 0.835² | 0.801² | 0.803 | 2.25² |
+| `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 | 5.75 |
+| `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 | 6.25 |
+| `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 | 9.00 |
+| `score_genes` | 0.575 | 0.635 | 0.575 | 0.628 | 8.00 |
+| `aucell` | 0.621 | 0.763 | 0.579 | 0.654 | 6.00 |
+| `ucell` | 0.791² | **0.921**¹ | 0.766 | **0.897**¹ | **2.00**¹ |
+| `nichecompass` | 0.731 | 0.825 | **0.837**¹ | 0.846² | 2.75 |
+| `spectra` | 0.771 | 0.833 | 0.768 | 0.823 | 3.00 |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns. Cross-cohort universal ablation records across all 7 architectures × readouts are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
-
-#### Cross-Cohort Summary Across All 3 Real PROGENy Cohorts (10 Primary Columns: 5 `full` + 5 `drop50`)
-| Method | `full` Mean AUROC | `drop50` Mean AUROC | All-10 Mean AUROC | `full` Avg Rank↓ | `drop50` Avg Rank↓ | **All-10 Avg Rank↓** |
-|---|---:|---:|---:|---:|---:|---:|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.722**¹ | 0.692 | 0.707 | **3.00**¹ | **3.20**¹ | **3.10**¹ |
-| `ucell` | **0.722**¹ | **0.706**¹ | **0.714**¹ | 3.20² | 3.50² | 3.35² |
-| `spectra` | **0.722**¹ | 0.695² | 0.708² | 3.40 | 3.50² | 3.45 |
-| `nichecompass` | 0.685 | 0.641 | 0.663 | 3.80 | 3.80 | 3.80 |
-| `progeny_ulm` | 0.645 | 0.626 | 0.635 | 5.60 | 5.40 | 5.50 |
-| `aucell` | 0.597 | 0.570 | 0.583 | 5.80 | 6.20 | 6.00 |
-| `ssgsea` | 0.594 | 0.596 | 0.595 | 6.30 | 5.90 | 6.10 |
-| `progeny_mlm` | 0.619 | 0.613 | 0.616 | 6.70 | 6.30 | 6.50 |
-| `score_genes` | 0.581 | 0.569 | 0.575 | 7.20 | 7.20 | 7.20 |
-
-*(Summary computed across the 5 primary contrast columns per task: `Pmap KO`, `Pmap TN`, `HCC Slide`, `GBM Core`, `GBM IDH`; lower is better for `Avg Rank↓`.)*
+*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`. Cross-cohort universal ablation records across all 7 architectures × readouts are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
 
 ---
 
