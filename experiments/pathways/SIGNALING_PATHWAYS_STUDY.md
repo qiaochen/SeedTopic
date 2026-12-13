@@ -154,6 +154,21 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns. Cross-cohort universal ablation records across all 7 architectures × readouts are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
 
+#### Cross-Cohort Summary Across All 3 Real PROGENy Cohorts (10 Primary Columns: 5 `full` + 5 `drop50`)
+| Method | `full` Mean AUROC | `drop50` Mean AUROC | All-10 Mean AUROC | `full` Avg Rank↓ | `drop50` Avg Rank↓ | **All-10 Avg Rank↓** |
+|---|---:|---:|---:|---:|---:|---:|
+| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.722**¹ | 0.692 | 0.707 | **3.00**¹ | **3.20**¹ | **3.10**¹ |
+| `ucell` | **0.722**¹ | **0.706**¹ | **0.714**¹ | 3.20² | 3.50² | 3.35² |
+| `spectra` | **0.722**¹ | 0.695² | 0.708² | 3.40 | 3.50² | 3.45 |
+| `nichecompass` | 0.685 | 0.641 | 0.663 | 3.80 | 3.80 | 3.80 |
+| `progeny_ulm` | 0.645 | 0.626 | 0.635 | 5.60 | 5.40 | 5.50 |
+| `aucell` | 0.597 | 0.570 | 0.583 | 5.80 | 6.20 | 6.00 |
+| `ssgsea` | 0.594 | 0.596 | 0.595 | 6.30 | 5.90 | 6.10 |
+| `progeny_mlm` | 0.619 | 0.613 | 0.616 | 6.70 | 6.30 | 6.50 |
+| `score_genes` | 0.581 | 0.569 | 0.575 | 7.20 | 7.20 | 7.20 |
+
+*(Summary computed across the 5 primary contrast columns per task: `Pmap KO`, `Pmap TN`, `HCC Slide`, `GBM Core`, `GBM IDH`; lower is better for `Avg Rank↓`.)*
+
 ---
 
 ## Appendix A. Method-by-Method Input Preprocessing, Output Readout, and Metric Mapping

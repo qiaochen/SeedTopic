@@ -119,8 +119,10 @@ Using the exact same universal `K+3, alr_med_sp6` configuration as Table 2.2, Se
 | **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.508 | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
 | **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | 0.562 / 0.529 | **0.706**¹ / 0.547² | 0.682 / 0.540 | 0.690² / **0.548**¹ | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
 | **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.639 | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
+| **Summary (all 10 primary rows)** | `full+drop50` | **Mean Primary AUROC** | **0.654**¹ | 0.643² | 0.613 | 0.606 | 0.572 | 0.610 | 0.581 |
+| **Summary (all 10 primary rows)** | `full+drop50` | **Average Rank↓** *(1 = best)* | 4.00 | **2.70**¹ | 3.70 | 4.20 | 4.80 | 3.40² | 5.20 |
 
-*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all metrics; sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. All SeedTopic results in Tables 2.1 and 2.2 use the single universal `K+3, alr_med_sp6` configuration with zero dataset-specific switching.)*
+*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC metrics; lower is better for `Average Rank↓` [computed across the 10 primary contrast metrics: 5 `full` + 5 `drop50`]. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. All SeedTopic results in Tables 2.1 and 2.2 use the single universal `K+3, alr_med_sp6` configuration with zero dataset-specific switching.)*
 
 ### 2.3 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.5 min** on Perturb-map, **6.0 min** on HCC, **13.2 min** on 39.6k GBM, **17.3 min** on 50k Visium HD CRC, **3.8 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **2.45 hours** on 39.6k GBM `drop50` and **3.2 hours** on 50k Visium HD CRC).
