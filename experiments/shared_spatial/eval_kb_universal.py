@@ -244,6 +244,36 @@ def _extract_logtheta_loc(
     return np.concatenate(chunks, axis=0).astype(np.float32)
 
 
+def resolve_bg_logit(
+    bg_logit: float | str,
+    z_s: np.ndarray,
+    n_unseeded: int,
+    temperature: float,
+) -> float:
+    """Resolve background prior logit offset for unseeded background topics.
+
+    Supports:
+      - float or numeric string (e.g. 0.0, 2.0): literal logit offset.
+      - "auto" / "q75": T * log(Q_0.75(sum_k exp(z_{i,k} / T)) / B_unseeded),
+        matching total unseeded background prior mass to the 75th-percentile
+        seeded-topic mass (n_hvg-invariant, adapts to co-activation).
+      - "analytic": T * log(K / B_unseeded) + 1 / (2 * T), closed-form
+        Gaussian expectation E[sum_k exp(Z_k / T)] = K * exp(1 / (2 * T^2)).
+    """
+    if isinstance(bg_logit, (int, float)):
+        return float(bg_logit)
+    s = str(bg_logit).strip().lower()
+    if s in ("auto", "q75"):
+        B_eff = max(int(n_unseeded), 1)
+        m_i = np.exp(z_s / float(temperature)).sum(axis=1)
+        return float(temperature) * float(np.log(np.quantile(m_i, 0.75) / B_eff))
+    if s == "analytic":
+        B_eff = max(int(n_unseeded), 1)
+        K = int(z_s.shape[1])
+        return float(temperature) * float(np.log(K / B_eff)) + 1.0 / (2.0 * float(temperature))
+    return float(s)
+
+
 def fit_kb_and_readouts(
     adata: ad.AnnData,
     seeds_dict: dict[str, dict],
@@ -252,7 +282,7 @@ def fit_kb_and_readouts(
     n_epochs: int = gpb.CANONICAL_ST["n_epochs"],
     W_prior: np.ndarray | None = None,
     sgcn: bool = False,
-    bg_logit: float = 0.0,
+    bg_logit: float | str = 0.0,
 ) -> tuple[int, list[gpb.GPResult], np.ndarray]:
     """Train ONE canonical SeedTopic (K + B) model under `mode` and return all readout variants."""
     import torch
@@ -336,6 +366,13 @@ def fit_kb_and_readouts(
     z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
     z_blocks.append(z_s)
 
+    n_unseeded_bg = sum(1 for bg in bg_lists if len(bg) < 3)
+    resolved_bg_logit = resolve_bg_logit(
+        bg_logit, z_s, n_unseeded=n_unseeded_bg, temperature=float(gpb.CANONICAL_ST["temperature"])
+    )
+    if n_unseeded_bg > 0:
+        logger.info("  resolved bg_logit=%s -> %.4f (K=%d, B_unseeded=%d)", bg_logit, resolved_bg_logit, K_seeded, n_unseeded_bg)
+
     for b_idx, b_genes in enumerate(bg_lists):
         seeds_full[f"Background_{b_idx}"] = {
             "features": list(b_genes), "genes": list(b_genes), "topic_index": K_seeded + b_idx
@@ -344,7 +381,7 @@ def fit_kb_and_readouts(
             b_raw = X_log_prior[:, [g2i[g] for g in b_genes]].mean(axis=1, keepdims=True)
             z_b = (b_raw - b_raw.mean(axis=0, keepdims=True)) / np.maximum(b_raw.std(axis=0, keepdims=True), 1e-8)
         else:
-            z_b = np.full((a.n_obs, 1), float(bg_logit), dtype=np.float64)
+            z_b = np.full((a.n_obs, 1), resolved_bg_logit, dtype=np.float64)
         z_blocks.append(z_b)
 
     topic_prior = scipy_softmax(np.hstack(z_blocks) / gpb.CANONICAL_ST["temperature"], axis=1)
@@ -527,7 +564,10 @@ def main():
     ap.add_argument("--save-theta", action="store_true")
     ap.add_argument("--signed-prior", action="store_true", help="Use signed footprint matrix W_obs for pathway topic prior")
     ap.add_argument("--sgcn", action="store_true", help="STAMP-style 1-hop per-slide k=6 SGCN aggregation on encoder input and prior")
-    ap.add_argument("--bg-logit", type=float, default=0.0, help="Prior logit offset for unseeded background topics (0.0=default, 2.0=tissue-scale background anchor)")
+    ap.add_argument(
+        "--bg-logit", type=str, default="0.0",
+        help="Prior logit offset for unseeded background topics (float e.g. '0.0', '2.0', or 'auto'/'analytic')",
+    )
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
@@ -556,7 +596,7 @@ def main():
             rows = []
             b_by_mode = {}
             for mode in a.modes:
-                logger.info("[%s] ds=%s task=%s mode=%s signed_prior=%s sgcn=%s bg_logit=%.2f", a.track, ds, task, mode, a.signed_prior, a.sgcn, a.bg_logit)
+                logger.info("[%s] ds=%s task=%s mode=%s signed_prior=%s sgcn=%s bg_logit=%s", a.track, ds, task, mode, a.signed_prior, a.sgcn, a.bg_logit)
                 B, results, theta_raw = fit_kb_and_readouts(
                     adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs,
                     W_prior=(W_obs if (a.signed_prior and W_obs is not None) else None),
