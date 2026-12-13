@@ -104,6 +104,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--n-epochs", type=int, default=gpb.CANONICAL_ST["n_epochs"])
+    ap.add_argument("--signed-prior", action="store_true", help="Use signed W_obs for pathway simulation prior")
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
@@ -135,14 +136,17 @@ def main() -> None:
                 )
                 adata.obsm["spatial"] = sim.coords.copy()
                 seeds_dict = sim.seeds_dict
+                W_obs = None
             else:
                 sim = rpw_sim.simulate_pathways(scen, seed=seed)
                 adata = sim["adata"]
                 seeds_dict = sim["seeds_dict"]
+                W_obs = sim["W_obs"]
 
             X_dense = adata.X.toarray() if sp.issparse(adata.X) else np.asarray(adata.X, dtype=np.float32)
             B, results, theta_raw = kbu.fit_kb_and_readouts(
-                adata, seeds_dict, mode=a.mode, device=a.device, n_epochs=a.n_epochs
+                adata, seeds_dict, mode=a.mode, device=a.device, n_epochs=a.n_epochs,
+                W_prior=(W_obs if (a.signed_prior and W_obs is not None) else None),
             )
             np.save(a.out / "thetas" / f"theta_{a.mode}_{scen}_s{seed}.npy", theta_raw)
 

@@ -128,7 +128,8 @@ def fit_kb_and_readouts(
     mode: str,
     device: str = "cuda:0",
     n_epochs: int = gpb.CANONICAL_ST["n_epochs"],
-) -> tuple[int, list[gpb.GPResult]]:
+    W_prior: np.ndarray | None = None,
+) -> tuple[int, list[gpb.GPResult], np.ndarray]:
     """Train ONE canonical SeedTopic (K + B) model under `mode` and return all readout variants."""
     import torch
     from seededntm.experiment import preprocess_ST
@@ -192,9 +193,12 @@ def fit_kb_and_readouts(
 
     # Complete seeds_full with all B background topics
     z_blocks = []
-    raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
-    for idx, pname in enumerate(seeded_names):
-        raw_s[:, idx] = X_log[:, [g2i[g] for g in seeds_full[pname]["genes"]]].mean(axis=1)
+    if W_prior is not None:
+        raw_s = X_log.astype(np.float64) @ np.asarray(W_prior, dtype=np.float64)
+    else:
+        raw_s = np.zeros((a.n_obs, K_seeded), dtype=np.float64)
+        for idx, pname in enumerate(seeded_names):
+            raw_s[:, idx] = X_log[:, [g2i[g] for g in seeds_full[pname]["genes"]]].mean(axis=1)
     z_s = (raw_s - raw_s.mean(axis=0, keepdims=True)) / np.maximum(raw_s.std(axis=0, keepdims=True), 1e-8)
     z_blocks.append(z_s)
 
@@ -256,10 +260,12 @@ def fit_kb_and_readouts(
         log_bg = np.log(np.clip(theta_bg_sum, eps, None))
         mean_bg = float(np.mean(theta_bg_sum))
         med_bg = float(np.median(theta_bg_sum))
+        q25_bg = float(np.quantile(theta_bg_sum, 0.25))
         u_alr = (log_k - log_bg).astype(np.float32)
         u_alr_half = (log_k - 0.5 * log_bg).astype(np.float32)
         u_alr_eb = (log_k - np.log(np.clip(theta_bg_sum + mean_bg, eps, None))).astype(np.float32)
         u_alr_med = (log_k - np.log(np.clip(theta_bg_sum + med_bg, eps, None))).astype(np.float32)
+        u_alr_q25 = (log_k - np.log(np.clip(theta_bg_sum + q25_bg, eps, None))).astype(np.float32)
         u_alr_soft25 = (log_k - np.log(np.clip(theta_bg_sum + 0.25 * mean_bg, eps, None))).astype(np.float32)
         u_logit = (log_k - np.log(np.clip(1.0 - u_simplex, eps, None))).astype(np.float32)
         z_logk = (log_k - log_k.mean(axis=0, keepdims=True)) / np.maximum(log_k.std(axis=0, keepdims=True), 1e-8)
@@ -271,6 +277,7 @@ def fit_kb_and_readouts(
             (f"{mode}_alr_half", u_alr_half),
             (f"{mode}_alr_eb", u_alr_eb),
             (f"{mode}_alr_med", u_alr_med),
+            (f"{mode}_alr_q25", u_alr_q25),
             (f"{mode}_alr_soft25", u_alr_soft25),
             (f"{mode}_logit", u_logit),
             (f"{mode}_zmix", u_zmix),
@@ -280,6 +287,7 @@ def fit_kb_and_readouts(
             (f"{mode}_alr_half_sp6", gpu.spatial_smooth_within_slide(u_alr_half, adata, k=k_nn)),
             (f"{mode}_alr_eb_sp6", gpu.spatial_smooth_within_slide(u_alr_eb, adata, k=k_nn)),
             (f"{mode}_alr_med_sp6", gpu.spatial_smooth_within_slide(u_alr_med, adata, k=k_nn)),
+            (f"{mode}_alr_q25_sp6", gpu.spatial_smooth_within_slide(u_alr_q25, adata, k=k_nn)),
             (f"{mode}_alr_soft25_sp6", gpu.spatial_smooth_within_slide(u_alr_soft25, adata, k=k_nn)),
             (f"{mode}_logit_sp6", gpu.spatial_smooth_within_slide(u_logit, adata, k=k_nn)),
             (f"{mode}_zmix_sp6", gpu.spatial_smooth_within_slide(u_zmix, adata, k=k_nn)),
@@ -376,6 +384,7 @@ def main():
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--n-epochs", type=int, default=gpb.CANONICAL_ST["n_epochs"])
     ap.add_argument("--save-theta", action="store_true")
+    ap.add_argument("--signed-prior", action="store_true", help="Use signed footprint matrix W_obs for pathway topic prior")
     a = ap.parse_args()
 
     a.out.mkdir(parents=True, exist_ok=True)
@@ -397,14 +406,18 @@ def main():
                 continue
             if a.track == "gp":
                 seeds_obs, heldout = build_fn(hm, task=task, seed=0)
+                W_obs = None
             else:
-                seeds_obs, _, heldout = rpw.apply_task_split(adata, seeds_full, W_full, names, task, seed=0)
+                seeds_obs, W_obs, heldout = rpw.apply_task_split(adata, seeds_full, W_full, names, task, seed=0)
 
             rows = []
             b_by_mode = {}
             for mode in a.modes:
-                logger.info("[%s] ds=%s task=%s mode=%s", a.track, ds, task, mode)
-                B, results, theta_raw = fit_kb_and_readouts(adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs)
+                logger.info("[%s] ds=%s task=%s mode=%s signed_prior=%s", a.track, ds, task, mode, a.signed_prior)
+                B, results, theta_raw = fit_kb_and_readouts(
+                    adata, seeds_obs, mode=mode, device=a.device, n_epochs=a.n_epochs,
+                    W_prior=(W_obs if (a.signed_prior and W_obs is not None) else None),
+                )
                 if a.save_theta:
                     np.save(a.out / "thetas" / f"theta_{mode}_{ds}_{task}.npy", theta_raw)
                 b_by_mode[mode] = B
