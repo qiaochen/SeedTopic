@@ -1,40 +1,45 @@
 #!/usr/bin/env python3
-"""Universal default (`simplex_sp6`) + optional label-free `auto_select` readout for SeedTopic (K + B).
+"""Exposure-ready spatial activity readouts for SeedTopic (K + B).
 
-Design:
-  - Default (`auto_select=False`): returns the canonical universal `simplex_sp6` readout
-    (posterior topic proportions theta[:, :K] with per-slide k=6 kNN spatial smoothing).
-    Zero thresholds, zero branching, 100% universal across all simulations and real datasets.
-  - Optional (`auto_select=True`): uses ONLY the trained posterior theta[:, :(K+B)] on the
-    analyzed spot subset (zero ground-truth labels, zero retraining) to detect whether the
-    comparison exhibits BOTH:
-      1. Intact background compartment: median(theta_bg) >= 0.15
-         (rules out background-depleted compartments such as pure tumor-vs-tumor KO contrasts,
-         where dividing by theta_bg amplifies stromal/purity drift), AND
-      2. Strong tissue-scale co-activation causing simplex-closure crowding:
-         IQR(theta_bg) >= 0.15 AND PC1_var(log(theta_k / theta_bg)) >= 0.85
-         (rules out balanced multi-program simulations and low-heterogeneity cohorts).
-    When both hold, switches to the bounded background-conditioned probability
-    `cond_k_sp6 = sp6(theta_k / (theta_k + theta_bg))` in (0, 1), removing simplex-closure
-    crowding among co-activated programs without unbounded log-ratio tails.
+Public readout modes (`readout` parameter):
+  - `"proportion"` (default): Canonical universal posterior topic proportion
+    `theta[:, :K]` with per-slide k=6 kNN spatial smoothing. Zero thresholds,
+    zero branching, 100% universal across all simulations and real cohorts.
+  - `"bg_normalized"`: Bounded background-normalized activation
+    `theta_k / (theta_k + theta_bg)` in `(0, 1)` with per-slide k=6 kNN spatial
+    smoothing. Isolates each program/pathway against tissue background to remove
+    simplex-closure crowding during multi-program co-activation.
+  - `"auto"`: Label-free adaptive readout that inspects only the trained posterior
+    `theta[:, :(K+B)]` on the analyzed spots (zero labels, zero retraining):
+      1. Intact normal-tissue background: `median(theta_bg) >= 0.15`
+         (excludes within-compartment contrasts lacking normal parenchyma, e.g.
+         tumor-vs-tumor perturbations where background reflects stromal purity), AND
+      2. Tissue-scale co-activation crowding:
+         `IQR(theta_bg) >= 0.15` AND `PC1_var(log(theta_k / theta_bg)) >= 0.85`
+         (excludes balanced multi-niche tissues and homogeneous patient cohorts).
+    Selects `"bg_normalized"` when both hold, and `"proportion"` otherwise.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 import anndata as ad
 import numpy as np
 from scipy.spatial import cKDTree
 
+ReadoutMode = Literal["proportion", "bg_normalized", "auto"]
+ResolvedReadout = Literal["proportion", "bg_normalized"]
+
 
 @dataclass
 class ReadoutDecision:
-    readout_name: str
+    readout: ResolvedReadout
     usage: np.ndarray
     median_bg: float
     iqr_bg: float
     pc1_alr: float
-    reason: str
+    regime: str
 
 
 def spatial_smooth_within_slide(U: np.ndarray, adata: ad.AnnData, k: int = 6) -> np.ndarray:
@@ -55,7 +60,11 @@ def spatial_smooth_within_slide(U: np.ndarray, adata: ad.AnnData, k: int = 6) ->
     return out
 
 
-def compute_regime_diagnostics(theta: np.ndarray, n_seeded: int, subset_mask: np.ndarray | None = None) -> tuple[float, float, float]:
+def compute_regime_diagnostics(
+    theta: np.ndarray,
+    n_seeded: int,
+    subset_mask: np.ndarray | None = None,
+) -> tuple[float, float, float]:
     """Compute label-free (median_bg, iqr_bg, pc1_alr) from trained posterior theta [N, K + B]."""
     th = np.asarray(theta, dtype=np.float64)
     if subset_mask is not None:
@@ -71,41 +80,56 @@ def compute_regime_diagnostics(theta: np.ndarray, n_seeded: int, subset_mask: np
     return med_bg, iqr_bg, pc1_alr
 
 
-def select_seedtopic_readout(
+def compute_seedtopic_readout(
     theta: np.ndarray,
     adata: ad.AnnData,
     n_seeded: int,
-    auto_select: bool = False,
+    readout: ReadoutMode = "proportion",
     subset_mask: np.ndarray | None = None,
     k_neighbors: int = 6,
     min_median_bg: float = 0.15,
     min_iqr_bg: float = 0.15,
     min_pc1_alr: float = 0.85,
 ) -> ReadoutDecision:
-    """Return universal `simplex_sp6` by default, or auto-select `cond_k_sp6` when `auto_select=True`."""
+    """Compute SeedTopic spatial activity readout (`"proportion"`, `"bg_normalized"`, or `"auto"`)."""
+    if readout not in ("proportion", "bg_normalized", "auto"):
+        raise ValueError(f"Unsupported readout={readout!r}; expected 'proportion', 'bg_normalized', or 'auto'.")
+
     th = np.asarray(theta, dtype=np.float64)
     th_k = th[:, :n_seeded]
     th_bg = th[:, n_seeded:].sum(axis=1, keepdims=True)
     med_bg, iqr_bg, pc1_alr = compute_regime_diagnostics(th, n_seeded, subset_mask=subset_mask)
 
-    if not auto_select:
+    if readout == "proportion":
         u = spatial_smooth_within_slide(th_k.astype(np.float32), adata, k=k_neighbors)
-        return ReadoutDecision("simplex_sp6", u, med_bg, iqr_bg, pc1_alr, "default_universal")
+        return ReadoutDecision("proportion", u, med_bg, iqr_bg, pc1_alr, "explicit_proportion")
 
+    if readout == "bg_normalized":
+        cond = th_k / np.clip(th_k + th_bg, 1e-6, None)
+        u = spatial_smooth_within_slide(cond.astype(np.float32), adata, k=k_neighbors)
+        return ReadoutDecision("bg_normalized", u, med_bg, iqr_bg, pc1_alr, "explicit_bg_normalized")
+
+    # readout == "auto"
     if med_bg < min_median_bg:
         u = spatial_smooth_within_slide(th_k.astype(np.float32), adata, k=k_neighbors)
-        return ReadoutDecision("simplex_sp6", u, med_bg, iqr_bg, pc1_alr, f"bg_depleted(med_bg={med_bg:.3f}<{min_median_bg})")
+        return ReadoutDecision(
+            "proportion", u, med_bg, iqr_bg, pc1_alr,
+            f"within_compartment(med_bg={med_bg:.3f}<{min_median_bg})",
+        )
 
     if iqr_bg >= min_iqr_bg and pc1_alr >= min_pc1_alr:
         cond = th_k / np.clip(th_k + th_bg, 1e-6, None)
         u = spatial_smooth_within_slide(cond.astype(np.float32), adata, k=k_neighbors)
         return ReadoutDecision(
-            "cond_k_sp6", u, med_bg, iqr_bg, pc1_alr,
+            "bg_normalized", u, med_bg, iqr_bg, pc1_alr,
             f"coactivation_crowding(med_bg={med_bg:.3f},iqr_bg={iqr_bg:.3f},pc1={pc1_alr:.3f})",
         )
 
     u = spatial_smooth_within_slide(th_k.astype(np.float32), adata, k=k_neighbors)
     return ReadoutDecision(
-        "simplex_sp6", u, med_bg, iqr_bg, pc1_alr,
-        f"balanced_regime(iqr_bg={iqr_bg:.3f},pc1={pc1_alr:.3f})",
+        "proportion", u, med_bg, iqr_bg, pc1_alr,
+        f"balanced_multiniche(iqr_bg={iqr_bg:.3f},pc1={pc1_alr:.3f})",
     )
+
+
+select_seedtopic_readout = compute_seedtopic_readout
