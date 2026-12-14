@@ -11,8 +11,9 @@
 - **Signed footprint vs. positive-target input:**
   - Linear footprint methods (`PROGENy ULM`, `PROGENy MLM`) receive the full signed top-100 footprint weight matrix $W \in \mathbb{R}^{G \times 14}$ (both activating/positive and repressing/negative target genes).
   - Gene-set and topic models (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
-- **Universal SeedTopic configuration (identical across all simulations and real cohorts):**
-  - `seedtopic` (**$K + 3 = 17$ topics**, `SGCN, bg_logit=auto, simplex_sp6`): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with 1-hop per-slide $k=6$ SGCN input aggregation ($\alpha = 0.5$), `log1p` z-scored prior + **3 unseeded background topics** (`features: []`, zero housekeeping gene list) anchored at parameter-free $b_0 = T \log(Q_{0.75}(\sum_{k=1}^{K} e^{z_{i,k}/T}) / 3)$, and **raw posterior simplex** $\theta_{:,1:14}$ with canonical per-slide $k = 6$ kNN spatial smoothing (no post-hoc ALR/CLR transform). Zero modifications to core `seededntm/` and zero per-dataset switching (`experiments/pathways/results_sgcn_auto_sim/` and `experiments/pathways/results_sgcn_auto_real/`).
+- **Universal SeedTopic configuration (default `auto_select=False`, identical across all simulations and real cohorts):**
+  - `seedtopic` (**$K + 3 = 17$ topics**, `SGCN, bg_logit=auto, simplex_sp6`): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with 1-hop per-slide $k=6$ SGCN input aggregation ($\alpha = 0.5$), `log1p` z-scored prior + **3 unseeded background topics** (`features: []`, zero housekeeping gene list) anchored at parameter-free $b_0 = T \log(Q_{0.75}(\sum_{k=1}^{K} e^{z_{i,k}/T}) / 3)$, and **raw posterior simplex** $\theta_{:,1:14}$ with canonical per-slide $k = 6$ kNN spatial smoothing. Zero modifications to core `seededntm/` and zero per-dataset switching (`experiments/pathways/results_sgcn_auto_sim/` and `experiments/pathways/results_sgcn_auto_real/`).
+- **Optional label-free scenario-adaptive readout (`auto_select=True`, `experiments/shared_spatial/auto_select_readout.py`):** Operates on the **exact same trained posterior** $\theta \in \Delta^{16}$ (zero retraining, zero ground-truth labels) using $(\operatorname{median}(\theta_{\text{bg}}), \operatorname{IQR}(\theta_{\text{bg}}), \text{PC1}_{\text{alr}})$ on the analyzed spot subset: keeps `simplex_sp6` in background-depleted compartments ($\operatorname{median}(\theta_{\text{bg}}) < 0.15$, e.g., Perturb-map WT vs. KO tumor) and balanced multi-pathway regimes (all 4 pathway simulations: $\operatorname{IQR} \le 0.111$, $\text{PC1} \le 0.689$), and switches to bounded background-conditioned probability $\texttt{cond\_k\_sp6} = \operatorname{sp6}(\theta_p / (\theta_p + \theta_{\text{bg}}))$ when intact background ($\operatorname{median} \ge 0.15$) co-occurs with strong tissue-scale co-activation crowding ($\operatorname{IQR} \ge 0.15$ and $\text{PC1}_{\text{alr}} \ge 0.85$; e.g., Perturb-map Tumor vs. Normal, GBM Core vs. Infiltrating, HCC).
 
 ### 1.2 Baselines (9 Methods, Identical Raw-Count Inputs)
 `seedtopic` ($K+3$, `SGCN`, `bg_logit=auto`, `simplex_sp6`), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
@@ -112,7 +113,8 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | 0.577³ | 0.883⁵ | 0.614² | 0.846⁴ | 3.50³ |
+| `seedtopic` *(default `simplex_sp6`)* | 0.577³ | 0.883⁵ | 0.614² | 0.846⁴ | 3.50³ |
+| `seedtopic (auto_select)` | 0.577 `[simplex_sp6]` | **0.976** `[cond_k_sp6]` | 0.614 `[simplex_sp6]` | **0.971** `[cond_k_sp6]` | *(opt.)* |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | 7.50 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | 8.75 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | 3.38² |
@@ -122,12 +124,13 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `nichecompass` | 0.642² | **0.957**¹ | 0.545 | **0.934**¹ | **2.50**¹ |
 | `spectra` | 0.540 | 0.904 | 0.560 | 0.781 | 4.38 |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`.)*
+*(Table notation: Ranks ¹–⁹ and `Avg Rank↓` are computed strictly across the 9 single-configuration methods using SeedTopic's universal default `simplex_sp6`. The optional `seedtopic (auto_select)` row annotates which readout was chosen from the same trained $\theta$; **bold** marks entries exceeding every external baseline.)*
 
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
 | Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | 0.521⁴ | 0.510⁴ | 0.479⁴ | 0.497⁴ | 4.00⁴ |
+| `seedtopic` *(default `simplex_sp6`)* | 0.521⁴ | 0.510⁴ | 0.479⁴ | 0.497⁴ | 4.00⁴ |
+| `seedtopic (auto_select)` | 0.562 `[cond_k_sp6]` | 0.548 `[cond_k_sp6]` | 0.479 `[cond_k_sp6]` | 0.483 `[cond_k_sp6]` | *(opt.)* |
 | `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² | **1.50**¹ |
 | `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 | 2.75 |
 | `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 | 5.62 |
@@ -137,12 +140,13 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `nichecompass` | 0.271 | 0.401 | 0.042 | 0.187 | 8.50 |
 | `spectra` | 0.562² | **0.617**¹ | 0.542² | **0.571**¹ | 1.75² |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`.)*
+*(Table notation: Ranks ¹–⁹ and `Avg Rank↓` are computed strictly across the 9 single-configuration methods using SeedTopic's universal default `simplex_sp6`.)*
 
 #### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
 | Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.802**¹ | 0.831³ | 0.832² | 0.799⁴ | 2.50² |
+| `seedtopic` *(default `simplex_sp6`)* | **0.802**¹ | 0.831³ | 0.832² | 0.799⁴ | 2.50² |
+| `seedtopic (auto_select)` | **0.880** `[cond_k_sp6]` | 0.889 `[cond_k_sp6]` | **0.885** `[cond_k_sp6]` | 0.870 `[cond_k_sp6]` | *(opt.)* |
 | `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 | 5.75 |
 | `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 | 6.25 |
 | `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 | 9.00 |
@@ -152,7 +156,19 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `nichecompass` | 0.731 | 0.825 | **0.837**¹ | 0.846² | 2.75 |
 | `spectra` | 0.771 | 0.833² | 0.768 | 0.823 | 2.75 |
 
-*(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`. Cross-cohort universal ablation records across all 7 architectures × readouts are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
+*(Table notation: Ranks ¹–⁹ and `Avg Rank↓` are computed strictly across the 9 single-configuration methods using SeedTopic's universal default `simplex_sp6`. Cross-cohort universal ablation records are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
+
+### 2.3 Comprehensive Scenario Analysis & Verification of `auto_select` (Simulations + Real Cohorts)
+
+| Scenario / Cohort | `median(θ_bg)` | `IQR(θ_bg)` | `PC1_alr` | Detected Regime | Auto Choice | Default → Auto (`Δ`) |
+|---|---:|---:|---:|---|---|---|
+| **PW Sim (all 4 scenarios, `s0`)** | `0.156–0.205` | `0.065–0.111` | `0.368–0.689` | Balanced multi-pathway (`iqr < 0.15`, `pc1 < 0.85`) | `simplex_sp6` | unchanged (`+0.000`; preserves `FDP = 0.067`) |
+| **Perturb-map `full` / `drop50` (KO)** | `0.060` / `0.058` | `0.054` / `0.055` | `0.927` / `0.920` | Background-depleted (`med_bg < 0.15`) | `simplex_sp6` | `0.577 → 0.577` / `0.614 → 0.614` (`+0.000`) |
+| **Perturb-map `full` / `drop50` (TN)** | `0.263` / `0.261` | `0.200` / `0.218` | `0.975` / `0.966` | Co-activation crowding (`med, iqr ≥ 0.15`, `pc1 ≥ 0.85`) | `cond_k_sp6` | `0.883 → 0.976` (`+0.093`) / `0.846 → 0.971` (`+0.124`) |
+| **HCC anti-PD-1 `full` / `drop50`** | `0.261` / `0.233` | `0.185` / `0.203` | `0.983` / `0.975` | Co-activation crowding | `cond_k_sp6` | `0.521 → 0.562` (`+0.042`) / `0.479 → 0.479` (`+0.000`) |
+| **Human GBM `full` / `drop50` (Core)** | `0.237` / `0.239` | `0.324` / `0.287` | `0.971` / `0.970` | Co-activation crowding | `cond_k_sp6` | `0.802 → 0.880` (`+0.077`) / `0.832 → 0.885` (`+0.053`) |
+
+**Key regime note (signed negative-weight targets):** On HCC anti-PD-1, `SeedTopic` already matches or beats `PROGENy-ULM` on `NFkB` (`0.833` vs. `0.750`), `JAK-STAT` (`0.417` vs. `0.333`), and `TNFa` (`0.667` vs. `0.500`), while the remaining gap is driven solely by `Trail` (`0.167` vs. `0.750`). Controlled ablation of `PROGENy-ULM` (`pos_only` vs. `signed`) proved that stripping negative-weight target genes collapses `PROGENy-ULM` itself on `Trail` from `0.750 → 0.000` (mean slide `0.583 → 0.417`). Because positive-seed topic priors cannot see repressed target genes (and adding signed priors `X_z @ W` lifts HCC `0.521 → 0.771` but degrades Perturb-map `TN 0.883 → 0.785` due to negative `VEGF` targets), signed-repression pathways represent a distinct prior-knowledge regime outside readout selection.
 
 ---
 

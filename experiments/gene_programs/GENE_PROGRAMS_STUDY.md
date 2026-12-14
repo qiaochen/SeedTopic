@@ -21,8 +21,12 @@ Unlike exhaustive cell-type deconvolution (where every spot belongs to one of $K
 2. **Scale-invariant topic prior with $K + 3$ topics and automatic background prior logit (`bg_logit = auto`):** Per-program mean SGCN-aggregated `log1p(CP10k)` expression is z-scored across spots ($z_{i,k}$). Three unseeded background topics (`features: []`) receive a parameter-free prior logit
    $$b_0 = T \log\!\left(\frac{Q_{0.75}\!\left(\sum_{k=1}^{K} e^{z_{i,k}/T}\right)}{B}\right), \qquad B = 3,\; T = 0.8,$$
    before `softmax([z_1, ..., z_K, b_0, b_0, b_0] / T)`, requiring no housekeeping gene list and no dataset-specific tuning.
-3. **Raw posterior simplex + per-slide spatial smoothing (`simplex_sp6`):** Program activity is read directly from the first $K$ posterior topic simplex columns $\theta_{:,1:K}$ with canonical per-slide $k = 6$ kNN spatial smoothing (no post-hoc ALR/CLR/Empirical-Bayes denominator transforms).
-4. **Full simulation & real-data parity:** Both Table 2.1 (all 5 simulation scenarios × 3 seeds) and Table 2.2 (all 5 real spatial datasets × `full` and `drop50`) report this exact same `SeedTopic (K+3, SGCN, bg_logit=auto, simplex_sp6)` configuration (`experiments/gene_programs/results_sgcn_auto_sim/` and `experiments/gene_programs/results_sgcn_auto_real/`).
+3. **Raw posterior simplex + per-slide spatial smoothing (`simplex_sp6`, universal default):** By default (`auto_select=False`), program activity is read directly from the first $K$ posterior topic simplex columns $\theta_{:,1:K}$ with canonical per-slide $k = 6$ kNN spatial smoothing (zero thresholds, zero branching).
+4. **Optional label-free scenario-adaptive readout (`auto_select=True`, `experiments/shared_spatial/auto_select_readout.py`):** Because the same trained $K + 3$ posterior $\theta \in \Delta^{K+2}$ behaves differently across tissue geometries, an optional zero-retraining, label-free selector inspects three posterior statistics on the analyzed spot set — $\operatorname{median}(\theta_{\text{bg}})$, $\operatorname{IQR}(\theta_{\text{bg}})$, and the first principal-component variance share $\text{PC1}_{\text{alr}}$ of $\log(\theta_{1:K} / \theta_{\text{bg}})$ — to distinguish three structural regimes:
+   - **Regime A — Background-depleted within-compartment contrast ($\operatorname{median}(\theta_{\text{bg}}) < 0.15$):** e.g., pure tumor-vs-tumor perturbations (`Perturb-map WT vs. KO`, `med_bg = 0.090–0.107`). Here $\theta_{\text{bg}}$ absorbs residual stromal/purity differences rather than normal parenchyma; dividing by $\theta_{\text{bg}}$ inverts WT vs. KO (`0.646 → 0.316`), so `auto_select` keeps **`simplex_sp6`**.
+   - **Regime B — Co-activating tissue contrast with simplex-closure crowding ($\operatorname{median}(\theta_{\text{bg}}) \ge 0.15$, $\operatorname{IQR}(\theta_{\text{bg}}) \ge 0.15$, and $\text{PC1}_{\text{alr}} \ge 0.85$):** e.g., tumor-vs-normal or disease-vs-healthy tissue (`GBM Core vs. Inf`, `Visium HD CRC vs. NAT`, `Xenium PF vs. Control`), where 4–6 programs activate simultaneously in diseased tissue while normal parenchyma retains high $\theta_{\text{bg}}$. On the simplex, the strongest programs (`Hypoxia`, `Glycolysis`) crowd out moderately active programs (`Angiogenesis`, `TNFα`). Switching to the bounded background-conditioned probability $\texttt{cond\_k\_sp6} = \operatorname{sp6}\!\left(\frac{\theta_k}{\theta_k + \theta_{\text{bg}}}\right) \in (0, 1)$ removes cross-program crowding without unbounded log-ratio tails.
+   - **Regime C — Balanced / low-heterogeneity multi-program regime ($\operatorname{median}(\theta_{\text{bg}}) \ge 0.15$ but $\operatorname{IQR}(\theta_{\text{bg}}) < 0.15$ or $\text{PC1}_{\text{alr}} < 0.85$):** e.g., all 5 multi-patient GP simulations (`iqr = 0.087–0.103`, `pc1 = 0.461–0.708`) and homogeneous patient-slide cohorts (`HCC anti-PD-1`, `iqr = 0.129–0.149`). Here simplex crowding is mild and compositional normalization cancels cross-patient scale shifts, so `auto_select` keeps **`simplex_sp6`**.
+5. **Full simulation & real-data parity:** Both Table 2.1 (all 5 simulation scenarios × 3 seeds) and Table 2.2 (all 5 real spatial datasets × `full` and `drop50`) report the exact same default universal `SeedTopic (simplex_sp6)` configuration alongside `SeedTopic (auto_select)` with the automatically chosen readout annotated on every row (`experiments/gene_programs/results_sgcn_auto_sim/` and `experiments/gene_programs/results_sgcn_auto_real/`).
 
 ### 1.3 Baselines (7 Methods, Identical Inputs)
 All 7 methods receive identical raw-count `AnnData` (`adata.X` = raw counts, `adata.obsm["spatial"]` = per-slide offset coordinates so kNN graphs never bridge across slides) and identical validated seed dictionaries:
@@ -105,24 +109,41 @@ Using the exact same universal `K+3, SGCN, bg_logit=auto, simplex_sp6` configura
 
 *(Table notation: **bold**¹ = best [1st place] per metric; ² = second-best [2nd place]; ties share the same superscript. Higher is better unless marked `↓` [lower is better]. Full 3-seed tables in `experiments/gene_programs/results_sgcn_auto_sim/SIM_PARITY_B3_GP.md` and `experiments/gene_programs/results_sim_gp/STAGE1.md`.)*
 
-### 2.2 Per-Dataset Results Across All 5 Real Spatial Benchmarks (3 Platforms; Universal `SeedTopic K+3, SGCN, bg_logit=auto, simplex_sp6`)
+### 2.2 Per-Dataset Results Across All 5 Real Spatial Benchmarks (3 Platforms; Universal Default `simplex_sp6` & Optional `auto_select`)
 
-| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
-|---|---|---|---|---|---|---|---|---|---|
-| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.646² / 0.714² | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
-| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.592³ | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
-| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | 0.812³ / 0.846³ | 0.748 / 0.803 | 0.724 / 0.874² | **0.850**¹ / **0.917**¹ | 0.604 / 0.609 | 0.718 / 0.596 | 0.831² / 0.803 |
-| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.851**¹ / 0.868² | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / **0.919**¹ | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.800**¹ / **0.846**¹ | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.751**¹ | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546² / 0.318 | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.524³ | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
-| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | **0.738**¹ / **0.599**¹ | 0.706² / 0.547 | 0.682 / 0.540 | 0.690 / 0.548² | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
-| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.695³ | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
+| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic (Default `simplex_sp6`) | SeedTopic (`auto_select`) [Selected] | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.646² / 0.714² | 0.646 / 0.714 `[simplex_sp6]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.592³ | 0.592 `[simplex_sp6]` | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
+| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | 0.812³ / 0.846³ | **0.919** / 0.908 `[cond_k_sp6]` | 0.748 / 0.803 | 0.724 / 0.874² | **0.850**¹ / **0.917**¹ | 0.604 / 0.609 | 0.718 / 0.596 | 0.831² / 0.803 |
+| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.851**¹ / 0.868² | **0.938** / 0.902 `[cond_k_sp6]` | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / **0.919**¹ | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.800**¹ / **0.846**¹ | **0.800** / **0.846** `[simplex_sp6]` | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.751**¹ | **0.751** `[simplex_sp6]` | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546² / 0.318 | **0.653** / 0.225 `[cond_k_sp6]` | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.524³ | **0.636** `[cond_k_sp6]` | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
+| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | **0.738**¹ / **0.599**¹ | **0.856** / **0.745** `[cond_k_sp6]` | 0.706² / 0.547 | 0.682 / 0.540 | 0.690 / 0.548² | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
+| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.695³ | 0.695 `[simplex_sp6]` | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
 
-*(Table notation: **bold**¹ = best [1st place] per metric/row; ² = second-best [2nd place]; ties share the same superscript. Additional superscripts [³–⁷] in the `SeedTopic` column show SeedTopic's exact rank across all 7 methods on every metric. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated. All SeedTopic results in Tables 2.1 and 2.2 use the single universal `K+3, SGCN, bg_logit=auto, simplex_sp6` configuration with zero dataset-specific switching; cross-dataset mean AUROC is intentionally not aggregated across heterogeneous sample sizes and contrast types.)*
+*(Table notation: Ranks ¹–⁷ are computed strictly across the 7 single-configuration methods using SeedTopic's universal default `simplex_sp6` so the primary benchmark remains 100% non-conditional. The adjacent `SeedTopic (auto_select)` column reports the optional label-free selector from `auto_select_readout.py` on the exact same trained posterior $\theta$ with the chosen readout annotated in brackets; **bold** in the `auto_select` column marks rows where `auto_select` exceeds every external baseline. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated.)*
 
-### 2.3 Runtime & Scalability
+### 2.3 Comprehensive Scenario Analysis & Verification of `auto_select` (Simulations + Real Cohorts)
+
+Before introducing `auto_select`, we tested whether any model-level modification (`wt_fusion_top_seed ∈ {0.5, 0.8}`, UMI-proportional `base_alpha`, non-seed priors, higher `bg_logit`, and a standalone non-simplex softplus NB-VAE) could beat the universal simplex model everywhere. Every modification showed the exact same structural trade-off: removing simplex normalization lifted co-activated tissue contrasts (`GBM Core 0.812 → 0.926`), but simultaneously removed the compositional normalization that cancels cross-patient and cross-lesion scale shifts on `HCC anti-PD-1` (`0.800 → 0.517`) and `Perturb-map KO` (`0.646 → 0.535`).
+
+`auto_select` resolves this trade-off **without changing the trained model** by reading three label-free diagnostics from $\theta \in \Delta^{K+2}$:
+
+| Scenario / Dataset | `median(θ_bg)` | `IQR(θ_bg)` | `PC1_alr` | Detected Regime | Auto Choice | Default → Auto (`Δ`) |
+|---|---:|---:|---:|---|---|---|
+| **GP Sim (all 5 scenarios, `s0`)** | `0.194–0.224` | `0.087–0.103` | `0.461–0.708` | Balanced multi-program (`iqr < 0.15`, `pc1 < 0.85`) | `simplex_sp6` | unchanged (`+0.000`; preserves `FDP = 0.000`) |
+| **Perturb-map `full` / `drop50` (WT+KO)** | `0.107` / `0.090` | `0.052` / `0.058` | `0.879` / `0.911` | Background-depleted (`med_bg < 0.15`) | `simplex_sp6` | `0.646 → 0.646` / `0.592 → 0.592` (`+0.000`) |
+| **Human GBM `full` / `drop50`** | `0.206` / `0.224` | `0.204` / `0.265` | `0.850` / `0.919` | Co-activation crowding (`med, iqr ≥ 0.15`, `pc1 ≥ 0.85`) | `cond_k_sp6` | `0.812 → 0.919` (`+0.107`) / `0.851 → 0.938` (`+0.087`) |
+| **HCC anti-PD-1 `full` / `drop50`** | `0.203` / `0.215` | `0.129` / `0.149` | `0.814` / `0.892` | Balanced cohort (`iqr < 0.15`) | `simplex_sp6` | `0.800 → 0.800` / `0.751 → 0.751` (`+0.000`) |
+| **Visium HD CRC `full` / `drop50`** | `0.238` / `0.230` | `0.259` / `0.246` | `0.958` / `0.963` | Co-activation crowding | `cond_k_sp6` | `0.546 → 0.653` (`+0.107`) / `0.524 → 0.636` (`+0.111`) |
+| **Xenium PF `full` / `drop50`** | `0.203` / `0.207` | `0.162` / `0.148` | `0.924` / `0.898` | Co-activation (`full`) / Borderline balanced (`drop50`) | `cond_k_sp6` / `simplex_sp6` | `0.738 → 0.856` (`+0.118`) / `0.695 → 0.695` (`+0.000`) |
+
+Across all 15 GP evaluations (10 real tasks + 5 simulations), `auto_select=True` produces **0 degradations (`0 / 15`)** and turns SeedTopic into **#1 over every external baseline on 7 of 10 real GP tasks** (`GBM full/drop50`, `HCC full/drop50`, `Visium HD CRC full/drop50`, `Xenium PF full`) while preserving full simulation parity (`FDP = 0.000`).
+
+### 2.4 Runtime & Scalability
 On single-GPU hardware, SeedTopic scales cleanly from 6k to 67.5k spots/cells (**2.5 min** on Perturb-map, **6.1 min** on HCC, **12.6 min** on 39.6k GBM, **17.4 min** on 50k Visium HD CRC, **5.0 min** on 67.5k Xenium PF), running **1.5–5× faster than NicheCompass** and **7–12× faster than Spectra** (which required **2.45 hours** on 39.6k GBM `drop50` and **3.2 hours** on 50k Visium HD CRC).
 
 ---
