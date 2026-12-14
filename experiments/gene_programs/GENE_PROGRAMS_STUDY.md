@@ -73,7 +73,7 @@ All real datasets retain raw integer UMI counts in `adata.X` and per-slide offse
 Let $\hat{U} \in \mathbb{R}^{N \times K}$ be a method's inferred spot/cell-by-program activity matrix ($N$ spots/cells, $K = 12$ programs) and $\theta^* \in \Delta^{11}$ the ground-truth program simplex in simulation. Every metric in Section 2 is computed at one of two strictly separated levels:
 
 #### A. Spot / Cell-Level Metrics (each spatial spot or single cell is one observation)
-- **Simulation `F1`:** Macro-averaged F1 comparing dominant predicted program $\arg\max_k \hat{U}_{n,k}$ against dominant true program $\arg\max_k \theta^*_{n,k}$ across all $N=24,000$ spots.
+- **Simulation `F1`:** Column z-score both $\hat{U}$ and $\theta^*$ across spots ($\tilde{U}_{:,k}$, $\tilde{\theta}^*_{:,k}$) so simplex, signed, rank, and factor methods share a common scale, then compute macro-averaged F1 comparing dominant predicted program $\arg\max_k \tilde{U}_{n,k}$ against dominant true program $\arg\max_k \tilde{\theta}^*_{n,k}$ across all $N=24,000$ spots.
 - **Simulation `AUPRC`:** For each program $k$, spots with true usage above threshold ($\theta^*_{n,k} \ge \tau_k$) are labeled active; `AUPRC` is the mean Area Under the Precision-Recall Curve across all 12 programs.
 - **Simulation `Pearson` / `Spearman`:** Mean per-program Pearson ($r$) and Spearman ($\rho$) correlation between $\hat{U}_{:,k}$ and $\theta^*_{:,k}$ across all $N=24,000$ spots.
 - **Real Perturb-map `mean_ko_auroc` & `Cohen's d`:** Mean spot-level binary AUROC and standardized effect size $d = (\mu_{\text{WT}} - \mu_{\text{KO}}) / s_{\text{pooled}}$ separating `WT_tumor` (`1`) from targeted CRISPR KO spots (`0`) across 6 causal contrasts (`Tgfbr2→TGFb`, `Tgfbr2→EMT`, `Ifngr2→IFNg`, `Ifngr2→IFNa`, `Jak2→IFNg`, `Jak2→JAK/STAT3`) on the slides carrying each KO clone.
@@ -154,7 +154,7 @@ Every method receives the **exact same canonical input** `AnnData` (`adata.X` = 
 ### A.2 How $\hat{U} \in \mathbb{R}^{N \times K}$ Is Mapped to Each Task & Metric
 
 1. **Simulation spot-level metrics (`run_gp_benchmark.py`):**
-   - **Dominant-program `F1`:** $\arg\max_k \hat{U}_{n,k}$ vs. $\arg\max_k \theta^*_{n,k}$ (macro-F1 across all $K=12$ programs; `Precision`, `Recall`, `AMI`, `ARI` use the same hard labels).
+   - **Dominant-program `F1`:** Z-score each column of $\hat{U}$ and ground-truth $\theta^*$ across spots so simplex, signed, rank, and unconstrained factor methods share a common scale; compute macro-F1 between $\arg\max_k \tilde{U}_{n,k}$ and $\arg\max_k \tilde{\theta}^*_{n,k}$ across all $K=12$ programs (`Precision`, `Recall`, `AMI`, `ARI` use the same hard labels).
    - **Active-spot `AUPRC`:** Per-program binary PR-AUC of continuous column $\hat{U}_{:,k}$ against active spots $\mathbb{1}[\theta^*_{n,k} \ge \tau_k]$, averaged over $k=1,\dots,12$.
    - **Continuous `Pearson` / `Spearman`:** Mean per-program correlation $\frac{1}{K}\sum_{k=1}^{K} \operatorname{corr}(\hat{U}_{:,k}, \theta^*_{:,k})$.
    - **Simplex `RMSE` / `JSD`:** Shift $\hat{U}$ non-negative per spot and row-normalize to $\Delta^{K-1}$ before comparing to $\theta^*$.
