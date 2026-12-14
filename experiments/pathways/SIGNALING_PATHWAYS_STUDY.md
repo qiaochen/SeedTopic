@@ -12,10 +12,10 @@
   - Linear footprint methods (`PROGENy ULM`, `PROGENy MLM`) receive the full signed top-100 footprint weight matrix $W \in \mathbb{R}^{G \times 14}$ (both activating/positive and repressing/negative target genes).
   - Gene-set and topic models (`SeedTopic`, `ssGSEA`, `score_genes`, `AUCell`, `UCell`, `NicheCompass`, `Spectra`) receive the top-50 positive-weight target genes per pathway.
 - **Universal SeedTopic configuration (identical across all simulations and real cohorts):**
-  - `seedtopic` (**$K + 3 = 17$ topics**, `fixed_b3_unseeded_alr_med_sp6`): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with `log1p` z-scored prior + **3 unseeded background topics** (`features: []`, zero housekeeping gene list) + **median-shrunk Empirical-Bayes ALR** $s_{i,k} = \log(\theta_{i,k} + 10^{-6}) - \log(\theta_{i,\text{bg}} + \operatorname{median}_j(\theta_{j,\text{bg}}))$, where $\theta_{i,\text{bg}} = \sum_{b=1}^{3} \theta_{i, K+b}$, followed by per-slide $k = 6$ kNN spatial smoothing (canonical `k_neighbors = 6`). Selected by cross-study universal ablation (`experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`) with zero per-dataset switching.
+  - `seedtopic` (**$K + 3 = 17$ topics**, `SGCN, bg_logit=auto, simplex_sp6`): Canonical SeedTopic (`use_nb_obs=True`, `idf_lev_seed_spec`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `base_alpha=199`, `floor=0.8`, `temperature=0.8`) with 1-hop per-slide $k=6$ SGCN input aggregation ($\alpha = 0.5$), `log1p` z-scored prior + **3 unseeded background topics** (`features: []`, zero housekeeping gene list) anchored at parameter-free $b_0 = T \log(Q_{0.75}(\sum_{k=1}^{K} e^{z_{i,k}/T}) / 3)$, and **raw posterior simplex** $\theta_{:,1:14}$ with canonical per-slide $k = 6$ kNN spatial smoothing (no post-hoc ALR/CLR transform). Zero modifications to core `seededntm/` and zero per-dataset switching (`experiments/pathways/results_sgcn_auto_sim/` and `experiments/pathways/results_sgcn_auto_real/`).
 
 ### 1.2 Baselines (9 Methods, Identical Raw-Count Inputs)
-`seedtopic` ($K+3$, `alr_med_sp6`), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
+`seedtopic` ($K+3$, `SGCN`, `bg_logit=auto`, `simplex_sp6`), `progeny_ulm` (`decoupleR` Univariate Linear Model), `progeny_mlm` (`decoupleR` Multivariate Linear Model), `ssgsea`, `score_genes`, `aucell`, `ucell`, `nichecompass`, `spectra`.
 
 ### 1.3 Signed 14-Pathway Spatial Simulation Design (`run_pathway_sim.py`)
 To benchmark intracellular signaling inference against exact ground truth without circularity, we generate a **multi-patient spatial Negative Binomial dataset** of **6 paired patients × 2 slides (Control + Case) × 1,500 spots/slide = 18,000 spots** and **558 genes** (14 signaling pathways of 20 activating + 10 repressing target genes each, with 20% cross-pathway positive-target overlap, plus 200 background/housekeeping genes). Each pathway exhibits distinct spatial patterns (gradients and localized signaling niches), passed through sublinear Hill saturation and patient/slice batch effects before Gamma-Poisson NB count sampling.
@@ -49,14 +49,14 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ## 2. Results
 
-### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — 100% Complete, All 9 Methods; Universal `SeedTopic K+3 alr_med_sp6`)
+### 2.1 Signed 14-Pathway Spatial Simulation (3 Complete Seeds — 100% Complete, All 9 Methods; Universal `SeedTopic K+3, SGCN, bg_logit=auto, simplex_sp6`)
 
 *(Table notation for Section 2.1 & 2.2: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Additional superscripts [³–⁹] on the `seedtopic` row show SeedTopic's exact rank across all 9 methods in every column. Higher is better for all metrics except `diff_fdp↓` and `Avg Rank↓` [lower is better].)*
 
 #### Scenario 1 — Standard (normal sequencing depth, complete footprints; Spot-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.661 ± 0.014**¹ | **0.899 ± 0.004**¹ | **0.844 ± 0.002**¹ | **0.748 ± 0.002**¹ | 281.0 ± 3.0 |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.678 ± 0.016**¹ | **0.923 ± 0.003**¹ | **0.865 ± 0.004**¹ | **0.775 ± 0.003**¹ | 277.4 ± 12.1 |
 | `progeny_ulm` | 0.495 ± 0.010² | 0.692 ± 0.004² | 0.632 ± 0.002² | 0.537 ± 0.004² | 0.3 ± 0.0 |
 | `progeny_mlm` | 0.493 ± 0.008 | 0.689 ± 0.002 | 0.630 ± 0.001 | 0.535 ± 0.004 | 0.4 ± 0.0 |
 | `ssgsea` | 0.437 ± 0.008 | 0.598 ± 0.003 | 0.502 ± 0.004 | 0.437 ± 0.001 | 2.2 ± 0.1 |
@@ -69,7 +69,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 2 — Low-depth (5× sparser UMI counts; Spot-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.474 ± 0.009**¹ | **0.708 ± 0.007**¹ | **0.629 ± 0.009**¹ | **0.536 ± 0.009**¹ | 279.9 ± 1.0 |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.503 ± 0.012**¹ | **0.757 ± 0.004**¹ | **0.699 ± 0.005**¹ | **0.592 ± 0.008**¹ | 271.5 ± 2.3 |
 | `progeny_ulm` | 0.284 ± 0.007 | 0.469 ± 0.006² | 0.379 ± 0.008² | 0.305 ± 0.006² | 0.3 ± 0.0 |
 | `progeny_mlm` | 0.285 ± 0.009² | 0.468 ± 0.004 | 0.378 ± 0.006 | 0.304 ± 0.002 | 0.4 ± 0.0 |
 | `ssgsea` | 0.230 ± 0.003 | 0.409 ± 0.003 | 0.273 ± 0.003 | 0.228 ± 0.004 | 2.3 ± 0.1 |
@@ -82,7 +82,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 3 — Incomplete target knowledge (50% activating target genes hidden; Spot-level robustness)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Runtime (s) |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.604 ± 0.017**¹ | **0.850 ± 0.006**¹ | **0.787 ± 0.006**¹ | **0.678 ± 0.008**¹ | 280.0 ± 2.2 |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.622 ± 0.023**¹ | **0.881 ± 0.003**¹ | **0.820 ± 0.001**¹ | **0.705 ± 0.007**¹ | 267.8 ± 4.1 |
 | `progeny_ulm` | 0.383 ± 0.005 | 0.580 ± 0.009² | 0.504 ± 0.010 | 0.425 ± 0.005 | 0.3 ± 0.1 |
 | `progeny_mlm` | 0.384 ± 0.005² | 0.580 ± 0.006² | 0.505 ± 0.007² | 0.426 ± 0.003² | 0.4 ± 0.0 |
 | `ssgsea` | 0.343 ± 0.007 | 0.520 ± 0.002 | 0.410 ± 0.002 | 0.351 ± 0.002 | 2.4 ± 0.2 |
@@ -95,10 +95,10 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Scenario 4 — Case vs. Control differential signaling (6 paired patients; Spot-level + Patient-level metrics)
 | Method | Spot `F1` | Spot `AUPRC` | Spot `Pearson` | Spot `Spearman` | Patient `diff_power` | Patient `diff_fdp`↓ | Runtime (s) |
 |---|---|---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.681 ± 0.018**¹ | **0.878 ± 0.003**¹ | **0.832 ± 0.008**¹ | **0.739 ± 0.010**¹ | **1.000 ± 0.000**¹ | 0.344 ± 0.150⁴ | 280.5 ± 2.3 |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.696 ± 0.017**¹ | **0.901 ± 0.002**¹ | **0.858 ± 0.002**¹ | **0.769 ± 0.012**¹ | **1.000 ± 0.000**¹ | **0.067 ± 0.115**¹ | 269.5 ± 5.8 |
 | `progeny_ulm` | 0.494 ± 0.019 | 0.672 ± 0.007 | 0.619 ± 0.011 | 0.526 ± 0.002 | **1.000 ± 0.000**¹ | 0.421 ± 0.084 | 0.3 ± 0.0 |
-| `progeny_mlm` | 0.495 ± 0.020² | 0.675 ± 0.008² | 0.624 ± 0.012² | 0.531 ± 0.003² | **1.000 ± 0.000**¹ | 0.178 ± 0.168² | 0.4 ± 0.0 |
-| `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000**¹ | **0.133 ± 0.115**¹ | 2.2 ± 0.1 |
+| `progeny_mlm` | 0.495 ± 0.020² | 0.675 ± 0.008² | 0.624 ± 0.012² | 0.531 ± 0.003² | **1.000 ± 0.000**¹ | 0.178 ± 0.168 | 0.4 ± 0.0 |
+| `ssgsea` | 0.435 ± 0.017 | 0.583 ± 0.004 | 0.490 ± 0.007 | 0.427 ± 0.004 | **1.000 ± 0.000**¹ | 0.133 ± 0.115² | 2.2 ± 0.1 |
 | `score_genes` | 0.479 ± 0.017 | 0.661 ± 0.004 | 0.608 ± 0.007 | 0.509 ± 0.004 | **1.000 ± 0.000**¹ | 0.376 ± 0.157 | 1.7 ± 0.1 |
 | `aucell` | 0.431 ± 0.018 | 0.561 ± 0.004 | 0.542 ± 0.014 | 0.388 ± 0.002 | 0.833 ± 0.144² | 0.440 ± 0.169 | 2.0 ± 0.1 |
 | `ucell` | 0.483 ± 0.018 | 0.663 ± 0.005 | 0.612 ± 0.008 | 0.517 ± 0.004 | **1.000 ± 0.000**¹ | 0.395 ± 0.180 | 2.0 ± 0.0 |
@@ -107,12 +107,12 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 ---
 
-### 2.2 Real-Data PROGENy 14-Pathway Cohorts (100% Complete Across All 3 Cohorts & All 9 Methods; Universal `SeedTopic K+3 alr_med_sp6`)
+### 2.2 Real-Data PROGENy 14-Pathway Cohorts (100% Complete Across All 3 Cohorts & All 9 Methods; Universal `SeedTopic K+3, SGCN, bg_logit=auto, simplex_sp6`)
 
 #### Cohort 1 — Perturb-map Lung Tumor CRISPR KO (`GSE193460`, 6,363 spots; Spot-level metrics — 100% Complete)
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.544³ | 0.875⁵ | 0.568² | 0.850⁴ | 3.50³ |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | 0.577³ | 0.883⁵ | 0.614² | 0.846⁴ | 3.50³ |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | 7.50 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | 8.75 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | 3.38² |
@@ -127,7 +127,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
 | Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | 0.521⁴ | 0.520⁴ | 0.438⁴ | 0.476⁴ | 4.00⁴ |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | 0.521⁴ | 0.510⁴ | 0.479⁴ | 0.497⁴ | 4.00⁴ |
 | `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² | **1.50**¹ |
 | `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 | 2.75 |
 | `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 | 5.62 |
@@ -142,7 +142,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 #### Cohort 3 — Human GBM Spatial Atlas (`GSE237183`, 19 slides, 39,564 spots; Spot-level & Slide-level)
 | Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
-| `seedtopic` ($K+3$, `alr_med_sp6`) | **0.834**¹ | 0.835² | 0.801² | 0.803⁴ | 2.25² |
+| `seedtopic` ($K+3$, `SGCN`, `auto`, `simplex_sp6`) | **0.802**¹ | 0.831³ | 0.832² | 0.799⁴ | 2.50² |
 | `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 | 5.75 |
 | `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 | 6.25 |
 | `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 | 9.00 |
@@ -150,7 +150,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `aucell` | 0.621 | 0.763 | 0.579 | 0.654 | 6.00 |
 | `ucell` | 0.791² | **0.921**¹ | 0.766 | **0.897**¹ | **2.00**¹ |
 | `nichecompass` | 0.731 | 0.825 | **0.837**¹ | 0.846² | 2.75 |
-| `spectra` | 0.771 | 0.833 | 0.768 | 0.823 | 3.00 |
+| `spectra` | 0.771 | 0.833² | 0.768 | 0.823 | 2.75 |
 
 *(Table notation: **bold**¹ = best [1st place] per column; ² = second-best [2nd place]; ties share the same superscript. Higher is better for all AUROC columns; lower is better for `Avg Rank↓`. Cross-cohort universal ablation records across all 7 architectures × readouts are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
 
@@ -164,7 +164,7 @@ Every method receives the **exact same canonical input** `AnnData` (`adata.X` = 
 
 | Method | Input Matrix Preprocessing | Model / Scoring Mechanism | Raw Output & Readout Transform to $\hat{U} \in \mathbb{R}^{N \times 14}$ | Learned Target Loadings $\hat{B}$ (`pw_drop50` $\beta$) |
 |---|---|---|---|---|
-| **SeedTopic** (`K+3`, `alr_med_sp6`) | Raw counts $X$ to NB decoder (`use_nb_obs=True`); `idf_lev_seed_spec` encoder input; `log1p(CP10k)` per-pathway mean z-scored across spots + 3 zero-logit background columns passed through `softmax(z / 0.8)` for per-spot Dirichlet prior (`base_alpha=199`, `floor=0.8`). | Variational Negative Binomial topic model (`enc_hid_dim=64`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `AdamW`, `early_stop=(N>=50k)`) with $P=14$ seeded + 3 unseeded background topics ($K+3=17$). | Posterior topic simplex $\theta \in \Delta^{16}$; $\theta_{i,\text{bg}} = \sum_{b=1}^{3} \theta_{i,14+b}$; median-shrunk EB-ALR $s_{i,p} = \log(\theta_{i,p}+10^{-6}) - \log(\theta_{i,\text{bg}} + \operatorname{median}_j(\theta_{j,\text{bg}}))$, followed by per-slide $k=6$ kNN spatial smoothing (`cKDTree`, strictly within slide) $\rightarrow \hat{U}$. | Pearson correlation between each pathway's readout column $\hat{U}_{:,p}$ and `log1p(CP10k)` expression across all $G$ genes. |
+| **SeedTopic** (`K+3`, `SGCN`, `bg_logit=auto`, `simplex_sp6`) | Raw counts $X$ to NB decoder (`use_nb_obs=True`); 1-hop per-slide $k=6$ SGCN ($\alpha=0.5$) on `idf_lev_seed_spec` encoder input and `log1p(CP10k)` prior; z-scored per-pathway means + 3 unseeded background columns with parameter-free $b_0 = T\log(Q_{0.75}(\sum_k e^{z_{i,k}/T})/3)$ passed through `softmax(z / 0.8)` for per-spot Dirichlet prior (`base_alpha=199`, `floor=0.8`). | Variational Negative Binomial topic model (`enc_hid_dim=64`, `n_epochs=800`, `batch_size=8192`, `lr=0.01`, `AdamW`, `early_stop=(N>=50k)`) with $P=14$ seeded + 3 unseeded background topics ($K+3=17$). | Posterior topic simplex $\theta_{:,1:14}$ followed by per-slide $k=6$ kNN spatial smoothing (`cKDTree`, strictly within slide) $\rightarrow \hat{U}$ (no ALR/CLR post-hoc transform). | Post-hoc Pearson correlation between $\hat{U}_{:,p}$ and `log1p(CP10k)` expression (decoder `beta` is masked on non-seed genes under `wt_fusion_top_seed=1.0`). |
 | **PROGENy-ULM** (`decoupleR` ULM) | `normalize_total(1e4)` $\rightarrow$ `log1p` ($X_{\log} \in \mathbb{R}^{N \times G}$); signed footprint matrix $W \in \mathbb{R}^{G \times 14}$. | Univariate OLS per spot $i$ and pathway $p$: Pearson correlation $r_{i,p}$ between centered $X_{\log,i}$ and $W_{:,p}$, converted to exact OLS $t$-statistic $t_{i,p} = r_{i,p}\sqrt{(G-2)/(1-r_{i,p}^2)}$. | Signed $t$-statistic matrix directly forms $\hat{U}$. | None (`loadings=None`). |
 | **PROGENy-MLM** (`decoupleR` MLM) | `normalize_total(1e4)` $\rightarrow$ `log1p` ($X_{\log}$); joint design matrix $D = [\mathbf{1}, W] \in \mathbb{R}^{G \times 15}$. | Joint multivariate OLS across all 14 pathways simultaneously (ridge-stabilized $(D^\top D + 10^{-8}I)^{-1} D^\top X_{\log}^\top$, $\text{df}=G-15$); coefficient divided by OLS standard error $\hat{\beta}_{p,i} / \operatorname{SE}_{p,i}$. | Signed joint OLS $t$-statistic matrix directly forms $\hat{U}$. | None (`loadings=None`). |
 | **ssGSEA** (Barbie et al. *Nature* 2009) | `normalize_total(1e4)` $\rightarrow$ `log1p` ($X_{\log}$). | Genes sorted descending per spot; rank-weighted Kolmogorov-Smirnov enrichment score ($\alpha = 0.25$) summing $(P_{\text{hit}} - P_{\text{miss}})$ across ranks for each positive-target set $g_p$. | Continuous enrichment score directly forms $\hat{U}_{:,p}$. | None (`loadings=None`). |
