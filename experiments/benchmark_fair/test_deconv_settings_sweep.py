@@ -151,7 +151,8 @@ def test_sgcn_projection_smoothing_and_hybrid_blend():
 
 
 def test_real_benchmark_seed_files_valid():
-    """Verify all 4 processed benchmark datasets have valid ref-based and ref-free seed files."""
+    """Verify all 4 processed benchmark datasets have valid seed files, ground_truth.csv, and spatial coords."""
+    import pandas as pd
     import scanpy as sc
 
     for ds in DATASET_ORDER:
@@ -159,6 +160,10 @@ def test_real_benchmark_seed_files_valid():
         pdir = cfg["processed_dir"]
         adata = sc.read_h5ad(str(pdir / "spatial_adata.h5ad"), backed="r")
         var_names = np.array(adata.var_names)
+        assert "spatial" in adata.obsm, f"{ds} missing spatial coords"
+        gt_df = pd.read_csv(pdir / "ground_truth.csv")
+        assert "ground_truth" in gt_df.columns, f"{ds} ground_truth.csv missing 'ground_truth' col"
+        assert len(gt_df) == adata.n_obs
         for fname in ("seeds.json", "seeds_leiden_chatgpt.json"):
             with open(pdir / fname) as f:
                 seeds = json.load(f)

@@ -321,7 +321,7 @@ def run_dataset_sweep(
     logger.info(f"[{dataset_name}] spatial_adata: {adata.shape} from {adata_path}")
 
     gt_df = pd.read_csv(gt_path)
-    gt_labels = gt_df[cfg["ground_label"]].values
+    gt_labels = gt_df["ground_truth"].values.astype(str)
     assert len(gt_labels) == adata.n_obs, f"GT length {len(gt_labels)} != n_obs {adata.n_obs}"
 
     assert "spatial" in adata.obsm, f"Missing spatial coordinates in {adata_path}"
