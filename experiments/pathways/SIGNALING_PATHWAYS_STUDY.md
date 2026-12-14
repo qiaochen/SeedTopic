@@ -27,7 +27,12 @@ We evaluate **four human-interpretable stress scenarios** (3 independent random 
 3. **Incomplete target knowledge (50% of activating target genes hidden):** Half of each pathway's true activating target genes are randomly withheld from every method's input gene set and footprint matrix $W$. Evaluates **robustness of spot-level pathway activity inference** when half of the known target genes are missing.
 4. **Case vs. Control differential signaling (6 paired patients):** In the Case slide (`g = 1`) of each paired patient, 2 pathways (`EGFR`, `JAK-STAT`) are truly upregulated (`2.8×`) and 2 pathways (`TGFb`, `p53`) are truly downregulated (`0.35×`), while the remaining 10 pathways are unchanged. Tests patient-level differential detection power (`diff_power`) and false-discovery control (`diff_fdp`) at BH-FDR $\le 0.10$ without spot-level pseudoreplication.
 
-### 1.4 Exact Evaluation Metric Definitions (Grouped by Evaluation Level)
+### 1.4 Real Spatial Cohorts & Evaluation Protocol (`run_real_pathways.py`)
+We evaluate all 9 methods across **three real 10x Visium cohorts** (`Perturb-map` `6,363` spots / 4 slides; `HCC anti-PD-1` `16,128` spots / 7 patients; `Human GBM Atlas` `39,564` spots / 19 slides; full cohort metadata in `experiments/gene_programs/GENE_PROGRAMS_STUDY.md` §1.4.2):
+- **Single-fit multi-contrast evaluation:** Every method is trained **once** per cohort on the untouched raw-count matrix. Multiple contrasts on the same dataset (e.g., Perturb-map within-tumor `WT_tumor vs. CRISPR_KO` [`KO`] and `WT_tumor vs. Normal_lung` [`TN`], or GBM `Core_vs_Inf` and `IDH`) are evaluated from that exact same trained output without refitting.
+- **Incomplete-prior stress test (`full` vs. `drop50`):** `drop50` is a **real-data incomplete-prior stress test** (not synthetic expression): tissue UMI counts, coordinates, and labels remain 100% real, while 50% of each pathway's activating target genes are randomly withheld identically from every method's input gene set / footprint matrix $W$ to test robustness under incomplete pathway annotations.
+
+### 1.5 Exact Evaluation Metric Definitions (Grouped by Evaluation Level)
 
 Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-pathway activity matrix ($N$ spots, $P = 14$ pathways) and $T \in \mathbb{R}^{N \times P}$ the ground-truth pathway activity in simulation. Every metric is computed at one of two strictly separated levels:
 
