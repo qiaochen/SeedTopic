@@ -1,13 +1,13 @@
 # SeedTopic Benchmark Architecture Overview
 
-To keep every scientific question, dataset, baseline set, and evaluation level strictly separated and unambiguous, SeedTopic benchmarks are organized into **three independent tracks** plus one **benchmark-agnostic shared loader/metric layer**:
+To keep every scientific question, dataset, baseline set, and evaluation level strictly separated and unambiguous, SeedTopic benchmarks are organized into **three independent tracks** plus one **benchmark-agnostic shared loader/readout layer**:
 
 | Track | Directory | Biological Task | Unit of Analysis | Gene Sets / Priors | Dedicated Baselines | Primary Report |
 |---|---|---|---|---|---|---|
 | **1. Cell-Cell Communication (CCC)** | `experiments/cellpair/` | Spatial ligand–receptor communication & differential niches | **Cell-pair / spatial edge level** (+ patient-level differential tests & niche F1) | Ligand–receptor pathway pairs ($K$ topics, `0` background topics) | COMMOT, CellPhoneDB, Model-free oracle, Harmonics | `experiments/cellpair/SIMULATION_STUDY.md` |
 | **2. Spatial Gene Programs** | `experiments/gene_programs/` | Multi-program spatial state inference & robustness to incomplete seeds | **Spot / cell level**, **Patient / slide level** | MSigDB Hallmarks (12 programs) + 12-program simulation | Scanpy `score_genes`, AUCell, UCell, NMF, NicheCompass, Spectra | `experiments/gene_programs/GENE_PROGRAMS_STUDY.md` |
 | **3. Signaling Pathway Activity** | `experiments/pathways/` | Causal & clinical intracellular signaling pathway activity | **Spot / cell level**, **Patient / slide level** | Official PROGENy 14 signed signaling pathways + 14-pathway signed simulation | **PROGENy ULM**, **PROGENy MLM**, **ssGSEA**, `score_genes`, AUCell, UCell, NicheCompass, Spectra | `experiments/pathways/SIGNALING_PATHWAYS_STUDY.md` |
-| **Shared Layer** | `experiments/shared_spatial/` | Raw Visium cohort loaders (`Perturb-map`, `HCC anti-PD-1`, `Human GBM`) & level-tagged metric helpers | — | None (dataset-only raw counts, zero gene-set coupling) | — | — |
+| **Shared Layer** | `experiments/shared_spatial/` | Raw Visium cohort loaders (`Perturb-map`, `HCC anti-PD-1`, `Human GBM`), level-tagged metric helpers, & exposure-ready readout selector (`auto_select_readout.py`) | — | None (dataset-only raw counts, zero gene-set coupling) | — | — |
 
 ---
 
@@ -15,6 +15,20 @@ To keep every scientific question, dataset, baseline set, and evaluation level s
 1. **Cell-pair / edge level** *(Track 1 CCC only)*: Every directed spatial neighbor pair $(i, j)$ is one observation.
 2. **Spot / cell level** *(Tracks 2 & 3)*: Every spatial spot or single cell is one observation (`F1`, `AUPRC`, `Pearson`, `Spearman`, within-slide/spot binary `AUROC`).
 3. **Patient / slide level** *(Tracks 1, 2 & 3)*: One summary value per patient or tissue slide — zero spot-level pseudoreplication (cohort `slide_auroc`, paired patient-level differential `Power` & `FDP`).
+
+---
+
+## SeedTopic Readout Modes & Usage Conditions (Tracks 2 & 3)
+
+Tracks 2 and 3 share the exact same trained universal SeedTopic model ($K + 3$ topics, 1-hop per-slide $k=6$ SGCN, parameter-free `bg_logit=auto`) and expose three zero-retraining readout modes via `compute_seedtopic_readout(..., readout=...)` in `experiments/shared_spatial/auto_select_readout.py`:
+
+| `readout` Mode | Mathematical Definition (with per-slide $k=6$ smoothing) | Biological Question Answered | Recommended Application Scenarios |
+|---|---|---|---|
+| **`"proportion"`** *(default)* | $\theta_{i,k}$ (posterior topic proportion) | *"Among active programs/pathways, what share of this spot's transcriptional identity belongs to program $k$?"* | **Within-compartment** perturbations lacking normal parenchyma (e.g., WT vs. CRISPR-KO tumor clones), **homogeneous patient cohorts** across slides (e.g., HCC anti-PD-1 R vs. NR), and **multi-niche spatial tissues** (all GP & PW simulations). Preserves compositional normalization to cancel cross-slide/cross-lesion scale shifts. |
+| **`"bg_normalized"`** | $\dfrac{\theta_{i,k}}{\theta_{i,k} + \theta_{i,\text{bg}}} \in (0, 1)$ | *"How active is program $k$ relative to normal tissue background, independent of how many other programs co-activate alongside it?"* | **Disease/tumor vs. intact normal parenchyma** contrasts (e.g., GBM Core vs. Infiltrating Cortex, Visium HD CRC vs. NAT, Xenium PF vs. Control lung, Perturb-map Tumor vs. Normal lung). Prevents dominant programs (`Hypoxia`, `Glycolysis`) from crowding down moderately co-activated programs (`Angiogenesis`, `TNFα`, `VEGF`, `EGFR`) on the simplex. |
+| **`"auto"`** | Label-free posterior selector choosing `"bg_normalized"` iff $\operatorname{median}(\theta_{\text{bg}}) \ge 0.15$, $\operatorname{IQR}(\theta_{\text{bg}}) \ge 0.15$, and $\text{PC1}_{\text{alr}} \ge 0.85$; otherwise `"proportion"` | *"Automatically match readout to the tissue geometry on the analyzed spots."* | General-purpose default when the user does not wish to specify tissue geometry manually. Verified with **0 degradations** across all 9 simulations and all 18 real primary contrasts (`+0.05` mean real-cohort AUROC lift). |
+
+**Usage note:** Pass `subset_mask` when evaluating a specific compartment (e.g., tumor-only spots on a slide that also contains normal tissue) so `readout="auto"` computes $(\operatorname{median}(\theta_{\text{bg}}), \operatorname{IQR}(\theta_{\text{bg}}), \text{PC1}_{\text{alr}})$ on the exact analyzed spot set.
 
 ---
 
@@ -37,12 +51,10 @@ To keep every scientific question, dataset, baseline set, and evaluation level s
 
 ---
 
-## Live Slurm Job Sync & Pending Slots
-| Job ID | Name | Track | Status | Target Document Slot |
-|---|---|---|---|---|
-| `6071583` | `gp_gbm_sp_d50` | Track 2 | **COMPLETED** | Updated in `GENE_PROGRAMS_STUDY.md` Tables 2.3 & 2.4 (`ddc3647`) |
-| `6072002` | `pw_sim` | Track 3 | **COMPLETED** | Updated in `SIGNALING_PATHWAYS_STUDY.md` Section 2.1 (all 4 scenarios × 3 seeds) |
-| `6071582` | `gp_gbm_sp_full` | Track 2 | `RUNNING` (3h31m) | `GENE_PROGRAMS_STUDY.md` Table 2.3 (`Human GBM full`, Spectra) |
-| `6072003` | `pw_real` | Track 3 | `RUNNING` (1h03m) | `SIGNALING_PATHWAYS_STUDY.md` Section 2.2 (`Perturb-map` synced; `HCC` & `GBM` running) |
-| `6072311` | `gp_univ` | Track 2 | `PENDING` | Universal SeedTopic readout + HK-BG + `k=6` ablation → then unified Table 2.1 rerun |
-| `6073646` | `pw_stk` | Track 3 | `PENDING` | `SIGNALING_PATHWAYS_STUDY.md` `seedtopic_k` ($K$ topics, 0 background) rows |
+## Current Benchmark Sync Status
+| Track / Component | Status | Notes |
+|---|---|---|
+| **Track 1 — CCC** (`experiments/cellpair/SIMULATION_STUDY.md`) | **COMPLETE** | All 3 pillars (13 scenarios) + external `scMultiSim` benchmark complete. |
+| **Track 2 — GP Real Cohorts** (`GENE_PROGRAMS_STUDY.md` §2.2–2.3) | **COMPLETE** | All 5 real datasets (`full` & `drop50`, 7 methods) + `readout="proportion"` & `readout="auto"` synced. |
+| **Track 2 — GP Simulation Fair `F1` Refresh** (`6086431` `gp_sim_fair`) | **RUNNING** | Re-evaluating column z-scored `F1` across all 7 methods × 5 scenarios × 3 seeds (`results_sgcn_auto_sim_fair/` complete; `results_sim_gp_fair/` finishing). |
+| **Track 3 — Signaling Pathways** (`SIGNALING_PATHWAYS_STUDY.md`) | **COMPLETE** | All 4 simulations (3 seeds × 9 methods), all 3 real cohorts (`full` & `drop50`), and `readout="proportion"` & `readout="auto"` synced. |
