@@ -1,0 +1,23 @@
+{
+  "dataset": "visium_NPC",
+  "method": "SeedTopic(ref-free-agent)",
+  "timestamp": "2026-12-14T06:55:17.590614",
+  "git_commit": "4754d98",
+  "n_obs": 1331,
+  "n_vars": 5001,
+  "K": 7,
+  "runtime_s": 68.8,
+  "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/visium_NPC_agent_seeds.json",
+  "metrics": {
+    "F1": 0.4782,
+    "Precision": 0.4994,
+    "Recall": 0.5137,
+    "AMI": 0.4168,
+    "ARI": 0.5895,
+    "AUPRC": 0.5656,
+    "Pearson": 0.6627,
+    "Spearman": 0.5213,
+    "RMSE": 0.302,
+    "JSD": 0.3706
+  }
+}

@@ -1,0 +1,240 @@
+{
+  "dataset": "visiumHD_CRC_II",
+  "agent_version": "v4",
+  "regime": "B_whole_transcriptome_anchor_purified",
+  "runtime_s": 16.1,
+  "n_obs": 2275,
+  "n_vars": 5000,
+  "K": 6,
+  "purified_spot_counts": {
+    "CAF": 133,
+    "Endothelial": 54,
+    "Macrophage": 84,
+    "Neutrophil": 114,
+    "Pericytes": 44,
+    "Tumor III": 272
+  },
+  "anchors": {
+    "CAF": {
+      "anchors": [
+        "VIM",
+        "LGALS1",
+        "CALD1",
+        "CD74",
+        "COL5A1",
+        "COL6A2",
+        "A2M",
+        "CTSB",
+        "IFI30",
+        "PSAP",
+        "LYZ",
+        "COL4A1",
+        "RAB13",
+        "KIF5B"
+      ],
+      "raw_anchors": [
+        "VIM",
+        "LGALS1",
+        "CALD1",
+        "CD74",
+        "COL5A1",
+        "COL6A2",
+        "A2M",
+        "CTSB",
+        "IFI30",
+        "PSAP",
+        "LYZ",
+        "COL4A1",
+        "RAB13",
+        "KIF5B"
+      ],
+      "lineage_group": "CAF",
+      "is_hybrid": false,
+      "parent_types": []
+    },
+    "Endothelial": {
+      "anchors": [
+        "PECAM1",
+        "CDH5",
+        "VWF",
+        "ESAM",
+        "FLT1",
+        "KDR",
+        "ECSCR",
+        "PLVAP",
+        "ROBO4",
+        "ACKR1",
+        "ENG"
+      ],
+      "raw_anchors": [
+        "PECAM1",
+        "CDH5",
+        "TIE1",
+        "VWF",
+        "ESAM",
+        "FLT1",
+        "KDR",
+        "ECSCR",
+        "PLVAP",
+        "CLDN5",
+        "ROBO4",
+        "GPR116",
+        "ACKR1",
+        "ENG"
+      ],
+      "lineage_group": "Endothelial",
+      "is_hybrid": false,
+      "parent_types": []
+    },
+    "Macrophage": {
+      "anchors": [
+        "CD68",
+        "CD14",
+        "CD163",
+        "LYZ",
+        "C1QA",
+        "C1QB",
+        "C1QC",
+        "MSR1",
+        "MARCO",
+        "FCGR3A",
+        "AIF1",
+        "CSF1R"
+      ],
+      "raw_anchors": [
+        "CD68",
+        "CD14",
+        "CD163",
+        "LYZ",
+        "C1QA",
+        "C1QB",
+        "C1QC",
+        "MSR1",
+        "MARCO",
+        "FCGR3A",
+        "ITGAM",
+        "AIF1",
+        "CSF1R",
+        "HLA-DRA"
+      ],
+      "lineage_group": "Macrophage",
+      "is_hybrid": false,
+      "parent_types": []
+    },
+    "Neutrophil": {
+      "anchors": [
+        "S100A8",
+        "S100A9",
+        "CXCL8",
+        "MMP9",
+        "LTF",
+        "OLFM4",
+        "TNFAIP6"
+      ],
+      "raw_anchors": [
+        "S100A8",
+        "S100A9",
+        "CXCL8",
+        "MMP9",
+        "ELANE",
+        "CEACAM8",
+        "FCGR3B",
+        "CSF3R",
+        "LTF",
+        "DEFA4",
+        "AZU1",
+        "PRTN3",
+        "OLFM4",
+        "TNFAIP6"
+      ],
+      "lineage_group": "Neutrophil",
+      "is_hybrid": false,
+      "parent_types": []
+    },
+    "Pericytes": {
+      "anchors": [
+        "PDGFRB",
+        "ACTA2",
+        "RGS5",
+        "NOTCH3",
+        "MCAM",
+        "CD248",
+        "CSPG4",
+        "MYH11",
+        "TAGLN",
+        "HIGD1B",
+        "ABCC9",
+        "PTGDS"
+      ],
+      "raw_anchors": [
+        "PDGFRB",
+        "ACTA2",
+        "RGS5",
+        "NOTCH3",
+        "ANGPT2",
+        "MCAM",
+        "CD248",
+        "CSPG4",
+        "MYH11",
+        "TAGLN",
+        "HIGD1B",
+        "ABCC9",
+        "KCNJ8",
+        "PTGDS"
+      ],
+      "lineage_group": "Pericytes",
+      "is_hybrid": false,
+      "parent_types": []
+    },
+    "Tumor III": {
+      "anchors": [
+        "CEACAM5",
+        "MUC12",
+        "LGR5",
+        "GPRC5A",
+        "AXIN2",
+        "FOXQ1",
+        "MUC13",
+        "KRT20",
+        "KRT23",
+        "HOXD10",
+        "NXPE4",
+        "SLC22A31",
+        "PRSS22",
+        "SP5"
+      ],
+      "raw_anchors": [
+        "CEACAM5",
+        "MUC12",
+        "LGR5",
+        "GPRC5A",
+        "AXIN2",
+        "FOXQ1",
+        "MUC13",
+        "KRT20",
+        "KRT23",
+        "HOXD10",
+        "NXPE4",
+        "SLC22A31",
+        "PRSS22",
+        "SP5"
+      ],
+      "lineage_group": "Tumor III",
+      "is_hybrid": false,
+      "parent_types": []
+    }
+  },
+  "diagnostics_before": {
+    "diagonal_dominant_types": 6,
+    "total_types": 6,
+    "n_warnings": 0,
+    "warnings": []
+  },
+  "diagnostics_after": {
+    "diagonal_dominant_types": 6,
+    "total_types": 6,
+    "n_warnings": 0,
+    "warnings": []
+  },
+  "critic_edits": {}
+}

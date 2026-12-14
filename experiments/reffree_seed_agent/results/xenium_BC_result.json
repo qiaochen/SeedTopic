@@ -1,0 +1,23 @@
+{
+  "dataset": "xenium_BC",
+  "method": "SeedTopic(ref-free-agent)",
+  "timestamp": "2026-12-14T07:46:35.443196",
+  "git_commit": "4754d98",
+  "n_obs": 159226,
+  "n_vars": 313,
+  "K": 19,
+  "runtime_s": 1339.7,
+  "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/xenium_BC_agent_seeds.json",
+  "metrics": {
+    "F1": 0.5496,
+    "Precision": 0.5287,
+    "Recall": 0.7062,
+    "AMI": 0.6395,
+    "ARI": 0.5186,
+    "AUPRC": 0.6444,
+    "Pearson": 0.6377,
+    "Spearman": 0.358,
+    "RMSE": 0.1894,
+    "JSD": 0.4132
+  }
+}

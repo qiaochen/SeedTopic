@@ -1,0 +1,23 @@
+{
+  "dataset": "visiumHD_CRC_II",
+  "method": "SeedTopic(ref-free-agent)",
+  "timestamp": "2026-12-14T06:57:57.970112",
+  "git_commit": "4754d98",
+  "n_obs": 2275,
+  "n_vars": 5000,
+  "K": 6,
+  "runtime_s": 74.9,
+  "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/visiumHD_CRC_II_agent_seeds.json",
+  "metrics": {
+    "F1": 0.3523,
+    "Precision": 0.2982,
+    "Recall": 0.7095,
+    "AMI": 0.2119,
+    "ARI": 0.2846,
+    "AUPRC": 0.6319,
+    "Pearson": 0.5599,
+    "Spearman": 0.4349,
+    "RMSE": 0.3343,
+    "JSD": 0.3804
+  }
+}

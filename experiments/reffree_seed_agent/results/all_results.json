@@ -1,0 +1,94 @@
+{
+  "visium_NPC": {
+    "dataset": "visium_NPC",
+    "method": "SeedTopic(ref-free-agent)",
+    "timestamp": "2026-12-14T06:55:17.590614",
+    "git_commit": "4754d98",
+    "n_obs": 1331,
+    "n_vars": 5001,
+    "K": 7,
+    "runtime_s": 68.8,
+    "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/visium_NPC_agent_seeds.json",
+    "metrics": {
+      "F1": 0.4782,
+      "Precision": 0.4994,
+      "Recall": 0.5137,
+      "AMI": 0.4168,
+      "ARI": 0.5895,
+      "AUPRC": 0.5656,
+      "Pearson": 0.6627,
+      "Spearman": 0.5213,
+      "RMSE": 0.302,
+      "JSD": 0.3706
+    }
+  },
+  "visiumHD_CRC_I": {
+    "dataset": "visiumHD_CRC_I",
+    "method": "SeedTopic(ref-free-agent)",
+    "timestamp": "2026-12-14T06:56:40.908761",
+    "git_commit": "4754d98",
+    "n_obs": 2580,
+    "n_vars": 5000,
+    "K": 5,
+    "runtime_s": 81.1,
+    "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/visiumHD_CRC_I_agent_seeds.json",
+    "metrics": {
+      "F1": 0.622,
+      "Precision": 0.5644,
+      "Recall": 0.8612,
+      "AMI": 0.6242,
+      "ARI": 0.6557,
+      "AUPRC": 0.8754,
+      "Pearson": 0.799,
+      "Spearman": 0.6093,
+      "RMSE": 0.2874,
+      "JSD": 0.2515
+    }
+  },
+  "visiumHD_CRC_II": {
+    "dataset": "visiumHD_CRC_II",
+    "method": "SeedTopic(ref-free-agent)",
+    "timestamp": "2026-12-14T06:57:57.970112",
+    "git_commit": "4754d98",
+    "n_obs": 2275,
+    "n_vars": 5000,
+    "K": 6,
+    "runtime_s": 74.9,
+    "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/visiumHD_CRC_II_agent_seeds.json",
+    "metrics": {
+      "F1": 0.3523,
+      "Precision": 0.2982,
+      "Recall": 0.7095,
+      "AMI": 0.2119,
+      "ARI": 0.2846,
+      "AUPRC": 0.6319,
+      "Pearson": 0.5599,
+      "Spearman": 0.4349,
+      "RMSE": 0.3343,
+      "JSD": 0.3804
+    }
+  },
+  "xenium_BC": {
+    "dataset": "xenium_BC",
+    "method": "SeedTopic(ref-free-agent)",
+    "timestamp": "2026-12-14T07:46:35.443196",
+    "git_commit": "4754d98",
+    "n_obs": 159226,
+    "n_vars": 313,
+    "K": 19,
+    "runtime_s": 1339.7,
+    "seed_path": "/illumina-sdcolo-02/scratch/deep_learning/cqiao/projects/SeedTopic/experiments/reffree_seed_agent/seeds/xenium_BC_agent_seeds.json",
+    "metrics": {
+      "F1": 0.5496,
+      "Precision": 0.5287,
+      "Recall": 0.7062,
+      "AMI": 0.6395,
+      "ARI": 0.5186,
+      "AUPRC": 0.6444,
+      "Pearson": 0.6377,
+      "Spearman": 0.358,
+      "RMSE": 0.1894,
+      "JSD": 0.4132
+    }
+  }
+}
