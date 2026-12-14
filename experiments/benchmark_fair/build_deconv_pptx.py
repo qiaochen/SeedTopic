@@ -416,17 +416,12 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
 
         prim_m = ["SeedTopic+blend"] + EXT_BASELINES
         prim_r = pd.DataFrame({m: sub.loc[prim_m, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=prim_m)
-        prim_ar = prim_r[PRIMARY_METRICS].mean(axis=1)
-        prim_ar_rk = prim_ar.rank(ascending=True, method="min")
 
         t_rows = []
         for st_m in ST_METHODS:
             ms = [st_m] + EXT_BASELINES
             r7 = pd.DataFrame({m: sub.loc[ms, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=ms)
-            ar7 = r7[PRIMARY_METRICS].mean(axis=1)
-            ar7_rk = int(ar7.rank(ascending=True, method="min").loc[st_m])
             row = [st_m] + [f"{sub.loc[st_m, k]:.4f}{str(int(r7.loc[st_m, k])).translate(sup_map)}" for k in ALL_METRICS]
-            row.append(f"{ar7.loc[st_m]:.2f}{str(ar7_rk).translate(sup_map)}")
             t_rows.append(row)
 
         for ext in EXT_BASELINES:
@@ -435,12 +430,9 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
                 rk = int(prim_r.loc[ext, k])
                 tag = str(rk).translate(sup_map) if rk <= 3 else ""
                 row.append(f"{sub.loc[ext, k]:.4f}{tag}")
-            ark = int(prim_ar_rk.loc[ext])
-            atag = str(ark).translate(sup_map) if ark <= 3 else ""
-            row.append(f"{prim_ar.loc[ext]:.2f}{atag}")
             t_rows.append(row)
 
-        add_table(sl, 0.30, 4.45, 12.73, 2.85, ["Method"] + ALL_METRICS + ["AvgRank↓"], t_rows, font_size=7.8)
+        add_table(sl, 0.35, 4.45, 12.6, 2.85, ["Method"] + ALL_METRICS, t_rows, font_size=8.2)
 
     prs.save(str(PPTX_OUT))
     print(f"Saved {PPTX_OUT} ({len(prs.slides)} slides)")

@@ -1,9 +1,9 @@
 # Spatial Cell-Type Deconvolution with SeedTopic: Methods, Results, and Conclusions
 
 > **Executive Summary:** Using the exact same canonical Negative Binomial SeedTopic model (`CANONICAL_ST`, zero modifications to `seededntm/`) across **4 canonical spatial transcriptomics datasets spanning 3 platforms** (`Visium NPC`, `Xenium Breast Cancer` 159k cells, `Visium HD CRC ROI 1`, `Visium HD CRC ROI 2`) and **9 methods** evaluated on identical raw-count inputs (`spatial_adata.h5ad`) and identical spot sets, an exhaustive **36-configuration factorial sweep (432 evaluations)** cut SeedTopic's cross-dataset average rank roughly **in half** across every mode (`seedtopic` `14.25 → 6.42`, `seedtopic_blend` `15.08 → 6.92`, `seedtopic_reffree` `14.08 → 6.75`). With the updated universal mode defaults (`DECONV_MODE_DEFAULTS`):
-> - **`SeedTopic+blend` (Ref-based Hybrid)** achieves **top-3 `Avg Rank↓` on 4 / 4 datasets** against all 6 external baselines: **#1 (`1.00¹`)** on `Visium HD CRC ROI 1` (1st on 7/10 metrics: `F1 = 0.8458¹`, `AMI = 0.7962¹`, `ARI = 0.8637¹`, `AUPRC = 0.9511¹`, `Pearson = 0.9484¹`), **#2 (`1.67²`)** on `Xenium BC` (`AUPRC = 0.7999¹`), **#2 (`2.33²`)** on `Visium NPC` (`F1 = 0.6438²`, `ARI = 0.7036¹`), and **#3 (`2.67³`)** on `Visium HD CRC ROI 2` (`F1 = 0.7447²`, `Recall = 0.8941¹`, `AUPRC = 0.8361²`).
-> - **`SeedTopic(topic-only)` (Ref-based Seeds Only, zero NNLS regression)** ranks **#2 (`2.33²`)** on `Xenium BC` (`F1 = 0.6080²`, `AMI = 0.6448²`, beating `FlashDeconv`, `Cell2Location`, `Stereoscope`, `MarkerScore`, `STAMP`) and **#3 (`3.00³`)** on `Visium NPC` (`F1 = 0.6049²`, `AMI = 0.4733²`, `+0.133 F1` over legacy default).
-> - **`SeedTopic(ref-free)` (Unsupervised Leiden + LLM Seeds, zero scRNA-seq reference)** outperforms unsupervised `STAMP` on **4 / 4 datasets** with direct named cell-type predictions (no Hungarian matching), beats reference-based `RCTD` on `Visium NPC` (`5.67⁵` vs. `6.67`) and reference-based `Stereoscope`/`MarkerScore` on `Xenium BC` (`4.33⁴` vs. `6.00`/`5.67`), and improves `AUPRC` on **4 / 4 datasets** (`+0.008` to `+0.145`).
+> - **`SeedTopic+blend` (Ref-based Hybrid)** ranks **#1 on 7/10 metrics** on `Visium HD CRC ROI 1` (`F1 = 0.8458¹`, `Precision = 0.7909¹`, `Recall = 0.9490¹`, `AMI = 0.7962¹`, `ARI = 0.8637¹`, `AUPRC = 0.9511¹`, `Pearson = 0.9484¹`), **#1 in `AUPRC` (`0.7999¹`) & #2 in `F1`/`AMI`** on `Xenium BC`, **#1 in `ARI` (`0.7036¹`) & #2 in `F1`/`AMI`** on `Visium NPC` (`F1 = 0.6438²`), and **#1 in `Recall` (`0.8941¹`) & #2 in `F1`/`AUPRC`** on `Visium HD CRC ROI 2` (`F1 = 0.7447²`, `AUPRC = 0.8361²`).
+> - **`SeedTopic(topic-only)` (Ref-based Seeds Only, zero NNLS regression)** ranks **#2 in `F1`/`AMI`/`ARI`** on both `Xenium BC` (`F1 = 0.6080²`, `AMI = 0.6448²`, beating `FlashDeconv`, `Cell2Location`, `Stereoscope`, `MarkerScore`, `STAMP`) and `Visium NPC` (`F1 = 0.6049²`, `AMI = 0.4733²`, `+0.133 F1` over legacy default).
+> - **`SeedTopic(ref-free)` (Unsupervised Leiden + LLM Seeds, zero scRNA-seq reference)** outperforms unsupervised `STAMP` on **4 / 4 datasets** with direct named cell-type predictions (no Hungarian matching), beats reference-based `RCTD` on `Visium NPC` (`F1 = 0.4295⁵` vs. `0.3060`) and reference-based `Stereoscope`/`MarkerScore` on `Xenium BC` (`F1 = 0.5370⁴` vs. `0.5232`/`0.5193`), and improves `AUPRC` on **4 / 4 datasets** (`+0.008` to `+0.145`).
 
 ---
 
@@ -65,67 +65,67 @@ All 10 metrics are computed identically for every method via `experiments/benchm
 
 ### 2.1 Per-Dataset Benchmark Results Across All 4 Real Spatial Datasets (All 9 Methods × All 10 Metrics)
 
-*(Table notation matching `GENE_PROGRAMS_STUDY.md` and `SIGNALING_PATHWAYS_STUDY.md`: On the 6 external baseline rows, superscripts ¹–³ annotate **top-3 ranks** out of 7 methods when compared against `SeedTopic+blend` [**bold**¹ = 1st place]. On each of the 3 `SeedTopic` rows [`SeedTopic+blend`, `SeedTopic(topic-only)`, `SeedTopic(ref-free)`], superscripts ¹–⁷ report that mode's **swapped-out per-mode rank** out of 7 methods head-to-head against the 6 external baselines. `Avg Rank↓` is the mean rank across the 3 primary metrics `F1`, `AMI`, and `AUPRC`.)*
+*(Table notation matching `GENE_PROGRAMS_STUDY.md` and `SIGNALING_PATHWAYS_STUDY.md`: On the 6 external baseline rows, superscripts ¹–³ annotate **top-3 ranks** out of 7 methods when compared against `SeedTopic+blend` [**bold**¹ = 1st place]. On each of the 3 `SeedTopic` rows [`SeedTopic+blend`, `SeedTopic(topic-only)`, `SeedTopic(ref-free)`], superscripts ¹–⁷ report that mode's **swapped-out per-mode rank** out of 7 methods head-to-head against the 6 external baselines.)*
 
 #### Dataset 1 — Visium NPC ($N = 1,331$ spots, $K = 7$)
 ![Visium NPC](figures_report/fig_visium_NPC.png)
 
-| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD | Avg Rank↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`SeedTopic+blend`** | 0.6438² | 0.6891³ | 0.6207² | 0.5330² | **0.7036**¹ | 0.6660³ | 0.7309⁴ | 0.5717² | 0.3103⁶ | 0.3874⁶ | 2.33² |
-| **`SeedTopic(topic-only)`** | 0.6049² | 0.6330⁴ | 0.5977² | 0.4733² | 0.6608² | 0.6367⁵ | 0.7010⁴ | 0.5551³ | 0.3065⁶ | 0.3798⁶ | 3.00³ |
-| **`SeedTopic(ref-free)`** | 0.4295⁵ | 0.4295⁷ | 0.4413⁵ | 0.3634⁵ | 0.5203³ | 0.4957⁷ | 0.5725⁷ | 0.4580⁶ | 0.3051⁶ | 0.3751⁶ | 5.67⁵ |
-| `FlashDeconv` | 0.5305 | 0.6622 | 0.4762 | 0.4500³ | 0.5425³ | 0.6386 | 0.7323³ | 0.5641³ | 0.2516² | 0.2519² | 4.00 |
-| `RCTD` | 0.3060 | 0.4743 | 0.2779 | 0.2384 | 0.2472 | 0.6010 | 0.6259 | 0.4550 | 0.2730 | 0.2702 | 6.67 |
-| `Cell2Location` | 0.5662³ | 0.7386² | 0.5583³ | **0.5679**¹ | 0.6670² | **0.7661**¹ | **0.7980**¹ | **0.5773**¹ | **0.2355**¹ | **0.2361**¹ | **1.67**¹ |
-| `Stereoscope` | **0.6603**¹ | **0.7512**¹ | **0.6244**¹ | 0.4302 | 0.4914 | 0.6727² | 0.7327² | 0.5534 | 0.2523³ | 0.2569³ | 2.33² |
-| `MarkerScore` | 0.5000 | 0.5681 | 0.5363 | 0.3649 | 0.3736 | 0.6468 | 0.5790 | 0.4963 | 0.3191 | 0.4023 | 4.67 |
-| `STAMP` | 0.3669 | 0.5336 | 0.3998 | 0.3008 | 0.2653 | 0.5429 | 0.5939 | 0.4839 | 0.2816 | 0.2851 | 6.33 |
+| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`SeedTopic+blend`** | 0.6438² | 0.6891³ | 0.6207² | 0.5330² | **0.7036**¹ | 0.6660³ | 0.7309⁴ | 0.5717² | 0.3103⁶ | 0.3874⁶ |
+| **`SeedTopic(topic-only)`** | 0.6049² | 0.6330⁴ | 0.5977² | 0.4733² | 0.6608² | 0.6367⁵ | 0.7010⁴ | 0.5551³ | 0.3065⁶ | 0.3798⁶ |
+| **`SeedTopic(ref-free)`** | 0.4295⁵ | 0.4295⁷ | 0.4413⁵ | 0.3634⁵ | 0.5203³ | 0.4957⁷ | 0.5725⁷ | 0.4580⁶ | 0.3051⁶ | 0.3751⁶ |
+| `FlashDeconv` | 0.5305 | 0.6622 | 0.4762 | 0.4500³ | 0.5425³ | 0.6386 | 0.7323³ | 0.5641³ | 0.2516² | 0.2519² |
+| `RCTD` | 0.3060 | 0.4743 | 0.2779 | 0.2384 | 0.2472 | 0.6010 | 0.6259 | 0.4550 | 0.2730 | 0.2702 |
+| `Cell2Location` | 0.5662³ | 0.7386² | 0.5583³ | **0.5679**¹ | 0.6670² | **0.7661**¹ | **0.7980**¹ | **0.5773**¹ | **0.2355**¹ | **0.2361**¹ |
+| `Stereoscope` | **0.6603**¹ | **0.7512**¹ | **0.6244**¹ | 0.4302 | 0.4914 | 0.6727² | 0.7327² | 0.5534 | 0.2523³ | 0.2569³ |
+| `MarkerScore` | 0.5000 | 0.5681 | 0.5363 | 0.3649 | 0.3736 | 0.6468 | 0.5790 | 0.4963 | 0.3191 | 0.4023 |
+| `STAMP` | 0.3669 | 0.5336 | 0.3998 | 0.3008 | 0.2653 | 0.5429 | 0.5939 | 0.4839 | 0.2816 | 0.2851 |
 
 #### Dataset 2 — Xenium Breast Cancer ($N = 159,226$ cells, $K = 19$)
 ![Xenium BC](figures_report/fig_xenium_BC.png)
 
-| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD | Avg Rank↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`SeedTopic+blend`** | 0.6393² | 0.6763² | 0.7606² | 0.6862² | 0.6088² | **0.7999**¹ | 0.7309² | 0.3708³ | 0.1903⁶ | 0.4250⁷ | 1.67² |
-| **`SeedTopic(topic-only)`** | 0.6080² | 0.6035³ | 0.7875² | 0.6448² | 0.5600² | 0.7507³ | 0.6782⁴ | 0.3639⁵ | 0.1897⁶ | 0.4186⁷ | 2.33² |
-| **`SeedTopic(ref-free)`** | 0.5370⁴ | 0.5279⁴ | 0.7032⁴ | 0.6315⁴ | 0.4801⁵ | 0.6389⁵ | 0.6533⁵ | 0.3591⁵ | 0.1871⁶ | 0.4047⁷ | 4.33⁴ |
-| `FlashDeconv` | 0.5558 | 0.6352³ | 0.6694 | 0.6339 | 0.5103 | 0.6740 | 0.6998 | **0.6002**¹ | 0.1630³ | 0.2128³ | 4.00 |
-| `RCTD` | **0.6912**¹ | **0.7049**¹ | **0.7944**¹ | **0.7215**¹ | **0.6920**¹ | 0.7931² | **0.8123**¹ | 0.3725² | **0.1313**¹ | **0.1785**¹ | **1.33**¹ |
-| `Cell2Location` | 0.5825³ | 0.5664 | 0.7585³ | 0.6406³ | 0.4898 | 0.7524³ | 0.7225³ | 0.3657 | 0.1556² | 0.2084² | 3.00³ |
-| `Stereoscope` | 0.5232 | 0.5165 | 0.7034 | 0.5609 | 0.3759 | 0.6377 | 0.6347 | 0.3185 | 0.1737 | 0.2886 | 6.00 |
-| `MarkerScore` | 0.5193 | 0.5137 | 0.6746 | 0.5717 | 0.5136³ | 0.6402 | 0.6780 | 0.3658 | 0.1709 | 0.3263 | 5.67 |
-| `STAMP` | 0.3980 | 0.4459 | 0.5331 | 0.6058 | 0.3005 | 0.5293 | 0.5201 | 0.3308 | 0.1914 | 0.3981 | 6.33 |
+| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`SeedTopic+blend`** | 0.6393² | 0.6763² | 0.7606² | 0.6862² | 0.6088² | **0.7999**¹ | 0.7309² | 0.3708³ | 0.1903⁶ | 0.4250⁷ |
+| **`SeedTopic(topic-only)`** | 0.6080² | 0.6035³ | 0.7875² | 0.6448² | 0.5600² | 0.7507³ | 0.6782⁴ | 0.3639⁵ | 0.1897⁶ | 0.4186⁷ |
+| **`SeedTopic(ref-free)`** | 0.5370⁴ | 0.5279⁴ | 0.7032⁴ | 0.6315⁴ | 0.4801⁵ | 0.6389⁵ | 0.6533⁵ | 0.3591⁵ | 0.1871⁶ | 0.4047⁷ |
+| `FlashDeconv` | 0.5558 | 0.6352³ | 0.6694 | 0.6339 | 0.5103 | 0.6740 | 0.6998 | **0.6002**¹ | 0.1630³ | 0.2128³ |
+| `RCTD` | **0.6912**¹ | **0.7049**¹ | **0.7944**¹ | **0.7215**¹ | **0.6920**¹ | 0.7931² | **0.8123**¹ | 0.3725² | **0.1313**¹ | **0.1785**¹ |
+| `Cell2Location` | 0.5825³ | 0.5664 | 0.7585³ | 0.6406³ | 0.4898 | 0.7524³ | 0.7225³ | 0.3657 | 0.1556² | 0.2084² |
+| `Stereoscope` | 0.5232 | 0.5165 | 0.7034 | 0.5609 | 0.3759 | 0.6377 | 0.6347 | 0.3185 | 0.1737 | 0.2886 |
+| `MarkerScore` | 0.5193 | 0.5137 | 0.6746 | 0.5717 | 0.5136³ | 0.6402 | 0.6780 | 0.3658 | 0.1709 | 0.3263 |
+| `STAMP` | 0.3980 | 0.4459 | 0.5331 | 0.6058 | 0.3005 | 0.5293 | 0.5201 | 0.3308 | 0.1914 | 0.3981 |
 
 #### Dataset 3 — Visium HD CRC ROI 1 ($N = 2,580$ spots, $K = 5$)
 ![Visium HD CRC I](figures_report/fig_visiumHD_CRC_I.png)
 
-| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD | Avg Rank↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`SeedTopic+blend`** | **0.8458**¹ | **0.7909**¹ | **0.9490**¹ | **0.7962**¹ | **0.8637**¹ | **0.9511**¹ | **0.9484**¹ | 0.6902² | 0.1760⁴ | 0.1272⁵ | **1.00**¹ |
-| **`SeedTopic(topic-only)`** | 0.5825⁶ | 0.5391⁶ | 0.9062³ | 0.5813⁶ | 0.5711⁶ | 0.8573⁵ | 0.7447⁶ | 0.6003⁶ | 0.3025⁶ | 0.2693⁷ | 5.67⁶ |
-| **`SeedTopic(ref-free)`** | 0.5690⁶ | 0.5339⁶ | 0.7909⁶ | 0.5780⁶ | 0.5651⁶ | 0.7453⁶ | 0.7558⁶ | 0.5859⁶ | 0.2938⁶ | 0.2572⁷ | 6.00⁶ |
-| `FlashDeconv` | 0.8146³ | 0.7642² | 0.8936 | 0.7665² | 0.8535² | 0.9349³ | 0.9457² | **0.8392**¹ | **0.1308**¹ | **0.0475**¹ | 2.67³ |
-| `RCTD` | 0.8185² | 0.7583³ | 0.9085³ | 0.7525³ | 0.8308³ | 0.9379² | 0.9308 | 0.6880³ | 0.1510³ | 0.0743³ | 2.33² |
-| `Cell2Location` | 0.7748 | 0.7003 | 0.9482² | 0.7487 | 0.8090 | 0.9346 | 0.9311³ | 0.6875 | 0.1481² | 0.0652² | 4.00 |
-| `Stereoscope` | 0.6473 | 0.5934 | 0.9035 | 0.6194 | 0.6897 | 0.7845 | 0.8542 | 0.6624 | 0.2107 | 0.1230 | 6.00 |
-| `MarkerScore` | 0.6975 | 0.6461 | 0.8976 | 0.6536 | 0.7289 | 0.8981 | 0.8600 | 0.6705 | 0.2491 | 0.2034 | 5.00 |
-| `STAMP` | 0.4947 | 0.4948 | 0.6418 | 0.4385 | 0.2700 | 0.7119 | 0.6160 | 0.5373 | 0.3153 | 0.2532 | 7.00 |
+| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`SeedTopic+blend`** | **0.8458**¹ | **0.7909**¹ | **0.9490**¹ | **0.7962**¹ | **0.8637**¹ | **0.9511**¹ | **0.9484**¹ | 0.6902² | 0.1760⁴ | 0.1272⁵ |
+| **`SeedTopic(topic-only)`** | 0.5825⁶ | 0.5391⁶ | 0.9062³ | 0.5813⁶ | 0.5711⁶ | 0.8573⁵ | 0.7447⁶ | 0.6003⁶ | 0.3025⁶ | 0.2693⁷ |
+| **`SeedTopic(ref-free)`** | 0.5690⁶ | 0.5339⁶ | 0.7909⁶ | 0.5780⁶ | 0.5651⁶ | 0.7453⁶ | 0.7558⁶ | 0.5859⁶ | 0.2938⁶ | 0.2572⁷ |
+| `FlashDeconv` | 0.8146³ | 0.7642² | 0.8936 | 0.7665² | 0.8535² | 0.9349³ | 0.9457² | **0.8392**¹ | **0.1308**¹ | **0.0475**¹ |
+| `RCTD` | 0.8185² | 0.7583³ | 0.9085³ | 0.7525³ | 0.8308³ | 0.9379² | 0.9308 | 0.6880³ | 0.1510³ | 0.0743³ |
+| `Cell2Location` | 0.7748 | 0.7003 | 0.9482² | 0.7487 | 0.8090 | 0.9346 | 0.9311³ | 0.6875 | 0.1481² | 0.0652² |
+| `Stereoscope` | 0.6473 | 0.5934 | 0.9035 | 0.6194 | 0.6897 | 0.7845 | 0.8542 | 0.6624 | 0.2107 | 0.1230 |
+| `MarkerScore` | 0.6975 | 0.6461 | 0.8976 | 0.6536 | 0.7289 | 0.8981 | 0.8600 | 0.6705 | 0.2491 | 0.2034 |
+| `STAMP` | 0.4947 | 0.4948 | 0.6418 | 0.4385 | 0.2700 | 0.7119 | 0.6160 | 0.5373 | 0.3153 | 0.2532 |
 
 #### Dataset 4 — Visium HD CRC ROI 2 ($N = 2,275$ spots, $K = 6$)
 ![Visium HD CRC II](figures_report/fig_visiumHD_CRC_II.png)
 
-| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD | Avg Rank↓ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`SeedTopic+blend`** | 0.7447² | 0.6634⁴ | **0.8941**¹ | 0.5897⁴ | 0.7295⁴ | 0.8361² | 0.9506⁴ | 0.6424⁴ | 0.1766⁴ | 0.1521⁵ | 2.67³ |
-| **`SeedTopic(topic-only)`** | 0.3889⁶ | 0.3219⁶ | 0.7215⁵ | 0.2455⁶ | 0.3476⁶ | 0.7149⁴ | 0.6900⁶ | 0.4789⁶ | 0.3326⁶ | 0.3780⁶ | 5.33⁵ |
-| **`SeedTopic(ref-free)`** | 0.2826⁶ | 0.2876⁶ | 0.6079⁶ | 0.1829⁶ | 0.2393⁶ | 0.5221⁵ | 0.5977⁶ | 0.4055⁶ | 0.3314⁶ | 0.3788⁶ | 5.67⁶ |
-| `FlashDeconv` | 0.7074 | 0.6641³ | 0.7802³ | 0.6010³ | **0.7998**¹ | 0.8117 | 0.9614³ | **0.8654**¹ | 0.1028² | 0.0350² | 3.67 |
-| `RCTD` | 0.7268³ | **0.8736**¹ | 0.6941 | **0.6404**¹ | 0.7715³ | **0.8579**¹ | **0.9693**¹ | 0.6447² | **0.0924**¹ | **0.0326**¹ | **1.67**¹ |
-| `Cell2Location` | **0.7471**¹ | 0.7466² | 0.7934² | 0.6144² | 0.7970² | 0.8352³ | 0.9617² | 0.6445³ | 0.1030³ | 0.0390³ | 2.00² |
-| `Stereoscope` | 0.4712 | 0.3839 | 0.7792 | 0.2905 | 0.3877 | 0.3805 | 0.8420 | 0.5995 | 0.2013 | 0.1181 | 6.00 |
-| `MarkerScore` | 0.5915 | 0.5416 | 0.7474 | 0.4422 | 0.6162 | 0.6867 | 0.9028 | 0.6366 | 0.2626 | 0.2637 | 5.00 |
-| `STAMP` | 0.1309 | 0.1991 | 0.2638 | 0.1226 | 0.0317 | 0.2335 | 0.2024 | 0.2214 | 0.3771 | 0.4151 | 7.00 |
+| Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`SeedTopic+blend`** | 0.7447² | 0.6634⁴ | **0.8941**¹ | 0.5897⁴ | 0.7295⁴ | 0.8361² | 0.9506⁴ | 0.6424⁴ | 0.1766⁴ | 0.1521⁵ |
+| **`SeedTopic(topic-only)`** | 0.3889⁶ | 0.3219⁶ | 0.7215⁵ | 0.2455⁶ | 0.3476⁶ | 0.7149⁴ | 0.6900⁶ | 0.4789⁶ | 0.3326⁶ | 0.3780⁶ |
+| **`SeedTopic(ref-free)`** | 0.2826⁶ | 0.2876⁶ | 0.6079⁶ | 0.1829⁶ | 0.2393⁶ | 0.5221⁵ | 0.5977⁶ | 0.4055⁶ | 0.3314⁶ | 0.3788⁶ |
+| `FlashDeconv` | 0.7074 | 0.6641³ | 0.7802³ | 0.6010³ | **0.7998**¹ | 0.8117 | 0.9614³ | **0.8654**¹ | 0.1028² | 0.0350² |
+| `RCTD` | 0.7268³ | **0.8736**¹ | 0.6941 | **0.6404**¹ | 0.7715³ | **0.8579**¹ | **0.9693**¹ | 0.6447² | **0.0924**¹ | **0.0326**¹ |
+| `Cell2Location` | **0.7471**¹ | 0.7466² | 0.7934² | 0.6144² | 0.7970² | 0.8352³ | 0.9617² | 0.6445³ | 0.1030³ | 0.0390³ |
+| `Stereoscope` | 0.4712 | 0.3839 | 0.7792 | 0.2905 | 0.3877 | 0.3805 | 0.8420 | 0.5995 | 0.2013 | 0.1181 |
+| `MarkerScore` | 0.5915 | 0.5416 | 0.7474 | 0.4422 | 0.6162 | 0.6867 | 0.9028 | 0.6366 | 0.2626 | 0.2637 |
+| `STAMP` | 0.1309 | 0.1991 | 0.2638 | 0.1226 | 0.0317 | 0.2335 | 0.2024 | 0.2214 | 0.3771 | 0.4151 |
 
 ### 2.2 Exhaustive 36-Configuration Settings Sweep & Practical Usage Conditions
 ![Sweep Lift](figures_report/fig2_sweep_lift.png)
