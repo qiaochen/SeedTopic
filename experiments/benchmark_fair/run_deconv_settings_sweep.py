@@ -290,8 +290,10 @@ def run_dataset_sweep(
     out_dir: Path,
     device: str,
     clean: bool,
+    prior_types: list[str] | None = None,
+    shard_tag: str | None = None,
 ) -> dict:
-    """Run all 18 trained configs x 2 smoothing readouts for one dataset."""
+    """Run factorial configs x 2 smoothing readouts for one dataset (optionally sharded by track/prior)."""
     import scanpy as sc
     import torch
 
@@ -300,12 +302,17 @@ def run_dataset_sweep(
     from seededntm.experiment import preprocess_ST
 
     _verify_canonical_assertions()
+    active_priors = prior_types if prior_types else PRIOR_TYPES
 
     ds_out = out_dir / dataset_name
-    if clean and ds_out.exists():
+    if clean and shard_tag is None and ds_out.exists():
         logger.info(f"[{dataset_name}] Cleaning {ds_out}")
         shutil.rmtree(ds_out)
     ds_out.mkdir(parents=True, exist_ok=True)
+    if clean and shard_tag is not None:
+        shard_json = ds_out / f"sweep_results_{shard_tag}.json"
+        if shard_json.exists():
+            shard_json.unlink()
 
     cfg = DATASETS[dataset_name]
     processed_dir = cfg["processed_dir"]
@@ -392,7 +399,7 @@ def run_dataset_sweep(
         # Base representation (idf_lev_seed_spec) depends only on (X_counts, seeds)
         rep_base = compute_representation(X_counts, var_names, seeds, SEEDTOPIC_CONFIG["representation"], K)
 
-        for prior_type in PRIOR_TYPES:
+        for prior_type in active_priors:
             for sgcn_alpha in SGCN_ALPHAS:
                 rep_in = apply_sgcn(rep_base, W_knn, sgcn_alpha)
                 for n_bg in N_BG_VALUES:
@@ -521,7 +528,8 @@ def run_dataset_sweep(
                     gc.collect()
 
     payload = {"provenance": provenance, "results": results_rows}
-    out_json = ds_out / "sweep_results.json"
+    out_name = f"sweep_results_{shard_tag}.json" if shard_tag else "sweep_results.json"
+    out_json = ds_out / out_name
     with open(out_json, "w") as f:
         json.dump(payload, f, indent=2)
     logger.info(f"=== [{dataset_name}] Saved {len(results_rows)} rows to {out_json} ===")
@@ -532,12 +540,19 @@ def summarize_sweep(out_dir: Path) -> None:
     """Build full 10-metric per-dataset tables and cross-dataset average-rank leaderboards."""
     all_rows: list[dict] = []
     for ds in DATASET_ORDER:
-        p = out_dir / ds / "sweep_results.json"
-        if not p.exists():
-            logger.warning(f"Missing {p}; skipping {ds}")
+        ds_dir = out_dir / ds
+        full_p = ds_dir / "sweep_results.json"
+        shard_ps = sorted(ds_dir.glob("sweep_results_*.json")) if ds_dir.exists() else []
+        if full_p.exists():
+            with open(full_p) as f:
+                all_rows.extend(json.load(f)["results"])
+        elif shard_ps:
+            for sp in shard_ps:
+                with open(sp) as f:
+                    all_rows.extend(json.load(f)["results"])
+        else:
+            logger.warning(f"Missing sweep results in {ds_dir}; skipping {ds}")
             continue
-        with open(p) as f:
-            all_rows.extend(json.load(f)["results"])
 
     if not all_rows:
         raise FileNotFoundError(f"No sweep_results.json files found under {out_dir}")
@@ -640,6 +655,18 @@ def main() -> None:
         choices=["ref_based", "ref_free", "both"],
         help="Seed tracks to run (ref_based runs both topic-only and hybrid blend)",
     )
+    parser.add_argument(
+        "--prior-types",
+        nargs="+",
+        default=None,
+        choices=PRIOR_TYPES,
+        help="Optional subset of prior types to run (for sharded parallel execution)",
+    )
+    parser.add_argument(
+        "--shard-tag",
+        default=None,
+        help="Optional shard suffix so parallel jobs write sweep_results_<tag>.json without colliding",
+    )
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT_DIR, help="Output directory")
     parser.add_argument("--device", default="cuda:0", help="Torch device (default: cuda:0)")
     parser.add_argument("--clean", action="store_true", help="Delete cached outputs for target dataset(s) first")
@@ -654,7 +681,15 @@ def main() -> None:
     datasets = DATASET_ORDER if args.dataset == "all" else [args.dataset]
 
     for ds in datasets:
-        run_dataset_sweep(ds, tracks=tracks, out_dir=args.out, device=args.device, clean=args.clean)
+        run_dataset_sweep(
+            ds,
+            tracks=tracks,
+            out_dir=args.out,
+            device=args.device,
+            clean=args.clean,
+            prior_types=args.prior_types,
+            shard_tag=args.shard_tag,
+        )
 
     if args.dataset == "all":
         summarize_sweep(args.out)
