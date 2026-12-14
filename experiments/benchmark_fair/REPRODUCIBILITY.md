@@ -39,7 +39,7 @@
 |---|---|---:|---:|---|---:|
 | `seedtopic` *(ref-based topic-only)* | `log1p_mean` | `0.2` | `0` ($K$) | `False` | `6.42` (#1) |
 | `seedtopic_blend` *(hybrid + NNLS)* | `log1p_mean` | `0.2` | `3` ($K+3$, `bg_logit="auto"`) | `False` | `6.92` (#1) |
-| `seedtopic_reffree` *(Leiden + LLM)* | `log1p_mean` | `0.0` | `0` ($K$) | `False` | `6.75` (#1) |
+| `seedtopic_reffree` *(Agent v4.1)* | `log1p_mean` | `0.0` | `0` ($K$) | `False` | `6.75` (#1) |
 
 ### Canonical Ref-Based Hybrid Parameters (`dslevel_entgate`, Immutable)
 When a scRNA-seq reference is available (non-missing cell types), the default ref-based enhancement is the **dataset-level entropy-gated NNLS post-hoc blend** (`docs/DSLEVEL_POSTHOC_BLEND.md`):
@@ -94,7 +94,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 | STAMP | 0.367 | 0.534 | 0.400 | 0.301 | 0.265 | 0.543 | 0.594 | 0.484 | 0.282 | 0.285 |
 | **SeedTopic+blend** | **0.644** | **0.689** | **0.621** | **0.533** | **0.704** | **0.666** | **0.731** | **0.572** | **0.310** | **0.387** |
 | **SeedTopic(topic-only)** | **0.605** | **0.633** | **0.598** | **0.473** | **0.661** | **0.637** | **0.701** | **0.555** | **0.307** | **0.380** |
-| **SeedTopic(ref-free)** | **0.430** | **0.430** | **0.441** | **0.363** | **0.520** | **0.496** | **0.573** | **0.458** | **0.305** | **0.375** |
+| **SeedTopic(ref-free)** | **0.478** | **0.499** | **0.514** | **0.417** | **0.590** | **0.566** | **0.663** | **0.521** | **0.302** | **0.371** |
 
 ### `xenium_BC` (`n = 159,226` cells, \(K = 19\))
 | Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
@@ -107,7 +107,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 | STAMP | 0.398 | 0.446 | 0.533 | 0.606 | 0.300 | 0.529 | 0.520 | 0.331 | 0.191 | 0.398 |
 | **SeedTopic+blend** | **0.639** | **0.676** | **0.761** | **0.686** | **0.609** | **0.800** | **0.731** | **0.371** | **0.190** | **0.425** |
 | **SeedTopic(topic-only)** | **0.608** | **0.604** | **0.788** | **0.645** | **0.560** | **0.751** | **0.678** | **0.364** | **0.190** | **0.419** |
-| **SeedTopic(ref-free)** | **0.537** | **0.528** | **0.703** | **0.632** | **0.480** | **0.639** | **0.653** | **0.359** | **0.187** | **0.405** |
+| **SeedTopic(ref-free)** | **0.550** | **0.529** | **0.706** | **0.640** | **0.519** | **0.644** | **0.638** | **0.358** | **0.189** | **0.413** |
 
 ### `visiumHD_CRC_I` (`n = 2,580` spots, \(K = 5\))
 | Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
@@ -120,7 +120,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 | STAMP | 0.495 | 0.495 | 0.642 | 0.439 | 0.270 | 0.712 | 0.616 | 0.537 | 0.315 | 0.253 |
 | **SeedTopic+blend** | **0.846** | **0.791** | **0.949** | **0.796** | **0.864** | **0.951** | **0.948** | **0.690** | **0.176** | **0.127** |
 | **SeedTopic(topic-only)** | **0.583** | **0.539** | **0.906** | **0.581** | **0.571** | **0.857** | **0.745** | **0.600** | **0.303** | **0.269** |
-| **SeedTopic(ref-free)** | **0.569** | **0.534** | **0.791** | **0.578** | **0.565** | **0.745** | **0.756** | **0.586** | **0.294** | **0.257** |
+| **SeedTopic(ref-free)** | **0.622** | **0.564** | **0.861** | **0.624** | **0.656** | **0.875** | **0.799** | **0.609** | **0.287** | **0.252** |
 
 ### `visiumHD_CRC_II` (`n = 2,275` spots, \(K = 6\))
 | Method | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
@@ -133,7 +133,7 @@ Source: `experiments/benchmark_fair/fair_benchmark_correct_metrics.json` (all 9 
 | STAMP | 0.131 | 0.199 | 0.264 | 0.123 | 0.032 | 0.234 | 0.202 | 0.221 | 0.377 | 0.415 |
 | **SeedTopic+blend** | **0.745** | **0.663** | **0.894** | **0.590** | **0.730** | **0.836** | **0.951** | **0.642** | **0.177** | **0.152** |
 | **SeedTopic(topic-only)** | **0.389** | **0.322** | **0.722** | **0.246** | **0.348** | **0.715** | **0.690** | **0.479** | **0.333** | **0.378** |
-| **SeedTopic(ref-free)** | **0.283** | **0.288** | **0.608** | **0.183** | **0.239** | **0.522** | **0.598** | **0.406** | **0.331** | **0.379** |
+| **SeedTopic(ref-free)** | **0.352** | **0.298** | **0.710** | **0.212** | **0.285** | **0.632** | **0.560** | **0.435** | **0.334** | **0.380** |
 
 ---
 
@@ -162,8 +162,10 @@ bash experiments/benchmark_fair/copy_raw_data.sh
 micromamba activate seededntm
 python experiments/benchmark_fair/preprocess_data.py --all
 
-# 1b. (Optional) Regenerate reference-free silver seeds (Leiden + LLM marker agent)
-python experiments/run_reffree_v2.py --dataset all
+# 1b. (Optional) Regenerate reference-free seeds using the default Autonomous Seed Agent v4.1
+python experiments/reffree_seed_agent/seed_agent.py --dataset all
+# Promoted to experiments/benchmark_fair/data/processed/{dataset}/seeds_leiden_chatgpt.json
+# (or call st.derive_reffree_seeds(adata, target_types, tissue_desc) in Python)
 ```
 
 ### Stage 2: Universal Representation & Prior Ablation (36 Runs)

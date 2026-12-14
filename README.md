@@ -2,12 +2,15 @@
 
 **Knowledge-informed Negative Binomial neural topic modeling for spatial transcriptomics — unified across cell typing, spot deconvolution, spatial cell–cell communication (CCC), spatial gene programs, and intracellular signaling pathway activity.**
 
-Unlike fully unsupervised topic models whose latent topics are difficult to align or interpret, **SeedTopic** incorporates domain prior knowledge through **topic seeds** (cell-type markers, ligand–receptor pathway pairs, MSigDB Hallmarks, or PROGENy target genes). The exact same canonical model architecture and hyperparameters power **four spatial biology tasks**:
+Unlike fully unsupervised topic models whose latent topics are difficult to align or interpret, **SeedTopic** incorporates domain prior knowledge through **topic seeds** (cell-type markers, ligand–receptor pathway pairs, MSigDB Hallmarks, or PROGENy target genes). The exact same canonical Negative Binomial model architecture and hyperparameters power **four spatial biology workflows**:
 
-1. **Spatial Cell Typing & Deconvolution** (reference-based topic-only: `log1p_mean` prior + gentle `sgcn=0.2`, `K` topics; reference-based hybrid `dslevel_entgate` blend: `log1p_mean` prior + `sgcn=0.2` + `K+3` unseeded topics; reference-free Leiden + LLM seeds: `log1p_mean` prior, `K` topics — defined in `DECONV_MODE_DEFAULTS` in `experiments/benchmark_fair/run_fair_benchmark.py`).
-2. **Spatial Cell–Cell Communication (CCC)** by changing only the input document from a single cell to a **directed spatial cell pair** \(x_{ij} = [L_i ; R_j]\), driving both patient-replicated differential CCC (`seedtopic_mclr`) and communication-aware spatial niches (`Harmonics`).
-3. **Spatial Gene Program Discovery (MSigDB Hallmarks)** using $K + 3$ topics (3 unseeded background topics), 1-hop per-slide $k=6$ SGCN input aggregation, parameter-free `bg_logit=auto`, and exposure-ready readout modes (`proportion`, `bg_normalized`, `auto`).
-4. **Intracellular Signaling Pathway Activity (PROGENy 14 Pathways)** using the exact same universal $K + 3$ spatial formulation with zero pathway-specific tuning.
+| Capability | Biological Task | Modes / Variants | Key Entry Points |
+|---|---|---|---|
+| **1. Spatial Cell Typing & Deconvolution** | Per-spot / per-cell cell-type proportion estimation across Visium, Visium HD, and Xenium | **3 Modes:** (a) Ref-based (`seedtopic`), (b) Ref-based Hybrid (`seedtopic_blend` + `dslevel_entgate` NNLS), (c) Ref-free (`seedtopic_reffree`) | `st.fit_celltypes()`, `st.blend_with_reference()` |
+| **1b. Autonomous Reference-Free Seed Agent (v4.1)** | Fully automated seed derivation from raw spatial counts + target cell-type names (zero scRNA-seq reference) | Auto-selects **Regime A** (targeted panels `≤ 600` genes: Leiden over-clustering, LLM cluster assignment & merging, grouped DE) or **Regime B** (whole-transcriptome `> 600` genes: multi-res Leiden, canonical anchors, margin-purified expansion, cross-lineage de-contamination & Critic QC) | `st.derive_reffree_seeds()`, `experiments/reffree_seed_agent/seed_agent.py` |
+| **2. Spatial Cell–Cell Communication (CCC) & Niches** | Directed spatial ligand–receptor communication, patient-replicated differential CCC, and communication-aware spatial niches | Directed edge documents $x_{ij} = [L_i; R_j]$ $\to$ `seedtopic_mclr` Empirical Bayes differential test + `2P` directional Harmonics niche discovery | `st.fit_spatial_ccc()`, `st.differential_ccc()`, `st.build_niche_profiles()`, `st.run_harmonics()` |
+| **3. Spatial Gene Program Discovery** | Multi-program spatial transcriptional state inference (e.g., MSigDB Hallmarks) robust to sparse counts & incomplete seeds | Universal $K + 3$ topics (3 unseeded background topics), per-slide 1-hop SGCN, `bg_logit="auto"`, and `proportion` / `bg_normalized` / `auto` readouts | `fit_kb_and_readouts()`, `compute_seedtopic_readout()` |
+| **4. Intracellular Signaling Pathway Activity** | Causal & clinical pathway activity inference (e.g., PROGENy 14 pathways) across tumor/normal and perturbation contrasts | Exact same universal $K + 3$ spatial formulation with zero pathway-specific tuning | `fit_kb_and_readouts()`, `compute_seedtopic_readout()` |
 
 ![SeedTopic](resources/SeedTopic.png)
 
@@ -65,7 +68,9 @@ props_ref, ct_names = st.fit_celltypes(adata, seeds_ref, mode="seedtopic", devic
 theta_for_blend, _ = st.fit_celltypes(adata, seeds_ref, mode="seedtopic_blend", device="cuda:0")
 props_blend, diag = st.blend_with_reference(adata, adata_ref, "Cluster", seeds_ref, theta_for_blend)
 
-# 3. Ref-free SeedTopic (log1p_mean prior, sgcn=0.0, K topics, unsupervised silver seeds)
+# 3. Ref-free SeedTopic (log1p_mean prior, sgcn=0.0, K topics, default Agent v4.1 seeds)
+#    Derive directly on any new tissue with zero scRNA-seq reference:
+#    seeds_reffree, trace = st.derive_reffree_seeds(adata, target_types, tissue_desc="Human NPC Visium")
 props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffree", device="cuda:0")
 ```
 
@@ -74,7 +79,55 @@ props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffre
 |---|---|---|---|
 | **Ref-based** | `log1p_mean`, `sgcn=0.2`, `K` topics | Wilcoxon DE top-20 genes per cell type from scRNA-seq reference | `st.fit_celltypes(adata, seeds_ref, mode="seedtopic")` |
 | **Ref-based Hybrid** | `log1p_mean`, `sgcn=0.2`, `K+3` topics + `dslevel_entgate` NNLS | Same ref-based seeds + entropy-gated reference NNLS blend | `st.fit_celltypes(..., mode="seedtopic_blend")` + `st.blend_with_reference(...)` |
-| **Ref-free** | `log1p_mean`, `sgcn=0.0`, `K` topics | Unsupervised Leiden clustering + LLM marker agent (`SilverSeedPipeline`) | `st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffree")` |
+| **Ref-free** | `log1p_mean`, `sgcn=0.0`, `K` topics | **Autonomous Reference-Free Seed Agent v4.1** (`st.derive_reffree_seeds()`) | `st.derive_reffree_seeds(...)` → `st.fit_celltypes(..., mode="seedtopic_reffree")` |
+
+### 2.1 Configuring & Running the Autonomous Reference-Free Seed Agent (v4.1)
+
+When no matched scRNA-seq reference or curated marker list is available, **Seed Agent v4.1** derives clean, non-collapsed, 20-gene-per-type seeds using **only** `adata` (raw spatial counts), `target_types`, and a short `tissue_desc`.
+
+**1. LLM Configuration (Environment Variables or Default):**
+Set your Azure OpenAI Responses API credentials in `.env` or your shell (if omitted, `seed_agent.py` falls back to its configured defaults):
+```bash
+export AZURE_OPENAI_ENDPOINT="https://<your-resource>.cognitiveservices.azure.com/openai/responses?api-version=2025-04-01-preview"
+export AZURE_OPENAI_API_KEY="<your-api-key>"
+export AZURE_OPENAI_DEPLOYMENT="gpt-4o-2"   # or your deployed model name
+```
+
+**2. Fully Automated Two-Regime Pipeline (Auto-Selected by Gene Panel Size):**
+- **Regime A — Targeted Single-Cell Panels (`adata.n_vars <= 600`, e.g., Xenium / CosMx / MERFISH):**
+  1. Auto-tuned Leiden over-clustering (`n_clusters >= 1.8 * K`) + per-cluster Wilcoxon DE candidate gene finding.
+  2. Two-pass LLM cluster-to-type assignment & cluster merging (maps and merges sub-clusters into all $K$ target cell types without collapse).
+  3. Grouped one-vs-rest Wilcoxon DE across merged cell types + anchor-purified recovery for rare/hybrid cell types.
+  4. LLM Critic biological QC & anti-collapse verification.
+- **Regime B — Whole-Transcriptome Spatial Data (`adata.n_vars > 600`, e.g., Visium / Visium HD):**
+  1. Multi-resolution Leiden clustering (`res=0.6, 1.5`) + Wilcoxon DE dataset exploration.
+  2. Organ-agnostic LLM canonical lineage anchor proposal (restricted strictly to `adata.var_names`).
+  3. Margin-purified spatial spot expansion (isolates rare/dispersed types even inside mixed multi-cellular spots).
+  4. Cross-lineage specificity de-contamination (removes bystander stromal/tumor bleed) + $K \times K$ diagonal-dominance audit & LLM Critic surgical refinement.
+
+**3. Python & CLI Usage:**
+```python
+import scanpy as sc
+import seedtopic_api as st
+
+adata = sc.read_h5ad("experiments/benchmark_fair/data/processed/visium_NPC/spatial_adata.h5ad")
+target_types = ["B", "Myeloid", "T", "Treg", "fibroblast", "normal", "tumor"]
+tissue_desc = "Human nasopharyngeal carcinoma tumor microenvironment (10x Visium)"
+
+# Fully automated seed derivation (zero scRNA-seq reference)
+seeds_reffree, trace = st.derive_reffree_seeds(
+    adata, target_types=target_types, tissue_desc=tissue_desc, top_n_genes=20, seed=0
+)
+
+# Run SeedTopic in reference-free mode
+props_reffree, ct_names = st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffree", device="cuda:0")
+```
+```bash
+# Or run via CLI across all 4 benchmark datasets (CPU-only, writes validated seeds JSON)
+micromamba run -n seededntm python experiments/reffree_seed_agent/seed_agent.py --all
+micromamba run -n seededntm python experiments/reffree_seed_agent/seed_agent.py --dataset xenium_BC
+```
+Across all 4 canonical benchmarks, Agent v4.1 improves reference-free SeedTopic over legacy Leiden-ChatGPT on **4/4 datasets** (`+0.013` to `+0.070 F1`, `+0.006` to `+0.130 AUPRC`) and outperforms unsupervised `STAMP` by `+0.11` to `+0.22 F1` with direct named cell types.
 
 ---
 
@@ -91,8 +144,12 @@ theta_edges, info = st.fit_spatial_ccc(L, R, src, dst, feature_names, pathway_se
 # 2. Branch 3A — Patient-level differential CCC (mCLR + Empirical Bayes t-test)
 pw_df = st.differential_ccc(theta_edges, edge_patients, ctrl_patients, case_patients, pathway_names)
 
-# 3. Branch 3B — Directional 2P per-cell niche profiles [send ; recv] for Harmonics
+# 3. Branch 3B — Directional 2P per-cell niche profiles [send ; recv] -> Harmonics niche discovery
 niche_profiles = st.build_niche_profiles(src, dst, edge_rates, n_cells=N)
+niche_labels, diag = st.run_harmonics(
+    features=niche_profiles, cell_type=cell_types, coords=coords,
+    sample=samples, condition=conditions, ctrl="NR", case="R",
+)
 ```
 
 ---

@@ -32,6 +32,7 @@ PPTX_OUT = BENCH_DIR / "SeedTopic_Deconvolution_Report.pptx"
 
 SWEEP_CSV = BENCH_DIR / "results_deconv_settings_sweep" / "all_results_flat.csv"
 GOLDEN_JSON = BENCH_DIR / "fair_benchmark_correct_metrics.json"
+AGENT_V41_JSON = BENCH_DIR.parent / "reffree_seed_agent" / "results" / "all_results.json"
 
 # ---------------------------------------------------------------------------
 # Styling & Palette (matches build_study_pptx.py)
@@ -105,9 +106,16 @@ def load_merged_benchmark() -> tuple[pd.DataFrame, pd.DataFrame]:
                 row[m] = float(r["metrics"][m])
             rows.append(row)
 
-    # Updated SeedTopic mode winners from exhaustive 4-dataset sweep
+    # Updated SeedTopic mode winners from exhaustive 4-dataset sweep + Agent v4.1 ref-free
+    agent_v41 = json.loads(AGENT_V41_JSON.read_text()) if AGENT_V41_JSON.exists() else {}
     for ds, _ in DATASETS:
         for label, (mode_key, setting) in MODE_WINNERS.items():
+            if label == "SeedTopic(ref-free)" and ds in agent_v41:
+                row = {"dataset": ds, "method": label}
+                for m in ALL_METRICS:
+                    row[m] = float(agent_v41[ds]["metrics"][m])
+                rows.append(row)
+                continue
             sub = sweep_df[
                 (sweep_df["dataset"] == ds)
                 & (sweep_df["mode"] == mode_key)
@@ -121,6 +129,59 @@ def load_merged_benchmark() -> tuple[pd.DataFrame, pd.DataFrame]:
             rows.append(row)
 
     return pd.DataFrame(rows), sweep_df
+
+
+def plot_agent_v41_gain(sweep_df: pd.DataFrame) -> Path:
+    """Bar chart comparing Legacy Leiden-ChatGPT vs. Agent v4.1 ref-free seeds across 4 datasets."""
+    agent_v41 = json.loads(AGENT_V41_JSON.read_text())
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.1), dpi=300)
+    ds_short = ["Visium\nNPC", "Xenium\nBC", "Visium HD\nCRC I", "Visium HD\nCRC II"]
+    x = np.arange(len(DATASETS))
+    w = 0.35
+
+    for ax, metric in zip(axes, PRIMARY_METRICS):
+        legacy_vals, v41_vals = [], []
+        for ds, _ in DATASETS:
+            sub = sweep_df[
+                (sweep_df["dataset"] == ds)
+                & (sweep_df["mode"] == "seedtopic_reffree")
+                & (sweep_df["setting"] == "log1p_mean|sgcn=0.0|bg=0|sm=0")
+            ]
+            legacy_vals.append(float(sub.iloc[0][metric]))
+            v41_vals.append(float(agent_v41[ds]["metrics"][metric]))
+
+        b1 = ax.bar(x - w / 2, legacy_vals, width=w, color="#94A3B8", label="Legacy Leiden-ChatGPT", edgecolor="white")
+        b2 = ax.bar(x + w / 2, v41_vals, width=w, color="#007A7A", label="Agent v4.1 (Default)", edgecolor="white")
+
+        for xi, (lv, nv) in enumerate(zip(legacy_vals, v41_vals)):
+            delta = nv - lv
+            ax.text(
+                xi + w / 2, nv + 0.015, f"{nv:.3f}\n({delta:+.3f})",
+                ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#0F766E"
+            )
+            ax.text(
+                xi - w / 2, lv + 0.012, f"{lv:.3f}",
+                ha="center", va="bottom", fontsize=7.0, color="#475569"
+            )
+
+        ax.set_title(metric, fontsize=11, fontweight="bold", color="#1B365D")
+        ax.set_xticks(x)
+        ax.set_xticklabels(ds_short, fontsize=8.5)
+        ax.set_ylim(0, min(1.08, max(v41_vals) + 0.16))
+        ax.grid(axis="y", linestyle="--", alpha=0.35)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+
+    axes[0].legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=8.0)
+    fig.suptitle(
+        "Reference-Free SeedTopic: Legacy Leiden-ChatGPT vs. Autonomous Agent v4.1 (4/4 Datasets Improved)",
+        fontsize=12, fontweight="bold", color="#1B365D", y=0.99,
+    )
+    plt.tight_layout(rect=[0, 0, 1, 0.94])
+    out = FIG_DIR / "fig_agent_v41_gain.png"
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -347,7 +408,7 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
     p3 = tf.add_paragraph()
     p3.text = (
         "Datasets: Visium NPC (K=7) | Xenium BC (159k cells, K=19) | Visium HD CRC I (K=5) | Visium HD CRC II (K=6)\n"
-        "SeedTopic Modes: Ref-based Hybrid (SeedTopic+blend) | Ref-based Topic-Only | Ref-free (Leiden + LLM)\n"
+        "SeedTopic Modes: Ref-based Hybrid (SeedTopic+blend) | Ref-based Topic-Only | Ref-free (Autonomous Agent v4.1)\n"
         "Zero modifications to core seededntm/ — 100% canonical Negative Binomial SVI hyperparameters"
     )
     p3.font.size = Pt(13)
@@ -386,7 +447,7 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
         s3, 0.5, 5.55, 12.3, 1.7,
         [
             "SeedTopic+blend ranks #1 on Visium HD CRC I (F1=0.8458, AMI=0.7962, ARI=0.8637), #2 on Visium NPC (F1=0.6438, beating FlashDeconv/RCTD/Cell2Location), #2 on Visium HD CRC II (F1=0.7447, matching #1 Cell2Location 0.7471), and #2 on Xenium BC (AUPRC=0.7999 #1 overall).",
-            "SeedTopic (ref-free) outperforms unsupervised STAMP by +0.05 to +0.15 F1 across all 4 datasets with direct named cell-type predictions (no Hungarian matching).",
+            "SeedTopic (ref-free, Agent v4.1) outperforms unsupervised STAMP by +0.10 to +0.20 F1 across all 4 datasets with direct named cell-type predictions — and even exceeds ref-based SeedTopic(topic-only) on Visium HD CRC I (F1=0.6220 vs 0.5825, AUPRC=0.8754 vs 0.8573).",
         ],
         font_size=11.5,
     )
@@ -404,11 +465,29 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
         font_size=11.5,
     )
 
-    # Slides 5-8: One Per-Dataset Slide (Figure + Full 10-Metric Table with Top-3 & Swapped Per-Mode Ranks)
+    # Slide 5: Autonomous Reference-Free Seed-Derivation Agent (v4.1)
+    s5 = prs.slides.add_slide(blank)
+    add_header(
+        s5,
+        "4. Default Reference-Free Seed Agent (v4.1): Performance Gains",
+        "100% reference-free (spatial counts + target type names + tissue context) — beats legacy Leiden-ChatGPT on 4/4 datasets",
+    )
+    s5.shapes.add_picture(str(figs["agent_v41"]), Inches(0.45), Inches(1.05), width=Inches(12.4))
+    add_bullets(
+        s5, 0.5, 5.15, 12.3, 2.0,
+        [
+            "Two-regime architecture (0 modifications to seededntm/): Regime A (targeted panels, n_vars <= 600) uses Leiden over-clustering + two-pass LLM annotation + grouped Wilcoxon DE; Regime B (whole-transcriptome, n_vars > 600) uses organ-agnostic LLM canonical anchors -> margin-purified spot expansion -> cross-lineage de-contamination -> KxK Critic QC.",
+            "Universal gains across all 4 benchmarks: Visium NPC F1 +0.0487 (0.4295 -> 0.4782, AUPRC +0.0699); Visium HD CRC I F1 +0.0530 (0.5690 -> 0.6220, AUPRC +0.1301 -> 0.8754); Visium HD CRC II F1 +0.0697 (0.2826 -> 0.3523, AUPRC +0.1098); Xenium BC F1 +0.0126 (0.5370 -> 0.5496, ARI +0.0385).",
+            "Available directly via st.derive_reffree_seeds(adata, target_types, tissue_desc) in seedtopic_api.py.",
+        ],
+        font_size=11.0,
+    )
+
+    # Slides 6-9: One Per-Dataset Slide (Figure + Full 10-Metric Table with Top-3 & Swapped Per-Mode Ranks)
     sup_map = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
     lower = {"RMSE", "JSD"}
 
-    for idx, (ds_key, ds_title) in enumerate(DATASETS, start=4):
+    for idx, (ds_key, ds_title) in enumerate(DATASETS, start=5):
         sl = prs.slides.add_slide(blank)
         add_header(sl, f"{idx}. Dataset Breakdown — {ds_title}", "Top-3 external ranks (vs SeedTopic+blend) & swapped per-mode SeedTopic ranks (out of 7)")
         sl.shapes.add_picture(str(figs[ds_key]), Inches(0.35), Inches(0.95), width=Inches(12.6))
@@ -444,10 +523,22 @@ def main() -> None:
     figs = {
         "overview": plot_cross_dataset_overview(bench_df),
         "sweep": plot_sweep_improvement(sweep_df),
+        "agent_v41": plot_agent_v41_gain(sweep_df),
     }
     for ds_key, ds_title in DATASETS:
         figs[ds_key] = plot_dataset_detail(bench_df, ds_key, ds_title)
     build_deck(bench_df, sweep_df, figs)
+
+    # Print exact swapped-rank Markdown rows for SeedTopic(ref-free) (Agent v4.1)
+    sup_map = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+    lower = {"RMSE", "JSD"}
+    print("\n--- Exact Swapped-Rank Markdown Rows for SeedTopic(ref-free) (Agent v4.1) ---")
+    for ds_key, _ in DATASETS:
+        sub = bench_df[bench_df["dataset"] == ds_key].set_index("method")
+        ms = ["SeedTopic(ref-free)"] + EXT_BASELINES
+        r7 = pd.DataFrame({m: sub.loc[ms, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=ms)
+        cells = [f"{sub.loc['SeedTopic(ref-free)', k]:.4f}{str(int(r7.loc['SeedTopic(ref-free)', k])).translate(sup_map)}" for k in ALL_METRICS]
+        print(f"{ds_key}: | **SeedTopic(ref-free)** *(swapped rank)* | " + " | ".join(cells) + " |")
 
 
 if __name__ == "__main__":

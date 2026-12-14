@@ -28,6 +28,71 @@ def _ordered_topic_names(seeds: dict[str, dict[str, Any]]) -> list[str]:
     return names
 
 
+def derive_reffree_seeds(
+    adata,
+    target_types: list[str],
+    tissue_desc: str,
+    top_n_genes: int = 20,
+    seed: int = 0,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """Derive reference-free cell-type seed genes using the default Seed-Derivation Agent (v4.1).
+
+    100% reference-free (uses only `adata` raw counts, target cell-type names, and tissue context):
+      - Targeted single-cell panels (`n_vars <= 600`): auto-tuned Leiden over-clustering ->
+        two-pass LLM cluster-to-type annotation -> grouped Wilcoxon DE + anchor recovery.
+      - Whole-transcriptome spatial data (`n_vars > 600`): multi-res Leiden context ->
+        organ-agnostic LLM canonical anchors -> margin-purified spot expansion ->
+        cross-lineage de-contamination -> KxK diagnostic audit & LLM Critic QC.
+
+    Returns `(seeds_dict, trace_dict)` ready for `fit_celltypes(adata, seeds_dict, mode="seedtopic_reffree")`.
+    """
+    from experiments.reffree_seed_agent import seed_agent as sa
+
+    var_names = [str(g) for g in adata.var_names]
+    var_set = set(var_names)
+
+    if adata.n_vars <= 600:
+        refined_seeds, trace = sa.run_targeted_panel_pipeline(
+            adata=adata,
+            target_types=list(target_types),
+            tissue_desc=tissue_desc,
+            top_n_genes=top_n_genes,
+            seed=seed,
+        )
+    else:
+        cluster_de = sa.explore_multires_leiden_wt(adata, resolutions=(0.6, 1.5), seed=seed)
+        anchor_info = sa.propose_anchors_wt(list(target_types), tissue_desc, var_names, cluster_de)
+        X_log = sa.compute_log1p_cp10k(adata)
+        init_seeds, cand_tables, diag_before, purified_masks = sa.expand_and_purify_seeds(
+            X_log=X_log, var_names=var_names, target_types=list(target_types),
+            anchor_info=anchor_info, top_n_genes=top_n_genes,
+        )
+        warnings_before, summary_before = sa.build_diagnostic_report(
+            list(target_types), init_seeds, diag_before, anchor_info
+        )
+        refined_seeds, critic_log = sa.critic_refine_seeds(
+            target_types=list(target_types), tissue_desc=tissue_desc,
+            seeds=init_seeds, candidate_tables=cand_tables,
+            warnings_list=warnings_before, var_set=var_set, top_n_genes=top_n_genes,
+        )
+        purified_means = np.vstack([X_log[purified_masks[ct]].mean(axis=0) for ct in target_types])
+        diag_after = sa.compute_diagnostic_matrix(purified_means, var_names, list(target_types), refined_seeds)
+        _, summary_after = sa.build_diagnostic_report(list(target_types), refined_seeds, diag_after, anchor_info)
+        trace = {
+            "agent_version": "v4.1",
+            "regime": "B_whole_transcriptome_anchor_purified",
+            "diagnostics_before": summary_before,
+            "diagnostics_after": summary_after,
+            "critic_edits": critic_log,
+        }
+
+    seeds_dict = {
+        ct: {"features": refined_seeds[ct], "topic_index": idx}
+        for idx, ct in enumerate(target_types)
+    }
+    return seeds_dict, trace
+
+
 def fit_celltypes(
     adata,
     seeds: dict[str, dict[str, Any]] | str | Path,

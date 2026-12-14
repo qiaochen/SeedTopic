@@ -3,7 +3,7 @@
 > **Executive Summary:** Using the exact same canonical Negative Binomial SeedTopic model (`CANONICAL_ST`, zero modifications to `seededntm/`) across **4 canonical spatial transcriptomics datasets spanning 3 platforms** (`Visium NPC`, `Xenium Breast Cancer` 159k cells, `Visium HD CRC ROI 1`, `Visium HD CRC ROI 2`) and **9 methods** evaluated on identical raw-count inputs (`spatial_adata.h5ad`) and identical spot sets, an exhaustive **36-configuration factorial sweep (432 evaluations)** cut SeedTopic's cross-dataset average rank roughly **in half** across every mode (`seedtopic` `14.25 → 6.42`, `seedtopic_blend` `15.08 → 6.92`, `seedtopic_reffree` `14.08 → 6.75`). With the updated universal mode defaults (`DECONV_MODE_DEFAULTS`):
 > - **`SeedTopic+blend` (Ref-based Hybrid)** ranks **#1 on 7/10 metrics** on `Visium HD CRC ROI 1` (`F1 = 0.8458¹`, `Precision = 0.7909¹`, `Recall = 0.9490¹`, `AMI = 0.7962¹`, `ARI = 0.8637¹`, `AUPRC = 0.9511¹`, `Pearson = 0.9484¹`), **#1 in `AUPRC` (`0.7999¹`) & #2 in `F1`/`AMI`** on `Xenium BC`, **#1 in `ARI` (`0.7036¹`) & #2 in `F1`/`AMI`** on `Visium NPC` (`F1 = 0.6438²`), and **#1 in `Recall` (`0.8941¹`) & #2 in `F1`/`AUPRC`** on `Visium HD CRC ROI 2` (`F1 = 0.7447²`, `AUPRC = 0.8361²`).
 > - **`SeedTopic(topic-only)` (Ref-based Seeds Only, zero NNLS regression)** ranks **#2 in `F1`/`AMI`/`ARI`** on both `Xenium BC` (`F1 = 0.6080²`, `AMI = 0.6448²`, beating `FlashDeconv`, `Cell2Location`, `Stereoscope`, `MarkerScore`, `STAMP`) and `Visium NPC` (`F1 = 0.6049²`, `AMI = 0.4733²`, `+0.133 F1` over legacy default).
-> - **`SeedTopic(ref-free)` (Unsupervised Leiden + LLM Seeds, zero scRNA-seq reference)** outperforms unsupervised `STAMP` on **4 / 4 datasets** with direct named cell-type predictions (no Hungarian matching), beats reference-based `RCTD` on `Visium NPC` (`F1 = 0.4295⁵` vs. `0.3060`) and reference-based `Stereoscope`/`MarkerScore` on `Xenium BC` (`F1 = 0.5370⁴` vs. `0.5232`/`0.5193`), and improves `AUPRC` on **4 / 4 datasets** (`+0.008` to `+0.145`).
+> - **`SeedTopic(ref-free)` (Autonomous Seed-Derivation Agent v4.1, zero scRNA-seq reference)** outperforms unsupervised `STAMP` on **4 / 4 datasets** (`+0.11` to `+0.22 F1`, direct named cell-type predictions, no Hungarian matching), beats legacy Leiden-ChatGPT on **4 / 4 datasets** (`+0.013` to `+0.070 F1`, `+0.006` to `+0.130 AUPRC`), ranks **#2 in `ARI`** on both `Visium NPC` (`0.5895²`) and `Xenium BC` (`0.5186²`), and **exceeds reference-based `SeedTopic(topic-only)`** on `Visium HD CRC ROI 1` (`F1 = 0.6220` vs. `0.5825`, `AUPRC = 0.8754` vs. `0.8573`).
 
 ---
 
@@ -28,13 +28,13 @@ Selected strictly by **cross-dataset average rank** across all 4 canonical datas
 |---|---|---:|---:|---|---:|---:|
 | **`SeedTopic+blend`** *(Ref-based Hybrid)* | `log1p_mean` | `0.2` | `3` ($K+3$, `bg_logit="auto"`) | `False` | **6.92 (#1)** | 15.08 (#8) |
 | **`SeedTopic(topic-only)`** *(Ref-based Seeds)* | `log1p_mean` | `0.2` | `0` ($K$) | `False` | **6.42 (#1)** | 14.25 (#12) |
-| **`SeedTopic(ref-free)`** *(Leiden + LLM)* | `log1p_mean` | `0.0` | `0` ($K$) | `False` | **6.75 (#1)** | 14.08 (#10) |
+| **`SeedTopic(ref-free)`** *(Agent v4.1)* | `log1p_mean` | `0.0` | `0` ($K$) | `False` | **6.75 (#1)** | 14.08 (#10) |
 
 ### 1.3 Baselines (9 Methods, Identical Inputs)
 All 9 methods receive identical raw-count `spatial_adata.h5ad`, identical `reference_subset.h5ad` (for reference-based methods), and identical spot sets (`RCTD` configured with `UMI_min=0, counts_MIN=0` so zero spots are filtered):
 1. **`SeedTopic+blend`** — Canonical SeedTopic (`mode="seedtopic_blend"`) + immutable `dslevel_entgate` reference NNLS blend.
 2. **`SeedTopic(topic-only)`** — Canonical SeedTopic (`mode="seedtopic"`, 20 ref-DE seed genes/type, zero NNLS regression).
-3. **`SeedTopic(ref-free)`** — Canonical SeedTopic (`mode="seedtopic_reffree"`, unsupervised Leiden clustering + LLM annotation seeds, zero scRNA-seq reference).
+3. **`SeedTopic(ref-free)`** — Canonical SeedTopic (`mode="seedtopic_reffree"`, Autonomous Reference-Free Seed-Derivation Agent v4.1 seeds in `seeds_leiden_chatgpt.json`, zero scRNA-seq reference; `st.derive_reffree_seeds()`).
 4. **`FlashDeconv`** — Reference-based NNLS deconvolution (`transpa` env).
 5. **`RCTD`** — Robust Cell Type Decomposition (`UMI_min=0, counts_MIN=0`, `transpa` env).
 6. **`Cell2Location`** — Bayesian hierarchical spatial deconvolution (`seededntm` env).
@@ -74,7 +74,7 @@ All 10 metrics are computed identically for every method via `experiments/benchm
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`SeedTopic+blend`** | 0.6438² | 0.6891³ | 0.6207² | 0.5330² | **0.7036**¹ | 0.6660³ | 0.7309⁴ | 0.5717² | 0.3103⁶ | 0.3874⁶ |
 | **`SeedTopic(topic-only)`** *(swapped rank)* | 0.6049² | 0.6330⁴ | 0.5977² | 0.4733² | 0.6608² | 0.6367⁵ | 0.7010⁴ | 0.5551³ | 0.3065⁶ | 0.3798⁶ |
-| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.4295⁵ | 0.4295⁷ | 0.4413⁵ | 0.3634⁵ | 0.5203³ | 0.4957⁷ | 0.5725⁷ | 0.4580⁶ | 0.3051⁶ | 0.3751⁶ |
+| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.4782⁵ | 0.4994⁶ | 0.5137⁴ | 0.4168⁴ | 0.5895² | 0.5656⁶ | 0.6627⁴ | 0.5213⁴ | 0.3020⁶ | 0.3706⁶ |
 | `FlashDeconv` | 0.5305 | 0.6622 | 0.4762 | 0.4500³ | 0.5425³ | 0.6386 | 0.7323³ | 0.5641³ | 0.2516² | 0.2519² |
 | `RCTD` | 0.3060 | 0.4743 | 0.2779 | 0.2384 | 0.2472 | 0.6010 | 0.6259 | 0.4550 | 0.2730 | 0.2702 |
 | `Cell2Location` | 0.5662³ | 0.7386² | 0.5583³ | **0.5679**¹ | 0.6670² | **0.7661**¹ | **0.7980**¹ | **0.5773**¹ | **0.2355**¹ | **0.2361**¹ |
@@ -89,7 +89,7 @@ All 10 metrics are computed identically for every method via `experiments/benchm
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`SeedTopic+blend`** | 0.6393² | 0.6763² | 0.7606² | 0.6862² | 0.6088² | **0.7999**¹ | 0.7309² | 0.3708³ | 0.1903⁶ | 0.4250⁷ |
 | **`SeedTopic(topic-only)`** *(swapped rank)* | 0.6080² | 0.6035³ | 0.7875² | 0.6448² | 0.5600² | 0.7507³ | 0.6782⁴ | 0.3639⁵ | 0.1897⁶ | 0.4186⁷ |
-| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.5370⁴ | 0.5279⁴ | 0.7032⁴ | 0.6315⁴ | 0.4801⁵ | 0.6389⁵ | 0.6533⁵ | 0.3591⁵ | 0.1871⁶ | 0.4047⁷ |
+| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.5496⁴ | 0.5287⁴ | 0.7062³ | 0.6395³ | 0.5186² | 0.6444⁴ | 0.6377⁵ | 0.3580⁵ | 0.1894⁶ | 0.4132⁷ |
 | `FlashDeconv` | 0.5558 | 0.6352³ | 0.6694 | 0.6339 | 0.5103 | 0.6740 | 0.6998 | **0.6002**¹ | 0.1630³ | 0.2128³ |
 | `RCTD` | **0.6912**¹ | **0.7049**¹ | **0.7944**¹ | **0.7215**¹ | **0.6920**¹ | 0.7931² | **0.8123**¹ | 0.3725² | **0.1313**¹ | **0.1785**¹ |
 | `Cell2Location` | 0.5825³ | 0.5664 | 0.7585³ | 0.6406³ | 0.4898 | 0.7524³ | 0.7225³ | 0.3657 | 0.1556² | 0.2084² |
@@ -104,7 +104,7 @@ All 10 metrics are computed identically for every method via `experiments/benchm
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`SeedTopic+blend`** | **0.8458**¹ | **0.7909**¹ | **0.9490**¹ | **0.7962**¹ | **0.8637**¹ | **0.9511**¹ | **0.9484**¹ | 0.6902² | 0.1760⁴ | 0.1272⁵ |
 | **`SeedTopic(topic-only)`** *(swapped rank)* | 0.5825⁶ | 0.5391⁶ | 0.9062³ | 0.5813⁶ | 0.5711⁶ | 0.8573⁵ | 0.7447⁶ | 0.6003⁶ | 0.3025⁶ | 0.2693⁷ |
-| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.5690⁶ | 0.5339⁶ | 0.7909⁶ | 0.5780⁶ | 0.5651⁶ | 0.7453⁶ | 0.7558⁶ | 0.5859⁶ | 0.2938⁶ | 0.2572⁷ |
+| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.6220⁶ | 0.5644⁶ | 0.8612⁶ | 0.6242⁵ | 0.6557⁶ | 0.8754⁵ | 0.7990⁶ | 0.6093⁶ | 0.2874⁶ | 0.2515⁶ |
 | `FlashDeconv` | 0.8146³ | 0.7642² | 0.8936 | 0.7665² | 0.8535² | 0.9349³ | 0.9457² | **0.8392**¹ | **0.1308**¹ | **0.0475**¹ |
 | `RCTD` | 0.8185² | 0.7583³ | 0.9085³ | 0.7525³ | 0.8308³ | 0.9379² | 0.9308 | 0.6880³ | 0.1510³ | 0.0743³ |
 | `Cell2Location` | 0.7748 | 0.7003 | 0.9482² | 0.7487 | 0.8090 | 0.9346 | 0.9311³ | 0.6875 | 0.1481² | 0.0652² |
@@ -119,7 +119,7 @@ All 10 metrics are computed identically for every method via `experiments/benchm
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **`SeedTopic+blend`** | 0.7447² | 0.6634⁴ | **0.8941**¹ | 0.5897⁴ | 0.7295⁴ | 0.8361² | 0.9506⁴ | 0.6424⁴ | 0.1766⁴ | 0.1521⁵ |
 | **`SeedTopic(topic-only)`** *(swapped rank)* | 0.3889⁶ | 0.3219⁶ | 0.7215⁵ | 0.2455⁶ | 0.3476⁶ | 0.7149⁴ | 0.6900⁶ | 0.4789⁶ | 0.3326⁶ | 0.3780⁶ |
-| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.2826⁶ | 0.2876⁶ | 0.6079⁶ | 0.1829⁶ | 0.2393⁶ | 0.5221⁵ | 0.5977⁶ | 0.4055⁶ | 0.3314⁶ | 0.3788⁶ |
+| **`SeedTopic(ref-free)`** *(swapped rank)* | 0.3523⁶ | 0.2982⁶ | 0.7095⁵ | 0.2119⁶ | 0.2846⁶ | 0.6319⁵ | 0.5599⁶ | 0.4349⁶ | 0.3343⁶ | 0.3804⁶ |
 | `FlashDeconv` | 0.7074 | 0.6641³ | 0.7802³ | 0.6010³ | **0.7998**¹ | 0.8117 | 0.9614³ | **0.8654**¹ | 0.1028² | 0.0350² |
 | `RCTD` | 0.7268³ | **0.8736**¹ | 0.6941 | **0.6404**¹ | 0.7715³ | **0.8579**¹ | **0.9693**¹ | 0.6447² | **0.0924**¹ | **0.0326**¹ |
 | `Cell2Location` | **0.7471**¹ | 0.7466² | 0.7934² | 0.6144² | 0.7970² | 0.8352³ | 0.9617² | 0.6445³ | 0.1030³ | 0.0390³ |
@@ -136,9 +136,27 @@ Across all 36 factorial configurations × 4 datasets × 3 modes (432 evaluations
 3. **Practical usage conditions:**
    - **Use `mode="seedtopic_blend"` + `st.blend_with_reference()`** whenever a matched scRNA-seq reference is available (best overall accuracy across all 4 datasets, top-3 on 4/4).
    - **Use `mode="seedtopic"`** when only curated cell-type marker gene sets (no full scRNA-seq reference matrix) are available.
-   - **Use `mode="seedtopic_reffree"`** when neither a reference nor curated marker lists exist (unsupervised Leiden + LLM silver seeds).
+   - **Use `mode="seedtopic_reffree"`** when neither a reference nor curated marker lists exist (Autonomous Seed-Derivation Agent v4.1 via `st.derive_reffree_seeds()`).
 
-### 2.3 Runtime & Scalability
+### 2.3 Default Reference-Free Seed-Derivation Agent (v4.1) Performance Gains
+![Agent v4.1 Reference-Free Gains](figures_report/fig_agent_v41_gain.png)
+
+Replacing legacy single-pass `Leiden-ChatGPT` seeds (`seeds_leiden_chatgpt_legacy.json`) with the **Autonomous Reference-Free Seed-Derivation Agent v4.1** (`experiments/reffree_seed_agent/seed_agent.py`, exposed via `st.derive_reffree_seeds()`) improves reference-free SeedTopic across **4 / 4 datasets** on `F1`, `AMI`, `ARI`, and `AUPRC` with zero modifications to `seededntm/` and zero scRNA-seq reference data:
+- **Regime A (`n_vars <= 600`, targeted single-cell panels such as `xenium_BC`):** Auto-tuned Leiden over-clustering $\to$ two-pass LLM cluster-to-type annotation (assigning all $K$ target types without collapse) $\to$ grouped Wilcoxon DE + anchor recovery.
+- **Regime B (`n_vars > 600`, whole-transcriptome Visium / Visium HD):** Multi-resolution Leiden context $\to$ organ-agnostic LLM canonical anchors $\to$ margin-purified spot expansion $\to$ cross-lineage de-contamination $\to$ $K \times K$ diagnostic audit & LLM Critic QC.
+
+| Dataset | Variant | F1 | Precision | Recall | AMI | ARI | AUPRC | Pearson | Spearman | RMSE | JSD |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`visium_NPC`** | Legacy Leiden-ChatGPT | 0.4295 | 0.4295 | 0.4413 | 0.3634 | 0.5203 | 0.4957 | 0.5725 | 0.4580 | 0.3051 | 0.3751 |
+| **`visium_NPC`** | **Agent v4.1 (Default)** | **0.4782** (`+0.0487`) | **0.4994** | **0.5137** | **0.4168** (`+0.0534`) | **0.5895** (`+0.0692`) | **0.5656** (`+0.0699`) | **0.6627** | **0.5213** | **0.3020** | **0.3706** |
+| **`xenium_BC`** | Legacy Leiden-ChatGPT | 0.5370 | 0.5279 | 0.7032 | 0.6315 | 0.4801 | 0.6389 | 0.6533 | 0.3591 | 0.1871 | 0.4047 |
+| **`xenium_BC`** | **Agent v4.1 (Default)** | **0.5496** (`+0.0126`) | **0.5287** | **0.7062** | **0.6395** (`+0.0080`) | **0.5186** (`+0.0385`) | **0.6444** (`+0.0055`) | 0.6377 | 0.3580 | 0.1894 | 0.4132 |
+| **`visiumHD_CRC_I`** | Legacy Leiden-ChatGPT | 0.5690 | 0.5339 | 0.7909 | 0.5780 | 0.5651 | 0.7453 | 0.7558 | 0.5859 | 0.2938 | 0.2572 |
+| **`visiumHD_CRC_I`** | **Agent v4.1 (Default)** | **0.6220** (`+0.0530`) | **0.5644** | **0.8612** | **0.6242** (`+0.0462`) | **0.6557** (`+0.0906`) | **0.8754** (`+0.1301`) | **0.7990** | **0.6093** | **0.2874** | **0.2515** |
+| **`visiumHD_CRC_II`** | Legacy Leiden-ChatGPT | 0.2826 | 0.2876 | 0.6079 | 0.1829 | 0.2393 | 0.5221 | 0.5977 | 0.4055 | 0.3314 | 0.3788 |
+| **`visiumHD_CRC_II`** | **Agent v4.1 (Default)** | **0.3523** (`+0.0697`) | **0.2982** | **0.7095** | **0.2119** (`+0.0290`) | **0.2846** (`+0.0453`) | **0.6319** (`+0.1098`) | 0.5599 | **0.4349** | 0.3343 | 0.3804 |
+
+### 2.4 Runtime & Scalability
 On a single GPU (`cuda:0`):
 - **Visium / Visium HD (`1.3k–2.6k` spots, full 800 epochs):** `~45–80s` per SeedTopic run; NNLS blend adds `~5–10s`.
 - **Xenium Breast Cancer (`159,226` cells, `early_stop=True`):** `~12–18 min` per SeedTopic run; split-half NNLS adds `~45s`.
@@ -149,8 +167,8 @@ On a single GPU (`cuda:0`):
 
 1. **Universal `log1p_mean` mode defaults cut SeedTopic's cross-dataset average rank in half across all three deconvolution modes** (`14.25 → 6.42` for `seedtopic`, `15.08 → 6.92` for `seedtopic_blend`, `14.08 → 6.75` for `seedtopic_reffree`), with zero modifications to core `seededntm/` and zero dataset-specific conditionals.
 2. **Hybrid `SeedTopic+blend` is consistently top-3 across all 4 datasets and 3 platforms** (`#1` on `Visium HD CRC I`, `#2` on `Visium NPC` and `Xenium BC`, `#3` on `Visium HD CRC II`), leading all 9 methods in `AUPRC` on `Xenium BC` (`0.7999¹`) and `Visium HD CRC I` (`0.9511¹`) and in `ARI` on `Visium NPC` (`0.7036¹`).
-3. **Standalone `SeedTopic(topic-only)` and `SeedTopic(ref-free)` deliver strong reference-free/marker-only performance:** `SeedTopic(topic-only)` ranks `#2` on `Xenium BC` and `#3` on `Visium NPC` using only 20 marker genes per type, while `SeedTopic(ref-free)` outperforms unsupervised `STAMP` on `4 / 4` datasets with directly named cell types.
-4. **Companion artifacts:** 8-slide widescreen deck in `experiments/benchmark_fair/SeedTopic_Deconvolution_Report.pptx` (`build_deconv_pptx.py`), full 432-row sweep archive in `results_deconv_settings_sweep/SWEEP_SUMMARY.md`, and end-to-end replication commands in `experiments/benchmark_fair/REPRODUCIBILITY.md`.
+3. **Standalone `SeedTopic(topic-only)` and `SeedTopic(ref-free)` (Agent v4.1) deliver strong reference-free/marker-only performance:** `SeedTopic(topic-only)` ranks `#2` on `Xenium BC` and `Visium NPC` using only 20 marker genes per type, while `SeedTopic(ref-free)` powered by **Agent v4.1** improves over legacy Leiden-ChatGPT on `4 / 4` datasets (`+0.013` to `+0.070 F1`, `+0.006` to `+0.130 AUPRC`), outperforms unsupervised `STAMP` on `4 / 4` datasets with directly named cell types, and surpasses reference-based `SeedTopic(topic-only)` on `Visium HD CRC ROI 1` (`F1 = 0.6220`, `AUPRC = 0.8754`).
+4. **Companion artifacts:** 9-slide widescreen deck in `experiments/benchmark_fair/SeedTopic_Deconvolution_Report.pptx` (`build_deconv_pptx.py`), Agent v4.1 seed derivation pipeline & full evaluation archive in `experiments/reffree_seed_agent/`, full 432-row sweep archive in `results_deconv_settings_sweep/SWEEP_SUMMARY.md`, and end-to-end replication commands in `experiments/benchmark_fair/REPRODUCIBILITY.md`.
 
 ---
 

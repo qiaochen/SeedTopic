@@ -4,7 +4,7 @@ To keep every scientific question, dataset, baseline set, and evaluation level s
 
 | Track | Directory | Biological Task | Unit of Analysis | Gene Sets / Priors | Dedicated Baselines | Primary Report |
 |---|---|---|---|---|---|---|
-| **0. Cell-Type Deconvolution** | `experiments/benchmark_fair/` | Spatial cell typing & spot deconvolution (`ref-based`, `hybrid`, `ref-free`) | **Spot / cell level** (4 datasets × 10 metrics) | Reference DE top-20 / Leiden+LLM silver seeds (`DECONV_MODE_DEFAULTS`) | FlashDeconv, RCTD, Cell2Location, Stereoscope, MarkerScore, STAMP | `experiments/benchmark_fair/DECONVOLUTION_STUDY.md` |
+| **0. Cell-Type Deconvolution** | `experiments/benchmark_fair/` | Spatial cell typing & spot deconvolution (`ref-based`, `hybrid`, `ref-free`) | **Spot / cell level** (4 datasets × 10 metrics) | Reference DE top-20 / Autonomous Seed Agent v4.1 (`DECONV_MODE_DEFAULTS`) | FlashDeconv, RCTD, Cell2Location, Stereoscope, MarkerScore, STAMP | `experiments/benchmark_fair/DECONVOLUTION_STUDY.md` |
 | **1. Cell-Cell Communication (CCC)** | `experiments/cellpair/` | Spatial ligand–receptor communication & differential niches | **Cell-pair / spatial edge level** (+ patient-level differential tests & niche F1) | Ligand–receptor pathway pairs ($K$ topics, `0` background topics) | COMMOT, CellPhoneDB, Model-free oracle, Harmonics | `experiments/cellpair/SIMULATION_STUDY.md` |
 | **2. Spatial Gene Programs** | `experiments/gene_programs/` | Multi-program spatial state inference & robustness to incomplete seeds | **Spot / cell level**, **Patient / slide level** | MSigDB Hallmarks (12 programs) + 12-program simulation | Scanpy `score_genes`, AUCell, UCell, NMF, NicheCompass, Spectra | `experiments/gene_programs/GENE_PROGRAMS_STUDY.md` |
 | **3. Signaling Pathway Activity** | `experiments/pathways/` | Causal & clinical intracellular signaling pathway activity | **Spot / cell level**, **Patient / slide level** | Official PROGENy 14 signed signaling pathways + 14-pathway signed simulation | **PROGENy ULM**, **PROGENy MLM**, **ssGSEA**, `score_genes`, AUCell, UCell, NicheCompass, Spectra | `experiments/pathways/SIGNALING_PATHWAYS_STUDY.md` |
@@ -55,7 +55,7 @@ Tracks 2 and 3 share the exact same trained universal SeedTopic model ($K + 3$ t
 ## Current Benchmark Sync Status
 | Track / Component | Status | Notes |
 |---|---|---|
-| **Track 0 — Cell-Type Deconvolution** (`experiments/benchmark_fair/DECONVOLUTION_STUDY.md`) | **COMPLETE** | Exhaustive 36-config × 4-dataset × 3-mode sweep (432/432 rows) complete; `DECONV_MODE_DEFAULTS` updated in code, `seedtopic_api.py`, demo, and 8-slide PPTX. |
+| **Track 0 — Cell-Type Deconvolution** (`experiments/benchmark_fair/DECONVOLUTION_STUDY.md`) | **COMPLETE** | Exhaustive 36-config × 4-dataset × 3-mode sweep (432/432 rows) + **Autonomous Reference-Free Seed Agent v4.1** promoted as default across all 4 datasets, `seedtopic_api.py`, demo notebook, and 9-slide PPTX. |
 | **Track 1 — CCC** (`experiments/cellpair/SIMULATION_STUDY.md`) | **COMPLETE** | All 3 pillars (13 scenarios) + external `scMultiSim` benchmark complete. |
 | **Track 2 — GP Real Cohorts** (`GENE_PROGRAMS_STUDY.md` §2.2–2.3) | **COMPLETE** | All 5 real datasets (`full` & `drop50`, 7 methods) + `readout="proportion"` & `readout="auto"` synced. |
 | **Track 2 — GP Simulation Fair `F1` Refresh** (`6086431` `gp_sim_fair`) | **COMPLETE** | Fair column z-scored `F1` across all 7 methods × 5 scenarios × 3 seeds synced into `GENE_PROGRAMS_STUDY.md` Table 2.1 (`results_sgcn_auto_sim_fair/` & `results_sim_gp_fair/`). |
