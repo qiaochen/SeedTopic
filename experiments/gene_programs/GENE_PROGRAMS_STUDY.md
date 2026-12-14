@@ -128,9 +128,7 @@ Using the exact same universal `K+3, SGCN, bg_logit=auto, simplex_sp6` configura
 
 ### 2.3 Comprehensive Scenario Analysis & Verification of `auto_select` (Simulations + Real Cohorts)
 
-Before introducing `auto_select`, we tested whether any model-level modification (`wt_fusion_top_seed ∈ {0.5, 0.8}`, UMI-proportional `base_alpha`, non-seed priors, higher `bg_logit`, and a standalone non-simplex softplus NB-VAE) could beat the universal simplex model everywhere. Every modification showed the exact same structural trade-off: removing simplex normalization lifted co-activated tissue contrasts (`GBM Core 0.812 → 0.926`), but simultaneously removed the compositional normalization that cancels cross-patient and cross-lesion scale shifts on `HCC anti-PD-1` (`0.800 → 0.517`) and `Perturb-map KO` (`0.646 → 0.535`).
-
-`auto_select` resolves this trade-off **without changing the trained model** by reading three label-free diagnostics from $\theta \in \Delta^{K+2}$:
+Because the simplex constraint $\sum_{k=1}^{K} \theta_{i,k} + \theta_{i,\text{bg}} = 1$ is what cancels cross-patient and cross-lesion scale shifts in balanced or background-depleted cohorts while creating co-activation crowding when many programs activate simultaneously against an intact normal parenchyma, `auto_select` operates purely at readout time on the same trained posterior $\theta \in \Delta^{K+2}$ using three label-free diagnostics:
 
 | Scenario / Dataset | `median(θ_bg)` | `IQR(θ_bg)` | `PC1_alr` | Detected Regime | Auto Choice | Default → Auto (`Δ`) |
 |---|---:|---:|---:|---|---|---|
