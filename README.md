@@ -85,6 +85,8 @@ props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffre
 
 When no matched scRNA-seq reference or curated marker list is available, **Seed Agent v4.1** derives clean, non-collapsed, 20-gene-per-type seeds using **only** `adata` (raw spatial counts), `target_types`, and a short `tissue_desc`.
 
+![Seed Agent v4.1 Workflow](experiments/reffree_seed_agent/fig_agent_v41_architecture.png)
+
 **1. LLM Configuration (Environment Variables or Default):**
 Set your Azure OpenAI Responses API credentials in `.env` or your shell (if omitted, `seed_agent.py` falls back to its configured defaults):
 ```bash
