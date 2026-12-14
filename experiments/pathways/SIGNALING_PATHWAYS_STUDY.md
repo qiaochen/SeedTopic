@@ -158,17 +158,23 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 
 *(Table notation: Ranks ¹–⁹ and `Avg Rank↓` are computed strictly across the 9 single-configuration methods using SeedTopic's universal default `simplex_sp6`. Cross-cohort universal ablation records are preserved in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`.)*
 
-### 2.3 Comprehensive Scenario Analysis & Verification of `auto_select` (Simulations + Real Cohorts)
+### 2.3 Biological & Statistical Realities Governing Readout Selection (`auto_select`)
 
-| Scenario / Cohort | `median(θ_bg)` | `IQR(θ_bg)` | `PC1_alr` | Detected Regime | Auto Choice | Default → Auto (`Δ`) |
+In intracellular signaling, the exact same biological distinction governs whether the raw simplex $\theta_{i,p}$ (`simplex_sp6`) or the background-conditioned probability $\theta_{i,p} / (\theta_{i,p} + \theta_{i,\text{bg}})$ (`cond_k_sp6`) is triggered from the posterior $\theta \in \Delta^{16}$:
+
+1. **Multi-pathway co-activation against normal parenchyma (`cond_k_sp6` when `med_bg ≥ 0.15`, `IQR(θ_bg) ≥ 0.15`, `PC1_alr ≥ 0.85`):** Tumor-vs-normal and core-vs-infiltrating contrasts (Perturb-map Tumor vs. Normal lung, GBM Core vs. Infiltrating cortex, HCC) co-activate 4–6 canonical signaling pathways (`MAPK`, `EGFR`, `Hypoxia`, `VEGF`, `NFkB`, `TNFa`) simultaneously in the lesion while normal tissue retains high $\theta_{\text{bg}}$. Under simplex closure, the strongest pathways crowd down moderately active pathways; conditioning each pathway against $\theta_{\text{bg}}$ removes cross-pathway crowding (`Perturb-map TN: 0.883 → 0.976`, `GBM Core: 0.802 → 0.880`).
+2. **Within-tumor causal perturbations (`simplex_sp6` when `med_bg < 0.15`):** On the very same Perturb-map slides, restricting analysis to `WT_tumor` vs. `CRISPR KO` spots removes normal lung parenchyma (`med_bg = 0.058–0.060`), so $\theta_{\text{bg}}$ reflects only residual stromal purity rather than normal baseline. Keeping `simplex_sp6` avoids inverting the KO contrast.
+3. **Balanced multi-niche signaling (`simplex_sp6` when `IQR(θ_bg) < 0.15` or `PC1_alr < 0.85`):** Across all 4 signed 14-pathway simulations, pathways occupy distinct spatial gradients and localized niches (`IQR = 0.065–0.111`, `PC1 = 0.368–0.689`), so `simplex_sp6` remains active and preserves #1 simulation accuracy and `0.067` differential FDP.
+
+| Scenario / Cohort | `median(θ_bg)` | `IQR(θ_bg)` | `PC1_alr` | Spatial-Biology Reality (Detected Regime) | Auto Choice | Default → Auto (`Δ`) |
 |---|---:|---:|---:|---|---|---|
-| **PW Sim (all 4 scenarios, `s0`)** | `0.156–0.205` | `0.065–0.111` | `0.368–0.689` | Balanced multi-pathway (`iqr < 0.15`, `pc1 < 0.85`) | `simplex_sp6` | unchanged (`+0.000`; preserves `FDP = 0.067`) |
-| **Perturb-map `full` / `drop50` (KO)** | `0.060` / `0.058` | `0.054` / `0.055` | `0.927` / `0.920` | Background-depleted (`med_bg < 0.15`) | `simplex_sp6` | `0.577 → 0.577` / `0.614 → 0.614` (`+0.000`) |
-| **Perturb-map `full` / `drop50` (TN)** | `0.263` / `0.261` | `0.200` / `0.218` | `0.975` / `0.966` | Co-activation crowding (`med, iqr ≥ 0.15`, `pc1 ≥ 0.85`) | `cond_k_sp6` | `0.883 → 0.976` (`+0.093`) / `0.846 → 0.971` (`+0.124`) |
-| **HCC anti-PD-1 `full` / `drop50`** | `0.261` / `0.233` | `0.185` / `0.203` | `0.983` / `0.975` | Co-activation crowding | `cond_k_sp6` | `0.521 → 0.562` (`+0.042`) / `0.479 → 0.479` (`+0.000`) |
-| **Human GBM `full` / `drop50` (Core)** | `0.237` / `0.239` | `0.324` / `0.287` | `0.971` / `0.970` | Co-activation crowding | `cond_k_sp6` | `0.802 → 0.880` (`+0.077`) / `0.832 → 0.885` (`+0.053`) |
+| **PW Sim (all 4 scenarios, `s0`)** | `0.156–0.205` | `0.065–0.111` | `0.368–0.689` | Multi-niche spatial signaling (`iqr < 0.15`, `pc1 < 0.85`) | `simplex_sp6` | unchanged (`+0.000`; preserves `FDP = 0.067`) |
+| **Perturb-map `full` / `drop50` (KO)** | `0.060` / `0.058` | `0.054` / `0.055` | `0.927` / `0.920` | Within-tumor CRISPR perturbation, no normal lung (`med_bg < 0.15`) | `simplex_sp6` | `0.577 → 0.577` / `0.614 → 0.614` (`+0.000`) |
+| **Perturb-map `full` / `drop50` (TN)** | `0.263` / `0.261` | `0.200` / `0.218` | `0.975` / `0.966` | Co-activated tumor vs. intact normal lung (`med, iqr ≥ 0.15`, `pc1 ≥ 0.85`) | `cond_k_sp6` | `0.883 → 0.976` (`+0.093`) / `0.846 → 0.971` (`+0.124`) |
+| **HCC anti-PD-1 `full` / `drop50`** | `0.261` / `0.233` | `0.185` / `0.203` | `0.983` / `0.975` | Co-activated immune/tumor niches vs. background | `cond_k_sp6` | `0.521 → 0.562` (`+0.042`) / `0.479 → 0.479` (`+0.000`) |
+| **Human GBM `full` / `drop50` (Core)** | `0.237` / `0.239` | `0.324` / `0.287` | `0.971` / `0.970` | Co-activated tumor core vs. intact infiltrating cortex | `cond_k_sp6` | `0.802 → 0.880` (`+0.077`) / `0.832 → 0.885` (`+0.053`) |
 
-**Key regime note (signed negative-weight targets):** On HCC anti-PD-1, `SeedTopic` already matches or beats `PROGENy-ULM` on `NFkB` (`0.833` vs. `0.750`), `JAK-STAT` (`0.417` vs. `0.333`), and `TNFa` (`0.667` vs. `0.500`), while the remaining gap is driven solely by `Trail` (`0.167` vs. `0.750`). Controlled ablation of `PROGENy-ULM` (`pos_only` vs. `signed`) proved that stripping negative-weight target genes collapses `PROGENy-ULM` itself on `Trail` from `0.750 → 0.000` (mean slide `0.583 → 0.417`). Because positive-seed topic models only observe activating target genes, pathways whose discriminative signal is carried primarily by repressed (negative-weight) targets represent a distinct prior-knowledge regime outside readout selection.
+**Distinct prior-knowledge reality (signed repression footprints):** On HCC anti-PD-1, `SeedTopic` matches or exceeds `PROGENy-ULM` on `NFkB` (`0.833` vs. `0.750`), `JAK-STAT` (`0.417` vs. `0.333`), and `TNFa` (`0.667` vs. `0.500`), while the remaining gap is isolated to `Trail` (`0.167` vs. `0.750`). In PROGENy, `Trail` discriminative signal in HCC is carried primarily by repressed (negative-weight) target genes (removing negative weights reduces `PROGENy-ULM` itself on `Trail` from `0.750 → 0.000`). Because positive-seed topic models observe activating targets only, pathways dominated by transcriptional repression represent a prior-knowledge regime outside readout selection.
 
 ---
 
