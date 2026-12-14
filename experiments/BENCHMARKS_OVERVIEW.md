@@ -56,5 +56,5 @@ Tracks 2 and 3 share the exact same trained universal SeedTopic model ($K + 3$ t
 |---|---|---|
 | **Track 1 — CCC** (`experiments/cellpair/SIMULATION_STUDY.md`) | **COMPLETE** | All 3 pillars (13 scenarios) + external `scMultiSim` benchmark complete. |
 | **Track 2 — GP Real Cohorts** (`GENE_PROGRAMS_STUDY.md` §2.2–2.3) | **COMPLETE** | All 5 real datasets (`full` & `drop50`, 7 methods) + `readout="proportion"` & `readout="auto"` synced. |
-| **Track 2 — GP Simulation Fair `F1` Refresh** (`6086431` `gp_sim_fair`) | **RUNNING** | Re-evaluating column z-scored `F1` across all 7 methods × 5 scenarios × 3 seeds (`results_sgcn_auto_sim_fair/` complete; `results_sim_gp_fair/` finishing). |
+| **Track 2 — GP Simulation Fair `F1` Refresh** (`6086431` `gp_sim_fair`) | **COMPLETE** | Fair column z-scored `F1` across all 7 methods × 5 scenarios × 3 seeds synced into `GENE_PROGRAMS_STUDY.md` Table 2.1 (`results_sgcn_auto_sim_fair/` & `results_sim_gp_fair/`). |
 | **Track 3 — Signaling Pathways** (`SIGNALING_PATHWAYS_STUDY.md`) | **COMPLETE** | All 4 simulations (3 seeds × 9 methods), all 3 real cohorts (`full` & `drop50`), and `readout="proportion"` & `readout="auto"` synced. |
