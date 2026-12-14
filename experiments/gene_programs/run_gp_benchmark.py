@@ -169,8 +169,12 @@ def evaluate_gp_result(res: gpb.GPResult, sim: gen.GPSimData) -> dict:
     jsd = float(np.nanmean(jsd_vals))
 
     # 2. Dominant-program classification metrics (all 6 mandatory metrics: AMI, ARI, F1, Prec, Rec, AUPRC)
-    y_true = np.argmax(T_prob, axis=1)
-    y_pred = np.argmax(U_prob, axis=1)
+    # Column z-score both T and U_raw before argmax so simplex, signed, rank, and unconstrained
+    # factor methods (NMF, Spectra, NicheCompass) are evaluated on an identical scale.
+    T_z = (T - T.mean(axis=0, keepdims=True)) / np.maximum(T.std(axis=0, keepdims=True), 1e-8)
+    U_z = (U_raw - U_raw.mean(axis=0, keepdims=True)) / np.maximum(U_raw.std(axis=0, keepdims=True), 1e-8)
+    y_true = np.argmax(T_z, axis=1)
+    y_pred = np.argmax(U_z, axis=1)
     f1 = float(f1_score(y_true, y_pred, average="macro", zero_division=0))
     prec = float(precision_score(y_true, y_pred, average="macro", zero_division=0))
     rec = float(recall_score(y_true, y_pred, average="macro", zero_division=0))
