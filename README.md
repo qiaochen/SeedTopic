@@ -4,7 +4,7 @@
 
 Unlike fully unsupervised topic models whose latent topics are difficult to align or interpret, **SeedTopic** incorporates domain prior knowledge through **topic seeds** (cell-type markers, ligand–receptor pathway pairs, MSigDB Hallmarks, or PROGENy target genes). The exact same canonical model architecture and hyperparameters power **four spatial biology tasks**:
 
-1. **Spatial Cell Typing & Deconvolution** (reference-based seeds, reference-based hybrid `dslevel_entgate` blend, and reference-free Leiden + LLM silver seeds).
+1. **Spatial Cell Typing & Deconvolution** (reference-based topic-only: `log1p_mean` prior + gentle `sgcn=0.2`, `K` topics; reference-based hybrid `dslevel_entgate` blend: `log1p_mean` prior + `sgcn=0.2` + `K+3` unseeded topics; reference-free Leiden + LLM seeds: `log1p_mean` prior, `K` topics — defined in `DECONV_MODE_DEFAULTS` in `experiments/benchmark_fair/run_fair_benchmark.py`).
 2. **Spatial Cell–Cell Communication (CCC)** by changing only the input document from a single cell to a **directed spatial cell pair** \(x_{ij} = [L_i ; R_j]\), driving both patient-replicated differential CCC (`seedtopic_mclr`) and communication-aware spatial niches (`Harmonics`).
 3. **Spatial Gene Program Discovery (MSigDB Hallmarks)** using $K + 3$ topics (3 unseeded background topics), 1-hop per-slide $k=6$ SGCN input aggregation, parameter-free `bg_logit=auto`, and exposure-ready readout modes (`proportion`, `bg_normalized`, `auto`).
 4. **Intracellular Signaling Pathway Activity (PROGENy 14 Pathways)** using the exact same universal $K + 3$ spatial formulation with zero pathway-specific tuning.

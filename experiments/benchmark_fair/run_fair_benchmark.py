@@ -107,7 +107,7 @@ DATASETS = {
 
 SEEDTOPIC_CONFIG = {
     "representation": "idf_lev_seed_spec",  # ablation winner (avg rank #1 across 4 datasets)
-    "prior_mode": "standard",               # ablation winner
+    "prior_mode": "log1p_mean",             # exhaustive 36-config 4-dataset deconvolution sweep winner
     "alpha": 199,
     "floor": 0.8,
     "n_epochs": 800,
@@ -123,6 +123,29 @@ SEEDTOPIC_CONFIG = {
     "clip_norm": 5.0,
     "temperature": 0.8,
     "k_neighbors": 6,
+}
+
+# Universal cross-dataset average-rank #1 defaults per deconvolution mode
+# (selected by exhaustive 36-config x 4-dataset sweep in run_deconv_settings_sweep.py)
+DECONV_MODE_DEFAULTS = {
+    "seedtopic": {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.2,
+        "n_bg": 0,
+        "smooth_theta": False,
+    },
+    "seedtopic_blend": {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.2,
+        "n_bg": 3,
+        "smooth_theta": False,
+    },
+    "seedtopic_reffree": {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.0,
+        "n_bg": 0,
+        "smooth_theta": False,
+    },
 }
 
 # Early stopping is a compute saving for large datasets only (xenium_BC 159k cells; the
@@ -324,24 +347,32 @@ def run_rctd(adata_st, adata_ref_subset, cell_type_key, device="cuda"):
     return weights, result.cell_type_names
 
 
-def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
-    """Run SeedTopic with canonical hyperparameters.
+def run_seedtopic(dataset_name, device="cuda", seeds_path=None, mode=None):
+    """Run SeedTopic with canonical hyperparameters and universal mode defaults.
 
     Loads spatial_adata.h5ad from the processed directory (same data all methods use).
     Seeds are loaded from the provided seeds_path parameter.
+    Mode defaults (DECONV_MODE_DEFAULTS) come from the exhaustive 4-dataset sweep:
+      - seedtopic         : log1p_mean | sgcn_alpha=0.2 | n_bg=0 | smooth_theta=False
+      - seedtopic_blend   : log1p_mean | sgcn_alpha=0.2 | n_bg=3 | smooth_theta=False
+      - seedtopic_reffree : log1p_mean | sgcn_alpha=0.0 | n_bg=0 | smooth_theta=False
     """
     import scanpy as sc
     import torch
     from scipy.stats import entropy as scipy_entropy
     from scipy.sparse import issparse
 
-    from seededntm.util import (
-        compute_topic_prior, compute_topic_prior_idf,
-        spatial_smooth_prior, compute_reffree_leverage,
-    )
-    from seededntm.main import do_exp
     from seededntm.experiment import preprocess_ST
     from experiments.run_seedtopic import compute_representation
+    from experiments.benchmark_fair.run_deconv_settings_sweep import (
+        apply_sgcn,
+        augment_seeds_with_bg,
+        build_knn_row_stochastic,
+        compute_log1p_cp10k,
+        compute_sweep_topic_prior,
+        project_to_k_simplex,
+        smooth_proportions_knn,
+    )
 
     cfg = DATASETS[dataset_name]
     processed_dir = cfg["processed_dir"]
@@ -350,6 +381,12 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
     # Default seeds_path: ref-based seeds.json
     if seeds_path is None:
         seeds_path = processed_dir / "seeds.json"
+
+    if mode is None:
+        mode = "seedtopic_reffree" if Path(seeds_path).name == "seeds_leiden_chatgpt.json" else "seedtopic"
+    assert mode in DECONV_MODE_DEFAULTS, f"Unknown deconvolution mode: {mode}"
+    mode_cfg = DECONV_MODE_DEFAULTS[mode]
+    logger.info(f"  Deconvolution mode={mode} | defaults={json.dumps(mode_cfg)}")
 
     # Load the SAME spatial adata that all methods use
     adata_path = processed_dir / "spatial_adata.h5ad"
@@ -393,62 +430,71 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
     # Get count matrix (X is raw counts)
     X_counts = adata.X
     var_names = np.array(adata.var_names)
+    if issparse(X_counts):
+        out_counts = np.asarray(X_counts.todense(), dtype=np.float32)
+    else:
+        out_counts = np.asarray(X_counts, dtype=np.float32)
+    X_log1p = compute_log1p_cp10k(X_counts)
 
-    # Compute representation (universal config — not per-dataset)
+    # Build spatial kNN graph when SGCN or post-hoc smoothing is enabled
+    W_knn = None
+    sgcn_alpha = float(mode_cfg["sgcn_alpha"])
+    if (sgcn_alpha > 0.0 or mode_cfg["smooth_theta"]) and "spatial" in adata.obsm:
+        coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
+        W_knn = build_knn_row_stochastic(coords, k_neighbors=SEEDTOPIC_CONFIG["k_neighbors"])
+
+    # Compute representation (universal config + optional 1-hop SGCN)
     rep_mode = SEEDTOPIC_CONFIG["representation"]
-    logger.info(f"  Computing representation: {rep_mode}")
-    rep = compute_representation(X_counts, var_names, seeds, rep_mode, K)
+    logger.info(f"  Computing representation: {rep_mode} (sgcn_alpha={sgcn_alpha})")
+    rep_base = compute_representation(X_counts, var_names, seeds, rep_mode, K)
+    rep = apply_sgcn(rep_base, W_knn, sgcn_alpha)
     logger.info(f"  Representation: {rep.shape}")
 
-    # Store representation in adata
-    input_key = "seedtopic_input_rep"
-    adata.obsm[input_key] = rep
-
-    # Store rna_count in obsm
+    # Store representation & rna_count in adata
+    adata.obsm["seedtopic_input_rep"] = rep
     if "rna_count" not in adata.obsm:
-        if issparse(X_counts):
-            adata.obsm["rna_count"] = np.asarray(X_counts.todense(), dtype=np.float32)
-        else:
-            adata.obsm["rna_count"] = np.asarray(X_counts, dtype=np.float32)
+        adata.obsm["rna_count"] = out_counts
 
-    # Compute topic prior (universal config — not per-dataset)
-    prior_mode = SEEDTOPIC_CONFIG["prior_mode"]
-    logger.info(f"  Computing prior: {prior_mode}")
-    if "idf" in prior_mode:
-        raw_prior = compute_topic_prior_idf(adata, seeds, temperature=SEEDTOPIC_CONFIG["temperature"])
-    else:
-        raw_prior = compute_topic_prior(adata, seeds, temperature=SEEDTOPIC_CONFIG["temperature"])
+    # Compute topic prior (mode universal default: log1p_mean + optional SGCN + optional K+3 bg_logit=auto)
+    prior_type = mode_cfg["prior_type"]
+    n_bg = int(mode_cfg["n_bg"])
+    logger.info(f"  Computing prior: prior_type={prior_type}, sgcn_alpha={sgcn_alpha}, n_bg={n_bg}")
+    topic_prior, b0_val = compute_sweep_topic_prior(
+        X_raw_dense=out_counts,
+        X_log1p_dense=X_log1p,
+        var_names=var_names,
+        seeds=seeds,
+        prior_type=prior_type,
+        n_bg=n_bg,
+        temperature=SEEDTOPIC_CONFIG["temperature"],
+        W_knn=W_knn,
+        sgcn_alpha=sgcn_alpha,
+    )
+    if b0_val is not None:
+        logger.info(f"  Resolved bg_logit=auto -> {b0_val:.4f} (K={K}, n_bg={n_bg})")
 
-    if "spatial" in prior_mode and "spatial" in adata.obsm:
-        coords = np.asarray(adata.obsm["spatial"])
-        topic_prior = spatial_smooth_prior(raw_prior, coords, k_neighbors=SEEDTOPIC_CONFIG["k_neighbors"])
-    else:
-        topic_prior = raw_prior
+    n_topics_total = K + n_bg
 
     # Per-spot alpha
     alpha = SEEDTOPIC_CONFIG["alpha"]
     floor = SEEDTOPIC_CONFIG["floor"]
     per_spot_ent = scipy_entropy(topic_prior, axis=1)
-    max_ent = np.log(K)
+    max_ent = np.log(n_topics_total)
     confidence = np.clip(1.0 - per_spot_ent / max_ent, 0.0, 1.0)
     alpha_np = (alpha * (floor + (1.0 - floor) * confidence)).astype(np.float32)
     logger.info(f"  Alpha: mean={alpha_np.mean():.1f}, min={alpha_np.min():.1f}, max={alpha_np.max():.1f}")
 
     # Build ExpData using preprocess_ST
-    if issparse(X_counts):
-        out_counts = np.asarray(X_counts.todense(), dtype=np.float32)
-    else:
-        out_counts = np.asarray(X_counts, dtype=np.float32)
-
+    seeds_aug = augment_seeds_with_bg(seeds, n_bg)
     import tempfile
     with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False, prefix='seeds_') as sf:
-        json.dump(seeds, sf)
+        json.dump(seeds_aug, sf)
         seeds_tmp_path = sf.name
 
     try:
         exp_data = preprocess_ST(
             adata=adata,
-            n_topics=K,
+            n_topics=n_topics_total,
             input_rep=rep,
             out_counts=out_counts,
             out_normal=None,
@@ -475,15 +521,17 @@ def run_seedtopic(dataset_name, device="cuda", seeds_path=None):
 
     with tempfile.TemporaryDirectory(prefix="seedtopic_fair_") as tmp_dir:
         df_topic = run_perspot_dirichlet(
-            exp_data, K, tmp_dir, alpha_np, device,
+            exp_data, n_topics_total, tmp_dir, alpha_np, device,
             early_stop=early_stop,
             n_epochs=SEEDTOPIC_CONFIG["n_epochs"],
             batch_size=SEEDTOPIC_CONFIG["batch_size"],
             seed=SEEDTOPIC_CONFIG["seed"],
         )
 
-    proportions = df_topic.values
-    logger.info(f"  SeedTopic done: {proportions.shape}")
+    proportions = project_to_k_simplex(df_topic.values.astype(np.float32), K)
+    if mode_cfg["smooth_theta"] and W_knn is not None:
+        proportions = smooth_proportions_knn(proportions, W_knn)
+    logger.info(f"  SeedTopic done ({mode}): {proportions.shape}")
     return proportions, ct_names
 
 
@@ -767,6 +815,7 @@ def log_startup_info(dataset_name, methods):
 
     # Canonical hyperparameters
     logger.info(f"  SeedTopic config: {json.dumps(SEEDTOPIC_CONFIG, indent=None)}")
+    logger.info(f"  Deconv mode defaults: {json.dumps(DECONV_MODE_DEFAULTS, indent=None)}")
     logger.info(f"  Dataset: {dataset_name}, K={cfg['K']}, target_types={cfg['target_types']}")
     logger.info(f"  Methods: {methods}")
     logger.info("=" * 70)
@@ -867,6 +916,7 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
                 proportions, ct_names = run_seedtopic(
                     dataset_name, device,
                     seeds_path=processed_dir / "seeds.json",
+                    mode="seedtopic",
                 )
                 gt_eval = gt_labels
                 pixel_mask = None
@@ -875,6 +925,7 @@ def run_single_dataset(dataset_name, methods, device="cuda"):
                 proportions, ct_names = run_seedtopic(
                     dataset_name, device,
                     seeds_path=processed_dir / "seeds_leiden_chatgpt.json",
+                    mode="seedtopic_reffree",
                 )
                 gt_eval = gt_labels
                 pixel_mask = None

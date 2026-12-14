@@ -150,6 +150,32 @@ def test_sgcn_projection_smoothing_and_hybrid_blend():
     assert len(aug) == 4 and aug["__bg_2"]["topic_index"] == 3 and aug["__bg_2"]["features"] == []
 
 
+def test_deconv_mode_defaults_match_sweep_winners():
+    """Verify DECONV_MODE_DEFAULTS in run_fair_benchmark.py match the 4-dataset #1 winners."""
+    import inspect
+    from experiments.benchmark_fair.run_fair_benchmark import DECONV_MODE_DEFAULTS, run_seedtopic
+
+    assert DECONV_MODE_DEFAULTS["seedtopic"] == {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.2,
+        "n_bg": 0,
+        "smooth_theta": False,
+    }
+    assert DECONV_MODE_DEFAULTS["seedtopic_blend"] == {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.2,
+        "n_bg": 3,
+        "smooth_theta": False,
+    }
+    assert DECONV_MODE_DEFAULTS["seedtopic_reffree"] == {
+        "prior_type": "log1p_mean",
+        "sgcn_alpha": 0.0,
+        "n_bg": 0,
+        "smooth_theta": False,
+    }
+    assert "mode" in inspect.signature(run_seedtopic).parameters
+
+
 def test_real_benchmark_seed_files_valid():
     """Verify all 4 processed benchmark datasets have valid seed files, ground_truth.csv, and spatial coords."""
     import pandas as pd
