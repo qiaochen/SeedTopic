@@ -32,60 +32,106 @@ def fit_celltypes(
     adata,
     seeds: dict[str, dict[str, Any]] | str | Path,
     device: str = "cuda",
+    mode: str = "seedtopic",
+    prior_type: str | None = None,
+    sgcn_alpha: float | None = None,
+    n_bg: int | None = None,
+    smooth_theta: bool | None = None,
     n_epochs: int = 800,
     batch_size: int = 8192,
     seed: int = 0,
 ) -> tuple[np.ndarray, list[str]]:
     """Fit canonical SeedTopic for spatial cell typing / deconvolution.
 
-    Works identically for reference-based seeds and reference-free seeds.
-    Returns `(proportions, cell_type_names)` with shape `(n_obs, K)`.
+    Universal cross-dataset #1 mode defaults (from 4-dataset deconvolution sweep):
+      - `mode="seedtopic"`         : `log1p_mean`, `sgcn_alpha=0.2`, `n_bg=0`, `smooth_theta=False`
+      - `mode="seedtopic_blend"`   : `log1p_mean`, `sgcn_alpha=0.2`, `n_bg=3` (`bg_logit="auto"`), `smooth_theta=False`
+      - `mode="seedtopic_reffree"` : `log1p_mean`, `sgcn_alpha=0.0`, `n_bg=0`, `smooth_theta=False`
+
+    Returns `(proportions, cell_type_names)` projected onto the K-type simplex `(n_obs, K)`.
     """
     import torch
     from scipy.sparse import issparse
     from scipy.stats import entropy
 
+    from experiments.benchmark_fair.run_deconv_settings_sweep import (
+        apply_sgcn,
+        augment_seeds_with_bg,
+        build_knn_row_stochastic,
+        compute_log1p_cp10k,
+        compute_sweep_topic_prior,
+        project_to_k_simplex,
+        smooth_proportions_knn,
+    )
+    from experiments.benchmark_fair.run_fair_benchmark import DECONV_MODE_DEFAULTS
     from experiments.benchmark_fair.run_rep_prior_ablation import run_perspot_dirichlet
     from experiments.run_seedtopic import compute_representation
     from seededntm.experiment import preprocess_ST
-    from seededntm.util import compute_topic_prior
+
+    if mode not in DECONV_MODE_DEFAULTS:
+        raise ValueError(f"Unknown mode={mode!r}; expected one of {sorted(DECONV_MODE_DEFAULTS)}")
+    mcfg = DECONV_MODE_DEFAULTS[mode]
+    eff_prior = prior_type if prior_type is not None else mcfg["prior_type"]
+    eff_sgcn = float(sgcn_alpha if sgcn_alpha is not None else mcfg["sgcn_alpha"])
+    eff_nbg = int(n_bg if n_bg is not None else mcfg["n_bg"])
+    eff_smooth = bool(smooth_theta if smooth_theta is not None else mcfg["smooth_theta"])
 
     if isinstance(seeds, (str, Path)):
-        seeds_path = Path(seeds)
-        seeds_dict = json.loads(seeds_path.read_text())
-        tmp_seed_file = None
+        seeds_dict = json.loads(Path(seeds).read_text())
     else:
         seeds_dict = seeds
-        fh = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump(seeds_dict, fh)
-        fh.close()
-        seeds_path = Path(fh.name)
-        tmp_seed_file = seeds_path
+
+    ct_names = _ordered_topic_names(seeds_dict)
+    K = len(ct_names)
+    missing = {
+        ct: [g for g in info.get("features", info.get("genes", [])) if g not in adata.var_names]
+        for ct, info in seeds_dict.items()
+    }
+    missing = {k: v for k, v in missing.items() if v}
+    if missing:
+        raise ValueError(f"Seed genes missing from adata.var_names: {missing}")
+
+    var_names = np.asarray(adata.var_names)
+    raw_counts = np.asarray(adata.X.todense() if issparse(adata.X) else adata.X, dtype=np.float32)
+    X_log1p = compute_log1p_cp10k(adata.X)
+
+    W_knn = None
+    if (eff_sgcn > 0.0 or eff_smooth) and "spatial" in adata.obsm:
+        coords = np.asarray(adata.obsm["spatial"], dtype=np.float64)
+        W_knn = build_knn_row_stochastic(coords, k_neighbors=6)
+
+    rep_base = compute_representation(adata.X, var_names, seeds_dict, "idf_lev_seed_spec", K)
+    rep = apply_sgcn(rep_base, W_knn, eff_sgcn)
+    prior, _ = compute_sweep_topic_prior(
+        X_raw_dense=raw_counts,
+        X_log1p_dense=X_log1p,
+        var_names=var_names,
+        seeds=seeds_dict,
+        prior_type=eff_prior,
+        n_bg=eff_nbg,
+        temperature=0.8,
+        W_knn=W_knn,
+        sgcn_alpha=eff_sgcn,
+    )
+
+    n_topics_total = K + eff_nbg
+    conf = np.clip(1.0 - entropy(prior, axis=1) / np.log(n_topics_total), 0.0, 1.0)
+    alpha = (199.0 * (0.8 + 0.2 * conf)).astype(np.float32)
+
+    seeds_aug = augment_seeds_with_bg(seeds_dict, eff_nbg)
+    fh = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+    json.dump(seeds_aug, fh)
+    fh.close()
+    tmp_seed_file = Path(fh.name)
 
     try:
-        ct_names = _ordered_topic_names(seeds_dict)
-        K = len(ct_names)
-        missing = {
-            ct: [g for g in info.get("features", info.get("genes", [])) if g not in adata.var_names]
-            for ct, info in seeds_dict.items()
-        }
-        missing = {k: v for k, v in missing.items() if v}
-        if missing:
-            raise ValueError(f"Seed genes missing from adata.var_names: {missing}")
-
-        rep = compute_representation(adata.X, np.asarray(adata.var_names), seeds_dict, "idf_lev_seed_spec", K)
-        prior = compute_topic_prior(adata, seeds_dict, temperature=0.8)
-        conf = np.clip(1.0 - entropy(prior, axis=1) / np.log(K), 0.0, 1.0)
-        alpha = (199.0 * (0.8 + 0.2 * conf)).astype(np.float32)
-
-        raw_counts = np.asarray(adata.X.todense() if issparse(adata.X) else adata.X, dtype=np.float32)
         exp_data = preprocess_ST(
             adata=adata,
-            n_topics=K,
+            n_topics=n_topics_total,
             input_rep=rep,
             out_counts=raw_counts,
             out_normal=None,
-            condition_feat_path=str(seeds_path),
+            condition_feat_path=str(tmp_seed_file),
             topic_prior=prior.astype(np.float32),
         )
 
@@ -93,7 +139,7 @@ def fit_celltypes(
         try:
             df_theta = run_perspot_dirichlet(
                 exp_data,
-                K,
+                n_topics_total,
                 str(work_dir),
                 alpha,
                 torch.device(device),
@@ -104,9 +150,12 @@ def fit_celltypes(
             )
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
-        return df_theta.to_numpy(dtype=np.float32), ct_names
+        props = project_to_k_simplex(df_theta.to_numpy(dtype=np.float32), K)
+        if eff_smooth and W_knn is not None:
+            props = smooth_proportions_knn(props, W_knn)
+        return props, ct_names
     finally:
-        if tmp_seed_file is not None and tmp_seed_file.exists():
+        if tmp_seed_file.exists():
             tmp_seed_file.unlink()
 
 

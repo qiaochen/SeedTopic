@@ -58,22 +58,23 @@ adata_ref = sc.read_h5ad("experiments/benchmark_fair/data/processed/visium_NPC/r
 seeds_ref = json.loads(open("experiments/benchmark_fair/data/processed/visium_NPC/seeds.json").read())
 seeds_reffree = json.loads(open("experiments/benchmark_fair/data/processed/visium_NPC/seeds_leiden_chatgpt.json").read())
 
-# 1. Ref-based SeedTopic
-props_ref, ct_names = st.fit_celltypes(adata, seeds_ref, device="cuda")
+# 1. Ref-based SeedTopic (log1p_mean prior, sgcn=0.2, K topics)
+props_ref, ct_names = st.fit_celltypes(adata, seeds_ref, mode="seedtopic", device="cuda:0")
 
-# 2. Ref-based Hybrid (entropy-gated reference NNLS blend)
-props_blend, diag = st.blend_with_reference(adata, adata_ref, "Cluster", seeds_ref, props_ref)
+# 2. Ref-based Hybrid (log1p_mean prior, sgcn=0.2, K+3 topics + entropy-gated reference NNLS blend)
+theta_for_blend, _ = st.fit_celltypes(adata, seeds_ref, mode="seedtopic_blend", device="cuda:0")
+props_blend, diag = st.blend_with_reference(adata, adata_ref, "Cluster", seeds_ref, theta_for_blend)
 
-# 3. Ref-free SeedTopic (identical model, unsupervised silver seeds)
-props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, device="cuda")
+# 3. Ref-free SeedTopic (log1p_mean prior, sgcn=0.0, K topics, unsupervised silver seeds)
+props_reffree, _ = st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffree", device="cuda:0")
 ```
 
 ### Three Supported Cell-Typing Modes
-| Mode | Seed Source | Python Entry Point |
-|---|---|---|
-| **Ref-based** | Wilcoxon DE top-20 genes per cell type from scRNA-seq reference | `st.fit_celltypes(adata, seeds_ref)` |
-| **Ref-based Hybrid** | Same ref-based seeds + default entropy-gated reference NNLS blend | `st.blend_with_reference(adata, adata_ref, key, seeds_ref, props_ref)` |
-| **Ref-free** | Unsupervised Leiden clustering + LLM marker agent (`SilverSeedPipeline`) | `st.fit_celltypes(adata, seeds_reffree)` |
+| Mode | Universal Mode Defaults (4-Dataset Sweep #1) | Seed Source | Python Entry Point |
+|---|---|---|---|
+| **Ref-based** | `log1p_mean`, `sgcn=0.2`, `K` topics | Wilcoxon DE top-20 genes per cell type from scRNA-seq reference | `st.fit_celltypes(adata, seeds_ref, mode="seedtopic")` |
+| **Ref-based Hybrid** | `log1p_mean`, `sgcn=0.2`, `K+3` topics + `dslevel_entgate` NNLS | Same ref-based seeds + entropy-gated reference NNLS blend | `st.fit_celltypes(..., mode="seedtopic_blend")` + `st.blend_with_reference(...)` |
+| **Ref-free** | `log1p_mean`, `sgcn=0.0`, `K` topics | Unsupervised Leiden clustering + LLM marker agent (`SilverSeedPipeline`) | `st.fit_celltypes(adata, seeds_reffree, mode="seedtopic_reffree")` |
 
 ---
 
