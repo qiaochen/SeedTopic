@@ -1,11 +1,13 @@
 # SeedTopic
 
-**Knowledge-informed Negative Binomial neural topic modeling for spatial transcriptomics — unified across cell typing, spot deconvolution, and spatial cell–cell communication (CCC).**
+**Knowledge-informed Negative Binomial neural topic modeling for spatial transcriptomics — unified across cell typing, spot deconvolution, spatial cell–cell communication (CCC), spatial gene programs, and intracellular signaling pathway activity.**
 
-Unlike fully unsupervised topic models whose latent topics are difficult to align or interpret, **SeedTopic** incorporates domain prior knowledge through **topic seeds** (cell-type marker genes or pathway ligand–receptor gene sets). The exact same canonical model architecture and hyperparameters power:
+Unlike fully unsupervised topic models whose latent topics are difficult to align or interpret, **SeedTopic** incorporates domain prior knowledge through **topic seeds** (cell-type markers, ligand–receptor pathway pairs, MSigDB Hallmarks, or PROGENy target genes). The exact same canonical model architecture and hyperparameters power **four spatial biology tasks**:
 
 1. **Spatial Cell Typing & Deconvolution** (reference-based seeds, reference-based hybrid `dslevel_entgate` blend, and reference-free Leiden + LLM silver seeds).
 2. **Spatial Cell–Cell Communication (CCC)** by changing only the input document from a single cell to a **directed spatial cell pair** \(x_{ij} = [L_i ; R_j]\), driving both patient-replicated differential CCC (`seedtopic_mclr`) and communication-aware spatial niches (`Harmonics`).
+3. **Spatial Gene Program Discovery (MSigDB Hallmarks)** using $K + 3$ topics (3 unseeded background topics), 1-hop per-slide $k=6$ SGCN input aggregation, parameter-free `bg_logit=auto`, and exposure-ready readout modes (`proportion`, `bg_normalized`, `auto`).
+4. **Intracellular Signaling Pathway Activity (PROGENy 14 Pathways)** using the exact same universal $K + 3$ spatial formulation with zero pathway-specific tuning.
 
 ![SeedTopic](resources/SeedTopic.png)
 
@@ -94,7 +96,43 @@ niche_profiles = st.build_niche_profiles(src, dst, edge_rates, n_cells=N)
 
 ---
 
-## 4. Command-Line Usage (`infer_seededntm`)
+## 4. Worked Example 3: Spatial Gene Programs & Signaling Pathways (`K + 3`, SGCN, `readout`)
+
+For non-exhaustive functional gene programs (e.g., MSigDB Hallmarks) and signaling pathways (e.g., PROGENy 14 pathways), SeedTopic uses the exact same canonical Negative Binomial model with **3 unseeded background topics** (`K + 3`), 1-hop per-slide $k = 6$ SGCN input aggregation, and parameter-free automatic background prior (`bg_logit="auto"`). Once trained, the same posterior $\theta \in \Delta^{K+2}$ supports three exposure-ready readout modes via `compute_seedtopic_readout()`:
+
+```python
+from experiments.shared_spatial.eval_kb_universal import fit_kb_and_readouts
+from experiments.shared_spatial.auto_select_readout import compute_seedtopic_readout
+
+# 1. Train once on raw-count AnnData (adata.X = raw integer counts, adata.obsm["spatial"], adata.obs["slide"])
+B, _, theta = fit_kb_and_readouts(
+    adata, seeds, mode="fixed_b3_unseeded", device="cuda:0", sgcn=True, bg_logit="auto",
+)
+
+# 2a. Default universal readout ("proportion"): within-compartment, homogeneous cohorts, multi-niche tissues
+res_prop = compute_seedtopic_readout(theta, adata, n_seeded=len(seeds), readout="proportion")
+
+# 2b. Background-normalized readout ("bg_normalized"): disease/tumor vs. intact normal parenchyma
+res_bg = compute_seedtopic_readout(theta, adata, n_seeded=len(seeds), readout="bg_normalized")
+
+# 2c. Label-free adaptive readout ("auto"): automatically picks "proportion" or "bg_normalized"
+#     Pass subset_mask when analyzing a specific compartment (e.g., tumor-only spots on a mixed slide)
+res_auto = compute_seedtopic_readout(theta, adata, n_seeded=len(seeds), readout="auto", subset_mask=tumor_mask)
+print(res_auto.readout, res_auto.regime)  # e.g. "proportion" or "bg_normalized"
+```
+
+### When to Use Each Readout Mode
+| `readout` Mode | Formula (per-slide $k=6$ smoothed) | Best For |
+|---|---|---|
+| **`"proportion"`** *(default)* | $\theta_{i,k}$ | Within-compartment perturbations (WT vs. KO tumor), homogeneous patient cohorts (HCC R vs. NR), multi-niche spatial tissues (all simulations) |
+| **`"bg_normalized"`** | $\theta_{i,k} / (\theta_{i,k} + \theta_{i,\text{bg}}) \in (0, 1)$ | Disease/tumor vs. intact normal parenchyma (GBM Core vs. Cortex, CRC vs. NAT, Pulmonary Fibrosis vs. Control, Perturb-map Tumor vs. Normal) |
+| **`"auto"`** | Label-free posterior selector (`med_bg ≥ 0.15`, `IQR ≥ 0.15`, `PC1_alr ≥ 0.85` → `bg_normalized`; else `proportion`) | Automatic geometry-matched selection on the analyzed spots (`0 / 27` degradations across all GP & PW simulations + real cohorts) |
+
+See standalone runnable scripts in [`examples/example_gene_programs.py`](examples/example_gene_programs.py) and [`examples/example_signaling_pathways.py`](examples/example_signaling_pathways.py).
+
+---
+
+## 5. Command-Line Usage (`infer_seededntm`)
 
 For quick CLI runs (run `infer_seededntm --help` for all options):
 
@@ -120,14 +158,18 @@ Key flags:
 
 ---
 
-## 5. Demo Notebooks & Reproducibility Guides
+## 6. Demo Notebooks, Reports, PowerPoint Decks, & Reproducibility Guides
 
-- **Interactive Demo Notebooks:**
-  - **All 3 Canonical Cell-Typing Modes (`visium_NPC` — Ref-based Seed, Ref-based Hybrid `dslevel_entgate`, & Ref-free):** [`demo/demo_celltyping_modes.ipynb`](demo/demo_celltyping_modes.ipynb)
-  - **Spatial Cell–Cell Communication on Directed Cell Pairs (`hcc_pd1` — `seedtopic_mclr` & `2P` Harmonics profiles):** [`demo/demo_spatial_ccc.ipynb`](demo/demo_spatial_ccc.ipynb)
-  - *(Execute & verify both notebooks end-to-end on a GPU node via `sbatch demo/submit_verify_demos.sbatch`)*
-  - Legacy introductory demos (`visium_fluo`): [`demo/demo.ipynb`](demo/demo.ipynb) (all-topic seeding) and [`demo/demo_seed_single_topic.ipynb`](demo/demo_seed_single_topic.ipynb) (single-topic seeding)
-- **End-to-End Benchmark Reproducibility Guides:**
-  - **Spatial Single-Cell & Spot Deconvolution Benchmarks** (`visium_NPC`, `xenium_BC`, `visiumHD_CRC_I`, `visiumHD_CRC_II`, `crc_p2_cells`; all 9 methods × 10 metrics): [`experiments/benchmark_fair/REPRODUCIBILITY.md`](experiments/benchmark_fair/REPRODUCIBILITY.md)
-  - **Spatial Cell–Cell Communication (CCC) Benchmarks** (`crc_wtx`, `xenium_pf`, `hcc_pd1`, `finest_P2CRC`; all 6 CCC methods, null calibration, runtime/RAM, figures, & 21-slide deck): [`experiments/cellpair/REPRODUCIBILITY.md`](experiments/cellpair/REPRODUCIBILITY.md)
-  - **Entropy-Gated Post-Hoc NNLS Blend Design (`dslevel_entgate`):** [`docs/DSLEVEL_POSTHOC_BLEND.md`](docs/DSLEVEL_POSTHOC_BLEND.md)
+- **Runnable Examples & Demo Notebooks:**
+  - **Spatial Gene Programs (`K+3`, SGCN, `proportion` / `bg_normalized` / `auto`):** [`examples/example_gene_programs.py`](examples/example_gene_programs.py)
+  - **Signaling Pathway Activity (PROGENy, single-fit multi-contrast `KO` & `TN`):** [`examples/example_signaling_pathways.py`](examples/example_signaling_pathways.py)
+  - **All 3 Canonical Cell-Typing Modes (`visium_NPC` — Ref-based, Hybrid `dslevel_entgate`, Ref-free):** [`demo/demo_celltyping_modes.ipynb`](demo/demo_celltyping_modes.ipynb)
+  - **Spatial Cell–Cell Communication (`hcc_pd1` — `seedtopic_mclr` & `2P` Harmonics):** [`demo/demo_spatial_ccc.ipynb`](demo/demo_spatial_ccc.ipynb)
+  - *(Execute & verify demo notebooks on GPU via `sbatch demo/submit_verify_demos.sbatch`)*
+- **Benchmark Reports & Presentation Decks:**
+  - **Cross-Track Architecture Overview:** [`experiments/BENCHMARKS_OVERVIEW.md`](experiments/BENCHMARKS_OVERVIEW.md)
+  - **Track 1 — Spatial Cell–Cell Communication (CCC):** [`experiments/cellpair/SIMULATION_STUDY.md`](experiments/cellpair/SIMULATION_STUDY.md) · [`experiments/cellpair/REPRODUCIBILITY.md`](experiments/cellpair/REPRODUCIBILITY.md)
+  - **Track 2 — Spatial Gene Programs (MSigDB Hallmarks):** [`experiments/gene_programs/GENE_PROGRAMS_STUDY.md`](experiments/gene_programs/GENE_PROGRAMS_STUDY.md) · [`experiments/gene_programs/REPRODUCIBILITY.md`](experiments/gene_programs/REPRODUCIBILITY.md) · [`experiments/gene_programs/SeedTopic_Gene_Programs_Report.pptx`](experiments/gene_programs/SeedTopic_Gene_Programs_Report.pptx)
+  - **Track 3 — Signaling Pathway Activity (PROGENy 14):** [`experiments/pathways/SIGNALING_PATHWAYS_STUDY.md`](experiments/pathways/SIGNALING_PATHWAYS_STUDY.md) · [`experiments/pathways/REPRODUCIBILITY.md`](experiments/pathways/REPRODUCIBILITY.md) · [`experiments/pathways/SeedTopic_Signaling_Pathways_Report.pptx`](experiments/pathways/SeedTopic_Signaling_Pathways_Report.pptx)
+  - **Spatial Deconvolution & Cell Typing:** [`experiments/benchmark_fair/REPRODUCIBILITY.md`](experiments/benchmark_fair/REPRODUCIBILITY.md) · [`docs/DSLEVEL_POSTHOC_BLEND.md`](docs/DSLEVEL_POSTHOC_BLEND.md)
+  - **Design Rationale (Tracks 2 & 3):** [`experiments/shared_spatial/SEEDTOPIC_DESIGN_RATIONALE.md`](experiments/shared_spatial/SEEDTOPIC_DESIGN_RATIONALE.md)
