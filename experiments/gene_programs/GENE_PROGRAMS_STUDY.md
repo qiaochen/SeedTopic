@@ -111,20 +111,20 @@ Using the exact same universal `K+3, SGCN, bg_logit=auto, readout="proportion"` 
 
 ### 2.2 Per-Dataset Results Across All 5 Real Spatial Benchmarks (3 Platforms; Universal Default `readout="proportion"` & Optional `readout="auto"`)
 
-| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic (Default `proportion`) | SeedTopic (`readout="auto"`) [Selected] | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
+| Dataset (Platform, Size) | Task | Primary Contrast Metric | SeedTopic (Default `proportion`) | SeedTopic (`readout="auto"`) [Selected, *swapped rank*] | ScoreGenes | AUCell | UCell | NMF | NicheCompass | Spectra |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.646² / 0.714² | 0.646 / 0.714 `[proportion]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
-| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.592³ | 0.592 `[proportion]` | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
-| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | 0.812³ / 0.846³ | **0.919** / 0.908 `[bg_normalized]` | 0.748 / 0.803 | 0.724 / 0.874² | **0.850**¹ / **0.917**¹ | 0.604 / 0.609 | 0.718 / 0.596 | 0.831² / 0.803 |
-| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.851**¹ / 0.868² | **0.938** / 0.902 `[bg_normalized]` | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / **0.919**¹ | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.800**¹ / **0.846**¹ | **0.800** / **0.846** `[proportion]` | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
-| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.751**¹ | **0.751** `[proportion]` | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546² / 0.318 | **0.653** / 0.225 `[bg_normalized]` | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
-| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.524³ | **0.636** `[bg_normalized]` | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
-| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | **0.738**¹ / **0.599**¹ | **0.856** / **0.745** `[bg_normalized]` | 0.706² / 0.547 | 0.682 / 0.540 | 0.690 / 0.548² | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
-| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.695³ | 0.695 `[proportion]` | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `full` | Spot `mean_ko_auroc` / `d` | 0.646² / 0.714² | 0.646² / 0.714² `[proportion]` | 0.578 / 0.317 | 0.641 / 0.609 | 0.545 / 0.150 | 0.581 / 0.244 | **0.689**¹ / **0.721**¹ | 0.531 / 0.130 |
+| **Perturb-map** (Visium 55µm, 6.4k) | `drop50` | Spot `mean_ko_auroc` | 0.592³ | 0.592³ `[proportion]` | 0.574 | 0.614² | 0.553 | 0.581 | **0.691**¹ | 0.525 |
+| **Human GBM** (Visium 55µm, 39.6k) | `full` | Spot `Core_vs_Inf` / Slide `IDH` | 0.812³ / 0.846³ | **0.919**¹ / 0.908² `[bg_normalized]` | 0.748 / 0.803 | 0.724 / 0.874² | **0.850**¹ / **0.917**¹ | 0.604 / 0.609 | 0.718 / 0.596 | 0.831² / 0.803 |
+| **Human GBM** (Visium 55µm, 39.6k) | `drop50` | Spot `Core_vs_Inf` / Slide `IDH` | **0.851**¹ / 0.868² | **0.938**¹ / 0.902² `[bg_normalized]` | 0.715 / 0.774 | 0.685 / 0.831 | 0.840² / **0.919**¹ | 0.601 / 0.667 | 0.792 / 0.808 | 0.716 / 0.763 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `full` | Slide `R_vs_NR` / Spot `R_vs_NR` | **0.800**¹ / **0.846**¹ | **0.800**¹ / **0.846**¹ `[proportion]` | 0.617 / 0.642² | 0.450 / 0.585 | 0.400 / 0.434 | 0.767² / 0.616 | 0.467 / 0.574 | 0.433 / 0.517 |
+| **HCC anti-PD-1** (Visium 55µm, 16.1k) | `drop50` | Spot `R_vs_NR` | **0.751**¹ | **0.751**¹ `[proportion]` | 0.655² | 0.641 | 0.453 | 0.588 | 0.560 | 0.543 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `full` | Bin `All_CRC_vs_NAT` / `P5_CRC_vs_NAT` | 0.546² / 0.318 | **0.653**¹ / 0.225 `[bg_normalized]` | 0.538 / 0.443 | 0.513 / 0.301 | 0.509 / 0.293 | 0.517 / 0.419 | **0.551**¹ / 0.315 | 0.485 / 0.313 |
+| **Visium HD CRC** (Visium HD 8µm, 50k) | `drop50` | Bin `All_CRC_vs_NAT` | 0.524³ | **0.636**¹ `[bg_normalized]` | **0.577**¹ | 0.523 | 0.520 | 0.498 | 0.540² | 0.495 |
+| **Xenium PF** (10x Xenium, 67.5k) | `full` | Slide `PF_auroc` / Cell `auroc` | **0.738**¹ / **0.599**¹ | **0.856**¹ / **0.745**¹ `[bg_normalized]` | 0.706² / 0.547 | 0.682 / 0.540 | 0.690 / 0.548² | 0.334 / 0.441 | 0.432 / 0.433 | 0.578 / 0.510 |
+| **Xenium PF** (10x Xenium, 67.5k) | `drop50` | Slide `PF_auroc` | 0.695³ | 0.695³ `[proportion]` | **0.726**¹ | 0.661 | 0.703² | 0.654 | 0.658 | 0.669 |
 
-*(Table notation: Ranks ¹–⁷ are computed strictly across the 7 single-configuration methods using SeedTopic's universal default `readout="proportion"` so the primary benchmark remains 100% non-conditional. The adjacent `SeedTopic (readout="auto")` column reports the optional label-free selector from `auto_select_readout.py` on the exact same trained posterior $\theta$ with the chosen readout annotated in brackets; **bold** in the `readout="auto"` column marks rows where `readout="auto"` exceeds every external baseline. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated.)*
+*(Table notation: Ranks ¹–⁷ across the 6 external baselines and `SeedTopic (Default proportion)` are computed strictly using the universal default `readout="proportion"`. Superscripts in the `SeedTopic (readout="auto")` column show the **swapped rank** achieved if `readout="auto"` replaces the universal `proportion` SeedTopic solution against the 6 external baselines [**bold**¹ = 1st place]. Sub-chance `< 0.50` values on `P5_CRC_vs_NAT` [central crop ~17.5% tumor] are unannotated.)*
 
 ### 2.3 Biological & Statistical Realities Governing Readout Selection (`readout="auto"`)
 

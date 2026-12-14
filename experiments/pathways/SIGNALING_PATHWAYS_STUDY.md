@@ -119,7 +119,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | Method | `full` Spot `mean_ko_auroc` | `full` Spot `mean_tn_auroc` | `drop50` Spot `mean_ko_auroc` | `drop50` Spot `mean_tn_auroc` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
 | `seedtopic` *(default `proportion`)* | 0.577³ | 0.883⁵ | 0.614² | 0.846⁴ | 3.50³ |
-| `seedtopic (readout="auto")` | 0.577 `[proportion]` | **0.976** `[bg_normalized]` | 0.614 `[proportion]` | **0.971** `[bg_normalized]` | *(opt.)* |
+| `seedtopic (readout="auto")` *(swapped rank)* | 0.577³ `[proportion]` | **0.976**¹ `[bg_normalized]` | 0.614² `[proportion]` | **0.971**¹ `[bg_normalized]` | **1.75**¹ *(swapped)* |
 | `progeny_ulm` | 0.524 | 0.821 | 0.522 | 0.733 | 7.50 |
 | `progeny_mlm` | 0.518 | 0.749 | 0.518 | 0.723 | 8.75 |
 | `ssgsea` | 0.540 | 0.913 | 0.562 | 0.870 | 3.38² |
@@ -129,13 +129,13 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | `nichecompass` | 0.642² | **0.957**¹ | 0.545 | **0.934**¹ | **2.50**¹ |
 | `spectra` | 0.540 | 0.904 | 0.560 | 0.781 | 4.38 |
 
-*(Table notation: Ranks ¹–⁹ and `Avg Rank↓` are computed strictly across the 9 single-configuration methods using SeedTopic's universal default `readout="proportion"`. The optional `seedtopic (readout="auto")` row annotates which readout was chosen from the same trained $\theta$; **bold** marks entries exceeding every external baseline.)*
+*(Table notation: Ranks ¹–⁹ and `Avg Rank↓` on the 9 primary rows are computed strictly using SeedTopic's universal default `readout="proportion"`. The `seedtopic (readout="auto")` row reports the **swapped rank** and swapped `Avg Rank↓` achieved by replacing the universal `proportion` SeedTopic solution with `readout="auto"` against the 8 external baselines.)*
 
 #### Cohort 2 — Human HCC anti-PD-1 Immunotherapy (7 patients, 16,128 spots; Patient/Slide-level & Spot-level)
 | Method | `full` Slide `R_vs_NR` | `full` Spot `R_vs_NR` | `drop50` Slide `R_vs_NR` | `drop50` Spot `R_vs_NR` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
 | `seedtopic` *(default `proportion`)* | 0.521⁴ | 0.510⁴ | 0.479⁴ | 0.497⁴ | 4.00⁴ |
-| `seedtopic (readout="auto")` | 0.562 `[bg_normalized]` | 0.548 `[bg_normalized]` | 0.479 `[bg_normalized]` | 0.483 `[bg_normalized]` | *(opt.)* |
+| `seedtopic (readout="auto")` *(swapped rank)* | 0.562² `[bg_normalized]` | 0.548³ `[bg_normalized]` | 0.479⁴ `[bg_normalized]` | 0.483⁴ `[bg_normalized]` | 3.50⁴ *(swapped)* |
 | `progeny_ulm` | **0.583**¹ | 0.578² | **0.583**¹ | 0.556² | **1.50**¹ |
 | `progeny_mlm` | 0.562² | 0.527 | 0.542² | 0.534 | 2.75 |
 | `ssgsea` | 0.354 | 0.446 | 0.396 | 0.468 | 5.62 |
@@ -151,7 +151,7 @@ Let $\hat{U} \in \mathbb{R}^{N \times P}$ denote each method's inferred spot-by-
 | Method | `full` Spot `Core_vs_Inf` | `full` Slide `IDH` | `drop50` Spot `Core_vs_Inf` | `drop50` Slide `IDH` | `Avg Rank`↓ |
 |---|---|---|---|---|---|
 | `seedtopic` *(default `proportion`)* | **0.802**¹ | 0.831³ | 0.832² | 0.799⁴ | 2.50² |
-| `seedtopic (readout="auto")` | **0.880** `[bg_normalized]` | 0.889 `[bg_normalized]` | **0.885** `[bg_normalized]` | 0.870 `[bg_normalized]` | *(opt.)* |
+| `seedtopic (readout="auto")` *(swapped rank)* | **0.880**¹ `[bg_normalized]` | 0.889² `[bg_normalized]` | **0.885**¹ `[bg_normalized]` | 0.870² `[bg_normalized]` | **1.50**¹ *(swapped)* |
 | `progeny_ulm` | 0.599 | 0.697 | 0.600 | 0.690 | 5.75 |
 | `progeny_mlm` | 0.588 | 0.677 | 0.601 | 0.679 | 6.25 |
 | `ssgsea` | 0.535 | 0.630 | 0.526 | 0.626 | 9.00 |
