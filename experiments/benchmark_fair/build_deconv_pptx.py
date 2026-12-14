@@ -404,17 +404,43 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
         font_size=11.5,
     )
 
-    # Slides 5-8: One Per-Dataset Slide (Figure + Full 10-Metric Table for all 9 methods)
+    # Slides 5-8: One Per-Dataset Slide (Figure + Full 10-Metric Table with Top-3 & Swapped Per-Mode Ranks)
+    sup_map = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+    lower = {"RMSE", "JSD"}
+
     for idx, (ds_key, ds_title) in enumerate(DATASETS, start=4):
         sl = prs.slides.add_slide(blank)
-        add_header(sl, f"{idx}. Dataset Breakdown — {ds_title}", "All 9 methods x all 10 canonical metrics on identical spot sets")
+        add_header(sl, f"{idx}. Dataset Breakdown — {ds_title}", "Top-3 external ranks (vs SeedTopic+blend) & swapped per-mode SeedTopic ranks (out of 7)")
         sl.shapes.add_picture(str(figs[ds_key]), Inches(0.35), Inches(0.95), width=Inches(12.6))
-        sub = bench_df[bench_df["dataset"] == ds_key].set_index("method").loc[ALL_METHODS]
+        sub = bench_df[bench_df["dataset"] == ds_key].set_index("method")
+
+        prim_m = ["SeedTopic+blend"] + EXT_BASELINES
+        prim_r = pd.DataFrame({m: sub.loc[prim_m, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=prim_m)
+        prim_ar = prim_r[PRIMARY_METRICS].mean(axis=1)
+        prim_ar_rk = prim_ar.rank(ascending=True, method="min")
+
         t_rows = []
-        for m in ALL_METHODS:
-            r = sub.loc[m]
-            t_rows.append([m] + [f"{r[k]:.4f}" for k in ALL_METRICS])
-        add_table(sl, 0.35, 4.45, 12.6, 2.85, ["Method"] + ALL_METRICS, t_rows, font_size=8.2)
+        for st_m in ST_METHODS:
+            ms = [st_m] + EXT_BASELINES
+            r7 = pd.DataFrame({m: sub.loc[ms, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=ms)
+            ar7 = r7[PRIMARY_METRICS].mean(axis=1)
+            ar7_rk = int(ar7.rank(ascending=True, method="min").loc[st_m])
+            row = [st_m] + [f"{sub.loc[st_m, k]:.4f}{str(int(r7.loc[st_m, k])).translate(sup_map)}" for k in ALL_METRICS]
+            row.append(f"{ar7.loc[st_m]:.2f}{str(ar7_rk).translate(sup_map)}")
+            t_rows.append(row)
+
+        for ext in EXT_BASELINES:
+            row = [ext]
+            for k in ALL_METRICS:
+                rk = int(prim_r.loc[ext, k])
+                tag = str(rk).translate(sup_map) if rk <= 3 else ""
+                row.append(f"{sub.loc[ext, k]:.4f}{tag}")
+            ark = int(prim_ar_rk.loc[ext])
+            atag = str(ark).translate(sup_map) if ark <= 3 else ""
+            row.append(f"{prim_ar.loc[ext]:.2f}{atag}")
+            t_rows.append(row)
+
+        add_table(sl, 0.30, 4.45, 12.73, 2.85, ["Method"] + ALL_METRICS + ["AvgRank↓"], t_rows, font_size=7.8)
 
     prs.save(str(PPTX_OUT))
     print(f"Saved {PPTX_OUT} ({len(prs.slides)} slides)")
