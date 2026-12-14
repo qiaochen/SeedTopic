@@ -98,7 +98,7 @@ niche_profiles = st.build_niche_profiles(src, dst, edge_rates, n_cells=N)
 
 ## 4. Worked Example 3: Spatial Gene Programs & Signaling Pathways (`K + 3`, SGCN, `readout`)
 
-For non-exhaustive functional gene programs (e.g., MSigDB Hallmarks) and signaling pathways (e.g., PROGENy 14 pathways), SeedTopic uses the exact same canonical Negative Binomial model with **3 unseeded background topics** (`K + 3`), 1-hop per-slide $k = 6$ SGCN input aggregation, and parameter-free automatic background prior (`bg_logit="auto"`). Once trained, the same posterior $\theta \in \Delta^{K+2}$ supports three exposure-ready readout modes via `compute_seedtopic_readout()`:
+For non-exhaustive functional gene programs (e.g., MSigDB Hallmarks) and signaling pathways (e.g., PROGENy 14 pathways), SeedTopic uses the exact same canonical Negative Binomial model with **3 unseeded background topics** (`K + 3`), 1-hop per-slide $k = 6$ SGCN input aggregation, and parameter-free automatic background prior (`bg_logit="auto"`). Fixed $B = 3$ is the minimal multi-factor basis separating the three orthogonal non-target spatial axes (*intact host parenchyma*, *stroma/ECM*, and *basal/technical variation*) — under `bg_logit="auto"`, total prior background mass is invariant to $B$, and fixed $B = 3$ outperformed $B = 0$, $B = 1$, housekeeping-seeded, and adaptive $B \in [1, 8]$ (`SVD`/`Leiden`) across the 10-cohort ablation (see [`SEEDTOPIC_DESIGN_RATIONALE.md`](experiments/shared_spatial/SEEDTOPIC_DESIGN_RATIONALE.md)). Once trained, the same posterior $\theta \in \Delta^{K+2}$ supports three exposure-ready readout modes via `compute_seedtopic_readout()`:
 
 ```python
 from experiments.shared_spatial.eval_kb_universal import fit_kb_and_readouts

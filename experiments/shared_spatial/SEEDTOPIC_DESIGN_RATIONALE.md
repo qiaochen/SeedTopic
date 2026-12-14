@@ -33,11 +33,31 @@
 
 ---
 
-## Q3. Why $K + 3$ unseeded background topics (`fixed_b3_unseeded`)?
+## Q3. Why specifically $K + 3$ unseeded background topics (and not $+0$, $+1$, $+2$, or a larger/adaptive $B$)?
 
-- **Non-exhaustive biology:** Normal parenchyma, stroma/ECM, and basal/technical variation are not covered by 12 cancer Hallmarks or 14 PROGENy pathways.
-- **Literature precedent:** Parallels unmasked *de novo* add-on programs in **NicheCompass** (*Nat. Genet.* 2025) and unseeded global factors in **Spectra** (*Nat. Biotech.* 2023).
-- **Empirical basis ($B = 3$):** $B = 0$ collapses on co-activated tumor-vs-normal contrasts; $B = 1$ is under-parameterized on heterogeneous multi-patient cohorts (`HCC`); housekeeping-gene anchors (`hk`) invert tumor/immune biology when ribosomal/HK genes are upregulated in proliferating lesions; unsupervised Leiden background topics absorb tumor pathology; and $B = 3$ provides the smallest fixed multi-factor basis without over-allocating background topics into target variance (full 7-architecture ablation in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`).
+Four complementary principles — biological, empirical, mathematical, and architectural — select **$B = 3$** as the universal fixed background basis:
+
+1. **Biological decomposition into 3 orthogonal non-target spatial axes:** Any non-exhaustive gene-program (12 cancer Hallmarks) or signaling-pathway (14 PROGENy pathways) panel leaves three distinct sources of residual UMI variance across real tissue sections:
+   - *(i) Intact host parenchyma / normal organ lineage* (e.g., hepatocytes, neurons/oligodendrocytes, normal lung/colonic epithelium),
+   - *(ii) Structural stroma / ECM / vasculature* (fibroblasts, collagen, endothelial/smooth-muscle background), and
+   - *(iii) Basal cellular metabolism & technical / ambient / slide variation* (housekeeping, ribosomal, capture-depth noise).
+   A single background topic ($B = 1$) must average all three distinct gene distributions into one profile, whereas $B = 3$ is the **smallest multi-factor basis** capable of separating these three non-target axes without any curated housekeeping gene list.
+2. **Empirical cross-study ablation (`B = 0`, `B = 1`, fixed `B = 3`, data-adaptive `B ∈ [1, 8]`, and HK-anchored; full leaderboard in `experiments/shared_spatial/UNIVERSAL_GRID_LEADERBOARD.md`):**
+
+   | Background Architecture | $B$ | Joint Cross-Study Rank↓ (`full`, 10 cohorts) | Key Empirical Behavior |
+   |---|---|---|---|
+   | **`fixed_b3_unseeded` (chosen)** | **3 (fixed)** | **21.95 (#1)** | Best joint rank across GP (`23.00`) and PW (`20.90`); cleanly separates parenchyma, stroma, and basal/technical variation without absorbing target programs |
+   | `svd_unseeded` (Gavish–Donoho SVD) | 1–8 (adaptive) | 26.20 | Over-allocates extra unmasked topics ($B = 5\text{–}8$) on complex cohorts, absorbing genuine disease variance (`GP HCC`: `0.767 → 0.700`, `PW HCC`: `0.521 → 0.396`) |
+   | `unseeded` (single unseeded topic) | 1 (fixed) | 26.30 | Under-parameterized on heterogeneous multi-patient tissues (`PW HCC`: `0.521 → 0.375`) |
+   | `fixed_1hk_2unseeded` (1 HK + 2 unseeded) | 3 (mixed) | 29.45 | Housekeeping anchor degrades `GP HCC` (`0.767 → 0.467`) and `PW Perturb-map TN` (`0.933 → 0.804`) |
+   | `leiden_seeded` (non-seed Leiden markers) | 1–8 (adaptive) | >30 | Unsupervised clusters on non-seed genes co-segregate with tumor regions and absorb pathology |
+   | `hk` (housekeeping-gene seeded) | 1 (seeded) | >30 | Ribosomal/HK genes are upregulated in proliferating tumor/immune lesions, inverting Tumor-vs-Normal directionality (`PW Perturb-map TN`: `0.177`) |
+   | `k0_none` (no background topics) | 0 | >30 | Collapses on disease-vs-normal contrasts because normal/stromal UMIs are forced onto the $K$ seeded topics |
+
+3. **Prior-mass invariance under `bg_logit="auto"`:** Because the automatic background prior divides the upper-quartile seeded evidence equally across the $B$ unseeded topics,
+   $$b_0 = T \log\!\left(\frac{Q_{0.75}\!\left(\sum_{k=1}^{K} e^{z_{i,k}/T}\right)}{B}\right) \implies \sum_{b=1}^{B} e^{b_0 / T} = Q_{0.75}\!\left(\sum_{k=1}^{K} e^{z_{i,k}/T}\right),$$
+   the **total prior background probability mass is mathematically invariant to $B$**. Choosing $B = 3$ therefore sets only the *rank* (number of distinct background emission profiles $\beta_{K+1}, \beta_{K+2}, \beta_{K+3}$) without inflating total background mass — avoiding both the under-parameterization of $B = 1$ and the target-cannibalization of large unconstrained $B \ge 5$.
+4. **Universal non-conditional constant & literature precedent:** Fixing $B = 3$ across every platform (Visium, Visium HD 8µm, Xenium, multi-patient simulations) and both tracks ($K=12 \to 15$ topics; $K=14 \to 17$ topics) avoids dataset-specific rank selection and parallels fixed small unmasked *de novo* add-on factors in **NicheCompass** (*Nat. Genet.* 2025) and unseeded global factors in **Spectra** (*Nat. Biotech.* 2023).
 
 ---
 
