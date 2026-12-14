@@ -421,7 +421,8 @@ def build_deck(bench_df: pd.DataFrame, sweep_df: pd.DataFrame, figs: dict[str, P
         for st_m in ST_METHODS:
             ms = [st_m] + EXT_BASELINES
             r7 = pd.DataFrame({m: sub.loc[ms, m].rank(ascending=(m in lower), method="min") for m in ALL_METRICS}, index=ms)
-            row = [st_m] + [f"{sub.loc[st_m, k]:.4f}{str(int(r7.loc[st_m, k])).translate(sup_map)}" for k in ALL_METRICS]
+            disp_name = st_m if st_m == "SeedTopic+blend" else f"{st_m} (swapped rank)"
+            row = [disp_name] + [f"{sub.loc[st_m, k]:.4f}{str(int(r7.loc[st_m, k])).translate(sup_map)}" for k in ALL_METRICS]
             t_rows.append(row)
 
         for ext in EXT_BASELINES:
