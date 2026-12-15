@@ -129,6 +129,16 @@ DATASET_CONTEXTS: Dict[str, Dict[str, Any]] = {
         "organ": "Ovary",
         "condition": "Ovarian papillary serous carcinoma",
     },
+    "atera_CC": {
+        "target_types": [
+            "B_Cells", "Endothelial", "Fibroblasts", "Mast_Cells",
+            "Myeloid_Macro_DC", "Neutrophils", "Plasma_Cells",
+            "Smooth_Muscle_Stroma", "T_Cells", "Tumor_Squamous",
+        ],
+        "tissue_desc": "Human FFPE cervical squamous cell carcinoma (Stage III-B) whole-transcriptome single-cell spatial data (10x Atera WTA, 5,000 HVGs)",
+        "organ": "Cervix",
+        "condition": "Cervical squamous cell carcinoma",
+    },
 }
 
 

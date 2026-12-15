@@ -101,6 +101,18 @@ DATASETS = {
         "K": 14,
         "n_cells_per_location": 1,
     },
+    "atera_CC": {
+        "processed_dir": PROCESSED_DIR / "atera_CC",
+        "ref_cell_type_key": "Cluster",
+        "ground_label": "cell_type",
+        "target_types": [
+            "B_Cells", "Endothelial", "Fibroblasts", "Mast_Cells",
+            "Myeloid_Macro_DC", "Neutrophils", "Plasma_Cells",
+            "Smooth_Muscle_Stroma", "T_Cells", "Tumor_Squamous",
+        ],
+        "K": 10,
+        "n_cells_per_location": 1,
+    },
 }
 
 ALL_METHODS = ["stereoscope", "cell2location"]

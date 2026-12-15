@@ -33,7 +33,7 @@ DATASETS = {
         "members": ["cell_feature_matrix.h5", "cells.parquet"],
     },
     "atera_CC": {
-        "zip_url": "https://s3-us-west-2.amazonaws.com/10x.files/samples/atera/dev/WTA_Preview_FFPE_Cervical_Cancer/WTA_Preview_FFPE_Cervical_Cancer_xe_outs.zip",
+        "zip_url": "https://s3-us-west-2.amazonaws.com/10x.files/samples/atera/dev/WTA_Preview_FFPE_Cervical_Cancer/WTA_Preview_FFPE_Cervical_Cancer_outs.zip",
         "cell_groups_url": "https://cf.10xgenomics.com/samples/atera/dev/WTA_Preview_FFPE_Cervical_Cancer/WTA_Preview_FFPE_Cervical_Cancer_cell_groups.csv",
         "members": ["cell_feature_matrix.h5", "cells.parquet"],
     },

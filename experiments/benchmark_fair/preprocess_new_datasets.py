@@ -103,6 +103,58 @@ XENIUM5K_OC_REF_MAP = {
     "T & NK Cells": "T_NK_Cells",
 }
 
+# Harmonized lineage mapping for Atera WTA Cervical Cancer <-> GSE297041 (18-sample CESC scRNA-seq)
+ATERA_CC_SPATIAL_MAP = {
+    "Metabolic Invasive Basal Cells": "Tumor_Squamous",
+    "Hypoxic Tumor Cells": "Tumor_Squamous",
+    "Differentiating Tumor Cells": "Tumor_Squamous",
+    "Migratory Invasive Basal Cells": "Tumor_Squamous",
+    "Parabasal Tumor Cells": "Tumor_Squamous",
+    "Dyskeratotic Tumor Cells": "Tumor_Squamous",
+    "Proliferative Parabasal Cells": "Tumor_Squamous",
+    "Cytotoxic T Cells": "T_Cells",
+    "Naive & Memory T Cells": "T_Cells",
+    "Regulatory T Cells": "T_Cells",
+    "Exhausted T Cells": "T_Cells",
+    "B Cells": "B_Cells",
+    "Plasma Cells": "Plasma_Cells",
+    "Macrophages": "Myeloid_Macro_DC",
+    "Dendritic Cells": "Myeloid_Macro_DC",
+    "Neutrophils": "Neutrophils",
+    "Mast Cells": "Mast_Cells",
+    "Interstitial Fibroblasts": "Fibroblasts",
+    "Cancer Associated Fibroblasts": "Fibroblasts",
+    "Stroma & Smooth Muscle": "Smooth_Muscle_Stroma",
+    "Smooth Muscle": "Smooth_Muscle_Stroma",
+    "Endothelial Cells": "Endothelial",
+}
+
+ATERA_CC_REF_CLUSTER_MAP = {
+    4: "Tumor_Squamous",
+    6: "Tumor_Squamous",
+    7: "Tumor_Squamous",
+    8: "Tumor_Squamous",
+    9: "Tumor_Squamous",
+    11: "Tumor_Squamous",
+    14: "Tumor_Squamous",
+    18: "Tumor_Squamous",
+    19: "Tumor_Squamous",
+    20: "Tumor_Squamous",
+    0: "T_Cells",
+    2: "T_Cells",
+    13: "T_Cells",
+    22: "B_Cells",
+    16: "Plasma_Cells",
+    3: "Myeloid_Macro_DC",
+    5: "Myeloid_Macro_DC",
+    1: "Neutrophils",
+    10: "Neutrophils",
+    24: "Mast_Cells",
+    12: "Fibroblasts",
+    17: "Smooth_Muscle_Stroma",
+    15: "Endothelial",
+}
+
 
 def derive_ref_seeds(ref_adata: ad.AnnData, spatial_var_names: list[str], top_n: int = 20) -> dict:
     """Standard Wilcoxon DE top-20 seed derivation restricted to spatial_var_names."""
@@ -278,14 +330,67 @@ def preprocess_xenium5k_oc() -> None:
     save_canonical("xenium5k_OC", adata, ref, n_top_hvg=None)
 
 
+def preprocess_atera_cc() -> None:
+    print("\n=== Preprocessing atera_CC (Atera WTA FFPE Cervical Cancer) ===")
+    raw = RAW_DIR / "atera_CC"
+    adata = sc.read_10x_h5(str(raw / "cell_feature_matrix.h5"))
+    adata.var_names_make_unique()
+    adata.obs_names = adata.obs_names.astype(str)
+
+    cells = pd.read_parquet(raw / "cells.parquet", columns=["cell_id", "x_centroid", "y_centroid"])
+    cells["cell_id"] = cells["cell_id"].astype(str)
+    cells = cells.set_index("cell_id")
+
+    groups = pd.read_csv(raw / "cell_groups.csv")
+    groups["cell_id"] = groups["cell_id"].astype(str)
+    groups = groups.set_index("cell_id")
+    groups["mapped"] = groups["group"].map(ATERA_CC_SPATIAL_MAP)
+    groups = groups[groups["mapped"].notna()]
+
+    common_ids = [cid for cid in adata.obs_names if cid in groups.index and cid in cells.index]
+    adata = adata[common_ids].copy()
+    adata.obs["cell_type"] = groups.loc[common_ids, "mapped"].astype(str).values
+    adata.obs["orig_group"] = groups.loc[common_ids, "group"].astype(str).values
+    adata.obsm["spatial"] = cells.loc[common_ids, ["x_centroid", "y_centroid"]].to_numpy(dtype=np.float32)
+
+    # Load external GSE297041 (18-sample human CESC scRNA-seq) reference
+    ref = ad.read_h5ad(raw / "gse297041_raw.h5ad")
+    ref.var_names_make_unique()
+    ref.obs["Cluster"] = ref.obs["seurat_clusters"].astype(int).map(ATERA_CC_REF_CLUSTER_MAP)
+    ref = ref[ref.obs["Cluster"].notna()].copy()
+    ref.obs["Cluster"] = ref.obs["Cluster"].astype(str)
+
+    # Stratified cap at 2,500 cells/type (seed=0) to keep reference balanced & fast (~19k cells)
+    rng = np.random.default_rng(0)
+    keep_idx = []
+    for ct, grp in ref.obs.groupby("Cluster", observed=True):
+        idx = grp.index.to_numpy()
+        if len(idx) > 2500:
+            idx = rng.choice(idx, size=2500, replace=False)
+        keep_idx.extend(idx.tolist())
+    ref = ref[keep_idx].copy()
+
+    assert set(adata.obs["cell_type"].unique()) == set(ref.obs["Cluster"].unique()), (
+        f"Label mismatch: spatial={set(adata.obs['cell_type'].unique())} vs ref={set(ref.obs['Cluster'].unique())}"
+    )
+    save_canonical("atera_CC", adata, ref, n_top_hvg=5000)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--datasets", nargs="+", default=["atera_BC", "xenium5k_OC"], choices=["atera_BC", "xenium5k_OC"])
+    ap.add_argument(
+        "--datasets",
+        nargs="+",
+        default=["atera_BC", "xenium5k_OC"],
+        choices=["atera_BC", "xenium5k_OC", "atera_CC"],
+    )
     args = ap.parse_args()
     if "atera_BC" in args.datasets:
         preprocess_atera_bc()
     if "xenium5k_OC" in args.datasets:
         preprocess_xenium5k_oc()
+    if "atera_CC" in args.datasets:
+        preprocess_atera_cc()
 
 
 if __name__ == "__main__":
