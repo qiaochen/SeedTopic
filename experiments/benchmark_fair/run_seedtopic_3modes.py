@@ -43,7 +43,10 @@ def run_dataset(dataset: str, device: str = "cuda:0") -> None:
     adata_ref = ad.read_h5ad(ds_dir / "reference_subset.h5ad")
     gt_df = pd.read_csv(ds_dir / "ground_truth.csv")
     gt = gt_df["ground_truth"].astype(str).values
-    ref_key = "Annotation" if "Annotation" in adata_ref.obs.columns else "Cluster"
+    if "Cluster" in adata_ref.obs.columns:
+        ref_key = "Cluster"
+    else:
+        ref_key = "Annotation"
 
     seeds_ref = json.loads((ds_dir / "seeds.json").read_text())
     seeds_rf = json.loads((ds_dir / "seeds_leiden_chatgpt.json").read_text())

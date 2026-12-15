@@ -346,39 +346,75 @@ def run_flashdeconv(adata_st, adata_ref_subset, cell_type_key):
     logger.info("  Running FlashDeconv with subsetted reference...")
     fd.tl.deconvolve(adata_st_copy, adata_ref_subset, cell_type_key=cell_type_key)
     prop_df = adata_st_copy.obsm["flashdeconv"]
-    logger.info(f"  FlashDeconv done: {prop_df.shape}")
-    return prop_df.values, prop_df.columns.tolist()
+    vals = np.asarray(prop_df.values, dtype=np.float64)
+    row_sums = vals.sum(axis=1, keepdims=True)
+    zero_mask = (row_sums.ravel() <= 1e-12) | ~np.isfinite(row_sums.ravel())
+    if zero_mask.any():
+        logger.warning(
+            f"  FlashDeconv produced {int(zero_mask.sum())}/{vals.shape[0]} zero/NaN rows; "
+            "replacing with uniform 1/K"
+        )
+        vals[zero_mask] = 1.0 / vals.shape[1]
+        row_sums = vals.sum(axis=1, keepdims=True)
+    vals = vals / row_sums
+    logger.info(f"  FlashDeconv done: {vals.shape}")
+    return vals, prop_df.columns.tolist()
 
 
 def run_rctd(adata_st, adata_ref_subset, cell_type_key, device="cuda"):
     """Run RCTD with K-type subsetted reference. No spot filtering."""
-    from rctd import RCTDConfig, Reference, run_rctd
+    import torch
+    from rctd import RCTDConfig, Reference, run_rctd as _run_rctd
 
     logger.info("  Running RCTD (full mode, no filtering) with subsetted reference...")
     reference = Reference(adata_ref_subset, cell_type_col=cell_type_key, cell_min=1)
     config = RCTDConfig(compile=False, device=device, UMI_min=0, counts_MIN=0)
-    result = run_rctd(adata_st, reference, mode="full", config=config)
 
-    weights = result.weights
     N_input = adata_st.n_obs
-
-    if result.pixel_mask is not None:
-        n_filtered = int((~result.pixel_mask).sum())
-        assert n_filtered == 0, (
-            f"RCTD still filtered {n_filtered} spots with UMI_min=0, counts_MIN=0! "
-            f"This is a bug — all spots must be retained."
-        )
+    chunk_size = 40_000
+    if N_input <= chunk_size:
+        result = _run_rctd(adata_st, reference, mode="full", config=config)
+        weights = result.weights
+        ct_names = result.cell_type_names
+        if result.pixel_mask is not None:
+            n_filtered = int((~result.pixel_mask).sum())
+            assert n_filtered == 0, (
+                f"RCTD still filtered {n_filtered} spots with UMI_min=0, counts_MIN=0!"
+            )
+    else:
+        logger.info(f"  Chunking RCTD over {N_input} spots in chunks of {chunk_size} to fit GPU VRAM...")
+        weight_chunks = []
+        ct_names = None
+        for start in range(0, N_input, chunk_size):
+            end = min(start + chunk_size, N_input)
+            sub = adata_st[start:end].copy()
+            res = _run_rctd(sub, reference, mode="full", config=config)
+            if res.pixel_mask is not None:
+                n_filtered = int((~res.pixel_mask).sum())
+                assert n_filtered == 0, (
+                    f"RCTD filtered {n_filtered} spots in chunk [{start}:{end}]!"
+                )
+            weight_chunks.append(np.asarray(res.weights, dtype=np.float64))
+            if ct_names is None:
+                ct_names = res.cell_type_names
+            del sub, res
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        weights = np.vstack(weight_chunks)
 
     assert weights.shape[0] == N_input, (
         f"RCTD output {weights.shape[0]} rows but input had {N_input} spots"
     )
 
     row_sums = weights.sum(axis=1, keepdims=True)
-    row_sums = np.where(row_sums > 0, row_sums, 1.0)
+    zero_mask = row_sums.ravel() <= 1e-12
+    if zero_mask.any():
+        weights[zero_mask] = 1.0 / weights.shape[1]
+        row_sums = weights.sum(axis=1, keepdims=True)
     weights = weights / row_sums
 
     logger.info(f"  RCTD done: {weights.shape} (all {N_input} spots retained)")
-    return weights, result.cell_type_names
+    return weights, ct_names
 
 
 def run_seedtopic(dataset_name, device="cuda", seeds_path=None, mode=None):

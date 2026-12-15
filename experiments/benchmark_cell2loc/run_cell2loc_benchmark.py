@@ -345,13 +345,28 @@ def run_cell2location(adata_st, adata_ref, cell_type_key, n_cells_per_location=3
         N_cells_per_location=n_cells_per_location,
         detection_alpha=200,
     )
-    mod_st.train(max_epochs=30000, batch_size=None, train_size=1)
-    logger.info("  Stage 2 complete. Exporting posterior...")
-
-    st_adata = mod_st.export_posterior(
-        st_adata,
-        sample_kwargs={"num_samples": 1000, "batch_size": st_adata.n_obs}
-    )
+    if st_adata.n_obs > 200_000:
+        # Minibatch SVI to fit 80 GB GPU VRAM (~30,000 total gradient steps)
+        mb_size = 25_000
+        steps_per_epoch = max(1, int(np.ceil(st_adata.n_obs / mb_size)))
+        mb_epochs = max(1000, int(np.ceil(30_000 / steps_per_epoch)))
+        logger.info(
+            f"  Large dataset ({st_adata.n_obs} obs): minibatch Cell2location "
+            f"(batch_size={mb_size}, max_epochs={mb_epochs})"
+        )
+        mod_st.train(max_epochs=mb_epochs, batch_size=mb_size, train_size=1)
+        logger.info("  Stage 2 complete. Exporting posterior...")
+        st_adata = mod_st.export_posterior(
+            st_adata,
+            sample_kwargs={"num_samples": 1000, "batch_size": mb_size}
+        )
+    else:
+        mod_st.train(max_epochs=30000, batch_size=None, train_size=1)
+        logger.info("  Stage 2 complete. Exporting posterior...")
+        st_adata = mod_st.export_posterior(
+            st_adata,
+            sample_kwargs={"num_samples": 1000, "batch_size": st_adata.n_obs}
+        )
 
     # Extract proportions from estimated cell abundances
     abundance_key = "q05_cell_abundance_w_sf"
