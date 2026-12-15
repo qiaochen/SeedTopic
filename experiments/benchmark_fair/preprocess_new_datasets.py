@@ -157,19 +157,44 @@ ATERA_CC_REF_CLUSTER_MAP = {
 
 
 def derive_ref_seeds(ref_adata: ad.AnnData, spatial_var_names: list[str], top_n: int = 20) -> dict:
-    """Standard Wilcoxon DE top-20 seed derivation restricted to spatial_var_names."""
+    """Yanai tau^2-weighted Wilcoxon DE top-20 seed derivation restricted to spatial_var_names.
+
+    Suppresses ubiquitous/pan-lineage genes (low Yanai tau) and cross-type contamination
+    (rel_expr < 0.8) without starving fine subtypes or touching spatial labels.
+    """
     sp_set = set(spatial_var_names)
-    work = ref_adata[:, [g for g in ref_adata.var_names if g in sp_set]].copy()
+    shared = [str(g) for g in ref_adata.var_names if str(g) in sp_set]
+    work = ref_adata[:, shared].copy()
     sc.pp.normalize_total(work, target_sum=1e4)
     sc.pp.log1p(work)
-    work.obs["Cluster"] = work.obs["Cluster"].astype("category")
-    sc.tl.rank_genes_groups(work, groupby="Cluster", method="wilcoxon", n_genes=min(100, work.n_vars))
 
-    target_types = sorted(work.obs["Cluster"].cat.categories.tolist())
+    target_types = sorted(work.obs["Cluster"].astype(str).unique().tolist())
+    K, G = len(target_types), len(shared)
+    X_r = work.X.tocsr() if sparse.issparse(work.X) else sparse.csr_matrix(work.X)
+    labels = work.obs["Cluster"].astype(str).values
+    mu = np.zeros((K, G), dtype=np.float64)
+    for k, ct in enumerate(target_types):
+        mu[k] = np.asarray(X_r[labels == ct].mean(axis=0)).ravel()
+
+    mu_max = mu.max(axis=0) + 1e-8
+    tau = np.sum(1.0 - mu / mu_max[None, :], axis=0) / max(1, K - 1)
+    rel_expr = mu / mu_max[None, :]
+
+    work.obs["Cluster"] = work.obs["Cluster"].astype("category")
+    sc.tl.rank_genes_groups(work, groupby="Cluster", method="wilcoxon", n_genes=G)
+    g2i = {g: i for i, g in enumerate(shared)}
+    zmat = np.zeros((K, G), dtype=np.float64)
+    for k, ct in enumerate(target_types):
+        names = work.uns["rank_genes_groups"]["names"][ct]
+        scores = work.uns["rank_genes_groups"]["scores"][ct]
+        for g, s in zip(names, scores):
+            zmat[k, g2i[str(g)]] = max(0.0, float(s))
+
     seeds = {}
     for idx, ct in enumerate(target_types):
-        names = [str(g) for g in work.uns["rank_genes_groups"]["names"][ct] if str(g) in sp_set]
-        feats = names[:top_n]
+        w_rel = np.where(rel_expr[idx] >= 0.8, 1.0, 0.1)
+        sv = zmat[idx] * (tau ** 2) * w_rel
+        feats = [shared[i] for i in np.argsort(-sv)[:top_n]]
         assert len(feats) >= 3, f"Type collapse for {ct}: only {len(feats)} genes"
         seeds[ct] = {"features": feats, "topic_index": idx}
     return seeds

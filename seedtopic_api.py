@@ -28,6 +28,62 @@ def _ordered_topic_names(seeds: dict[str, dict[str, Any]]) -> list[str]:
     return names
 
 
+def derive_ref_seeds(
+    ref_adata,
+    spatial_adata,
+    cell_type_key: str = "Cluster",
+    top_n_genes: int = 20,
+) -> dict[str, dict[str, Any]]:
+    """Derive reference-based cell-type seed genes using Yanai tau^2-weighted Wilcoxon DE.
+
+    Ranks genes restricted to `spatial_adata.var_names` by:
+        score(k, g) = max(z_wilcoxon(k, g), 0) * tau(g)^2 * w_rel(k, g)
+    where `tau(g) in [0, 1]` is the Yanai tissue-specificity index across the K reference
+    cell types (suppressing pan-lineage/ubiquitous genes that otherwise inflate topic priors),
+    and `w_rel(k, g) = 1.0` if `mu[k, g] >= 0.8 * max_j mu[j, g]` else `0.1`.
+    100% parameter-free and uses zero spatial labels (zero leakage).
+    """
+    import scanpy as sc
+    from scipy import sparse
+
+    sp_set = set(str(g) for g in spatial_adata.var_names)
+    shared = [str(g) for g in ref_adata.var_names if str(g) in sp_set]
+    ref = ref_adata[:, shared].copy()
+    sc.pp.normalize_total(ref, target_sum=1e4)
+    sc.pp.log1p(ref)
+
+    types = sorted(ref.obs[cell_type_key].astype(str).unique().tolist())
+    K, G = len(types), len(shared)
+    X_r = ref.X.tocsr() if sparse.issparse(ref.X) else sparse.csr_matrix(ref.X)
+    labels = ref.obs[cell_type_key].astype(str).values
+    mu = np.zeros((K, G), dtype=np.float64)
+    for k, ct in enumerate(types):
+        mu[k] = np.asarray(X_r[labels == ct].mean(axis=0)).ravel()
+
+    mu_max = mu.max(axis=0) + 1e-8
+    tau = np.sum(1.0 - mu / mu_max[None, :], axis=0) / max(1, K - 1)
+    rel_expr = mu / mu_max[None, :]
+
+    ref.obs[cell_type_key] = ref.obs[cell_type_key].astype("category")
+    sc.tl.rank_genes_groups(ref, groupby=cell_type_key, method="wilcoxon", n_genes=G)
+    g2i = {g: i for i, g in enumerate(shared)}
+    zmat = np.zeros((K, G), dtype=np.float64)
+    for k, ct in enumerate(types):
+        names = ref.uns["rank_genes_groups"]["names"][ct]
+        scores = ref.uns["rank_genes_groups"]["scores"][ct]
+        for g, s in zip(names, scores):
+            zmat[k, g2i[str(g)]] = max(0.0, float(s))
+
+    seeds: dict[str, dict[str, Any]] = {}
+    for k, ct in enumerate(types):
+        w_rel = np.where(rel_expr[k] >= 0.8, 1.0, 0.1)
+        sv = zmat[k] * (tau ** 2) * w_rel
+        feats = [shared[i] for i in np.argsort(-sv)[:top_n_genes]]
+        assert len(feats) >= 3, f"Type collapse for {ct}: only {len(feats)} seed genes"
+        seeds[ct] = {"features": feats, "topic_index": k}
+    return seeds
+
+
 def derive_reffree_seeds(
     adata,
     target_types: list[str],
