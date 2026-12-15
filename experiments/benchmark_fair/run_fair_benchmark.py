@@ -103,6 +103,29 @@ DATASETS = {
         "target_types": ["CAF", "Endothelial", "Macrophage", "Neutrophil", "Pericytes", "Tumor III"],
         "K": 6,
     },
+    "atera_BC": {
+        "processed_dir": PROCESSED_DIR / "atera_BC",
+        "ref_cell_type_key": "Cluster",
+        "ground_label": "cell_type",
+        "target_types": [
+            "B_Plasma_Cells", "DCIS_Tumor", "Dendritic_Cells", "Endothelial",
+            "Fibroblast_CAF", "Macrophages", "Mast_Cells", "Myoepithelial",
+            "Pericytes", "T_Cells",
+        ],
+        "K": 10,
+    },
+    "xenium5k_OC": {
+        "processed_dir": PROCESSED_DIR / "xenium5k_OC",
+        "ref_cell_type_key": "Cluster",
+        "ground_label": "cell_type",
+        "target_types": [
+            "Ciliated_Epithelial", "Endothelial", "Fallopian_Epithelium",
+            "Inflammatory_Tumor", "Macrophages", "Malignant_Cyst", "Pericytes",
+            "Proliferative_Tumor", "Smooth_Muscle", "Stromal_Fibroblasts",
+            "T_NK_Cells", "Tumor_Cells", "Tumor_Fibroblasts", "VEGFA_Tumor",
+        ],
+        "K": 14,
+    },
 }
 
 SEEDTOPIC_CONFIG = {

@@ -108,6 +108,27 @@ DATASET_CONTEXTS: Dict[str, Dict[str, Any]] = {
         "organ": "Breast",
         "condition": "Breast cancer (DCIS and invasive carcinoma)",
     },
+    "atera_BC": {
+        "target_types": [
+            "B_Plasma_Cells", "DCIS_Tumor", "Dendritic_Cells", "Endothelial",
+            "Fibroblast_CAF", "Macrophages", "Mast_Cells", "Myoepithelial",
+            "Pericytes", "T_Cells",
+        ],
+        "tissue_desc": "Human FFPE breast cancer (ductal carcinoma in situ, ER+/PR+/HER2-) whole-transcriptome single-cell spatial data (10x Atera WTA, 5,000 HVGs)",
+        "organ": "Breast",
+        "condition": "Breast cancer (DCIS)",
+    },
+    "xenium5k_OC": {
+        "target_types": [
+            "Ciliated_Epithelial", "Endothelial", "Fallopian_Epithelium",
+            "Inflammatory_Tumor", "Macrophages", "Malignant_Cyst", "Pericytes",
+            "Proliferative_Tumor", "Smooth_Muscle", "Stromal_Fibroblasts",
+            "T_NK_Cells", "Tumor_Cells", "Tumor_Fibroblasts", "VEGFA_Tumor",
+        ],
+        "tissue_desc": "Human FFPE ovarian papillary serous carcinoma single-cell spatial data (10x Xenium Prime 5K panel, 4,912 genes)",
+        "organ": "Ovary",
+        "condition": "Ovarian papillary serous carcinoma",
+    },
 }
 
 
@@ -459,6 +480,8 @@ def explore_multires_leiden_wt(
 ) -> Dict[str, List[str]]:
     """Run multi-resolution Leiden + Wilcoxon DE for whole-transcriptome context."""
     work = adata.copy()
+    if work.n_obs > 50_000:
+        sc.pp.subsample(work, n_obs=50_000, random_state=seed)
     sc.pp.normalize_total(work, target_sum=1e4)
     sc.pp.log1p(work)
     n_pcs = min(40, work.n_vars - 1, work.n_obs - 1)
